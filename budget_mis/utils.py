@@ -29,6 +29,15 @@ def guest_api(func):
 	return frappe.whitelist(allow_guest=True)(encrypted_response_if_direct_call(wrapper))
 
 
+def require_system_manager_on_direct_call(fn):
+	"""For admin-only pages: throw unless the caller is a System Manager,
+	when the HTTP request was sent to fn itself. Internal Python calls
+	(fn reached from another function) are left alone, like the other
+	is_direct_http_call checks."""
+	if is_direct_http_call(fn) and "System Manager" not in frappe.get_roles():
+		frappe.throw("You are not permitted to access this.", frappe.PermissionError)
+
+
 def is_finance_admin(user=None):
 	"""Whether user (default: current session user) sees all units unscoped."""
 	roles = frappe.get_roles(user or frappe.session.user)

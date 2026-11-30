@@ -104,12 +104,11 @@ def get_monthly_mis_break_up(financial_year, month, table_name_filter=None, is_p
             # "Hide number?" only controls whether the Operating/Capital
             # Expense and Overall Foundation tables display this row's own
             # numbers (ExpenseTable.vue/ConsolidatedTable.vue blank them
-            # using the hide_number flag carried alongside), it does NOT
-            # apply to the Operating Expenses Breakdown cards
-            # (UnitDetailGrid.vue/buildUnitDetailGrid), which always show
-            # every unit's real figures regardless of this flag - those
-            # cards never look at hide_number at all, so this function must
-            # keep returning the true numbers for them to read.
+            # using the hide_number flag carried alongside). On the
+            # Operating Expenses Breakdown (buildUnitDetailGrid / the
+            # export's breakdown section) a hide_number card's own table is
+            # left out, but its REAL figures still count in Total Foundation
+            # - so this function must keep returning the true numbers.
             if is_sub == 0 and not hide_number:
                 overall_ytd += totals["grand_total_ytd"]
                 overall_actual += totals["grand_total_actual"]

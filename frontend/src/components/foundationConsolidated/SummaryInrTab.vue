@@ -259,7 +259,7 @@ import SectionLabel from '@/components/SectionLabel.vue'
 import CrCell from './CrCell.vue'
 import BudgetDrilldownModal from '@/components/BudgetDrilldownModal.vue'
 import { normName, isConsolidatedEntry, isGrandTotalSection, prevFY as prevFyOf, tabErrorMessage } from '@/data/foundationConsolidatedData'
-import { rowTotal as annualRowTotal, QUARTERS } from '@/data/budgetTotals'
+import { QUARTERS } from '@/data/budgetTotals'
 import { actualsQuarterTotal } from '@/data/foundationConsolidatedData'
 
 const props = defineProps({

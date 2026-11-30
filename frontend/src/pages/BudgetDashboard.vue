@@ -266,7 +266,7 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 // ever renders bar/line/pie/doughnut charts (grep the `type:` passed to
 // `new Chart(...)` below), so auto-registering every controller/element/
 // scale/plugin Chart.js ships pulled in a much larger chunk than needed,
-// unlike BudgetActualBarChart.vue/BudgetActualDonutCard.vue, which already
+// unlike BudgetActualDonutCard.vue, which already
 // did this. Chart.register() is idempotent, so registering the same set
 // here doesn't conflict with those components registering their own
 // (smaller) subset elsewhere.
@@ -333,11 +333,6 @@ function formatAmount(n) {
 function pctOf(part, whole) {
   return whole > 0 ? Math.round((part / whole) * 100) : 0
 }
-
-const MONTH_OPTIONS = [
-  'April', 'May', 'June', 'July', 'August', 'September',
-  'October', 'November', 'December', 'January', 'February', 'March',
-].map((m) => ({ label: m, value: m }))
 
 // --- Financial Year (shared) --------------------------------------------
 const filters = reactive({ financialYear: '' })

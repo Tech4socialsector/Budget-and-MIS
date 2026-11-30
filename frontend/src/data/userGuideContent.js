@@ -113,7 +113,7 @@ export const GUIDE_SECTIONS = [
       <p>It helps to know where the two halves of every report actually come from, since they don't arrive the same way:</p>
       <ul>
         <li>${icon('wallet')}<strong>Budgets</strong> are entered by Finance, centrally, using the Budget Import tools in this app. A unit never types its own budget directly into the system - Finance brings it in on everyone's behalf, so there's only ever one real, current version of the plan.</li>
-        <li>${icon('database')}<strong>Actuals</strong> (what's actually been spent) come in on their own, automatically, straight from the Foundation's PeopleSoft ERP system. Nobody uploads or enters this data by hand, and it's never stale - every report reflects real, live spending as of the last sync.</li>
+        <li>${icon('database')}<strong>Actuals</strong> (what's actually been spent) come in on their own, automatically, from the Foundation's PeopleSoft ERP system. The app copies the latest figures from PeopleSoft in the background on a regular schedule (every 30 minutes by default), and every report reads from that copy - which is why reports open quickly instead of waiting on the ERP. Nobody uploads or enters this data by hand.</li>
       </ul>
       <p>Every report in this app is really just these two things - a budget, and the actual spend against it - shown side by side, sliced in different ways (by unit, by time, by expense type) depending on which page you're looking at.</p>
 
@@ -387,7 +387,10 @@ export const GUIDE_SECTIONS = [
         <li>${icon('list')}Below that, a table lists each line item with its <strong>Share</strong> (as a percentage and a small bar) and its <strong>Total</strong>. Clicking a row with a further breakdown drills one level deeper still; <strong>Sort by amount</strong> reorders the list from largest to smallest instead of its default order.</li>
         <li>${icon('arrow-left')}Once you've drilled into more than one level, a breadcrumb trail appears under the title - click any earlier name in it (or the <strong>Back</strong> arrow, top-left) to jump back, without having to close the window and start over.</li>
         <li>${icon('toggle-left')}This window has its own <strong>Show full numbers</strong> toggle, separate from the one on the main page.</li>
+        <li>${icon('search')}A <strong>search box</strong> above the table filters the rows at the level you're on, matching any column - names, codes, descriptions, even amounts (type numbers with or without commas). Type several words to narrow it further (every word must match). A small "x of y" count shows how many rows matched, and the TOTAL row adds up only the matching rows while a search is active. Press <strong>Esc</strong> or click the ✕ to clear it; it also clears itself when you move to another level.</li>
+        <li>${icon('download')}<strong>Export</strong> (top-right of the window, next to the close button) downloads exactly what the window is showing - the same title, summary figures, columns, order, number format and TOTAL row - as an <strong>Excel</strong> or <strong>PDF</strong> file. If a search is active, only the matching rows are exported.</li>
       </ul>
+      <p>Every drill-down window in the app - on this page, Budget vs Actuals, the Dashboard, Monthly MIS and Trial Balance Check - has the same search box and Export button.</p>
       <img src="${budgetSummaryDrilldownImage}" alt="Drill-down window opened from the Grand Total card, showing Capital Expenses and Operating Expenses as line items with their share and total" class="guide-inline-image" />
     `,
   },
@@ -416,7 +419,7 @@ export const GUIDE_SECTIONS = [
       </ul>
 
       <h3>Drilling into a card</h3>
-      <p>Clicking the Grand Total card (or any Expense Head/Sub Head card) opens a <strong>Drill Down</strong> window with Budget, Actual, Variance, and Utilization for that figure, plus a <strong>Line Items</strong> table listing what makes it up - each with its own Share, Budget, Actual, and Util %. Click any line item with a further breakdown to drill one level deeper; <strong>Sort by amount</strong> reorders the list largest-first.</p>
+      <p>Clicking the Grand Total card (or any Expense Head/Sub Head card) opens a <strong>Drill Down</strong> window with Budget, Actual, Variance, and Utilization for that figure, plus a <strong>Line Items</strong> table listing what makes it up - each with its own Share, Budget, Actual, and Util %. Click any line item with a further breakdown to drill one level deeper; <strong>Sort by amount</strong> reorders the list largest-first. The search box above the table and the <strong>Export</strong> button (Excel or PDF) work the same way as described under Budget Summary.</p>
       <img src="${budgetVsActualDrilldownImage}" alt="Drill-down window for Grand Total showing Budget, Actual, Variance, Utilization and a Line Items table with Capital Expenses, Operating Expenses and COVID Support" class="guide-inline-image" />
 
       <h3>Drilling down to GL codes</h3>
@@ -491,7 +494,8 @@ export const GUIDE_SECTIONS = [
       <h3>Filters</h3>
       <ul>
         <li>${icon('calendar')}<strong>Financial Year</strong> and <strong>Month (YTD up to)</strong> sit above the tabs and are shared by both of them - the whole page shows figures cumulatively, from the start of that financial year up to and including the month you pick. Changing either reloads every section on whichever tab you're on.</li>
-        <li>${icon('refresh-cw')}<strong>Refresh</strong>, <strong>Show full numbers</strong>, and <strong>Export</strong> only appear on the Monthly MIS tab itself (Trial Balance Check doesn't use them). Refresh re-runs the report with your current filters, in case the underlying ERP data has changed since you opened the page; Show full numbers toggles every table between a rounded Cr (crore) figure and the full exact rupee amount; Export opens a dropdown offering the whole report as an <strong>Excel</strong>, <strong>PDF</strong>, or <strong>PowerPoint</strong> file.</li>
+        <li>${icon('toggle-left')}<strong>Show full numbers</strong> toggles every table between a rounded Cr (crore) figure and the full exact rupee amount. It's shared by both tabs - switch it on here and Trial Balance Check shows full numbers too.</li>
+        <li>${icon('refresh-cw')}<strong>Refresh</strong> and <strong>Export</strong> only appear on the Monthly MIS tab itself. Refresh re-runs the report with your current filters, in case the underlying ERP data has changed since you opened the page; Export opens a dropdown offering the whole report as an <strong>Excel</strong>, <strong>PDF</strong>, or <strong>PowerPoint</strong> file.</li>
       </ul>
       <p>Your choice of Financial Year and Month is remembered the next time you open this page, so you don't need to reset it on every visit.</p>
 
@@ -518,12 +522,12 @@ export const GUIDE_SECTIONS = [
       <img src="${monthlyMisUniversityImage}" alt="Monthly MIS University section listing each Azim Premji University campus with its own schools, operations and enablers breakdown" class="guide-inline-image" />
 
       <h3>Operating Expenses Breakdown</h3>
-      <p>The final section re-slices the same Operating Expense figures one more way: by <strong>Expense Category</strong> (Program Expenses, Grants, People Expenses, Travel Expenses, Student Support Expenses, Other Operating Expenses, Medical Expenses) instead of by unit - first for the <strong>Total Foundation</strong>, then as a grid of smaller tables, one per unit and sub-unit (Education, Health, Livelihoods, Azim Premji University, each campus, and so on, plus its own small <strong>Covid-19</strong> table when there's a Covid-19 amount to show), each comparing this year's YTD to last year's side by side.</p>
+      <p>The final section re-slices the same Operating Expense figures one more way: by <strong>Expense Category</strong> (Program Expenses, Grants, People Expenses, Travel Expenses, Student Support Expenses, Other Operating Expenses, Medical Expenses) instead of by unit - first for the <strong>Total Foundation</strong> (every main card added together; sub-items aren't counted twice), then as a grid of smaller tables, one per card (Education, Health, Livelihoods, Azim Premji University, each campus, and so on), each comparing this year's YTD to last year's side by side. Each table ends in a <strong>Total</strong> row (Operating Expenses only). When a table has a Covid amount, a <strong>Covid-19</strong> row and a <strong>Grand Total</strong> row (Total plus Covid-19) follow it; otherwise Total is the last row.</p>
       <img src="${monthlyMisEnablersBreakdownImage}" alt="Monthly MIS Enablers section followed by the Operating Expenses Breakdown's Total Foundation table by expense category" class="guide-inline-image" />
       <img src="${monthlyMisBreakdownGridImage}" alt="Operating Expenses Breakdown grid showing separate expense-category tables for sub-units including Supporting Madrasas and a standalone Covid-19 table" class="guide-inline-image" />
 
       <h3>Drilling into a row</h3>
-      <p>Click any row in any of these tables to open the same kind of <strong>Drill Down</strong> window used elsewhere in the app - Budget, Actual, Variance, and Utilization for that row, plus a Line Items table breaking it down further. For rows from the Operating/Capital Expense and Overall Foundation tables, this goes all the way down to individual GL codes, the same as Budget vs Actuals; rows from the Education/Health/Livelihoods/University/Enablers breakdown sections open a single-level line-item view instead.</p>
+      <p>Click any row in any of these tables to open the same kind of <strong>Drill Down</strong> window used elsewhere in the app - Budget, Actual, Variance, and Utilization for that row, plus a Line Items table breaking it down further. For rows from the Operating/Capital Expense and Overall Foundation tables, this goes all the way down to individual GL codes, the same as Budget vs Actuals; rows from the Education/Health/Livelihoods/University/Enablers breakdown sections open a single-level line-item view instead. Every drill-down window has a search box and an <strong>Export</strong> button (Excel or PDF) for whatever it's currently showing - see Budget Summary for how they work.</p>
     `,
   },
   {
@@ -531,11 +535,11 @@ export const GUIDE_SECTIONS = [
     title: 'ERP Actuals',
     icon: 'database',
     moduleName: 'erp_actuals',
-    summary: 'Pull live raw actuals straight from the ERP. (Admin only)',
+    summary: 'Pull raw actuals straight from the ERP. (Admin only)',
     image: erpActualsInitialImage,
     html: `
       <p><strong>This tile only appears for System Manager accounts</strong> - if you don't see it on your Home page, that's expected; it's not something your role has access to.</p>
-      <p>ERP Actuals pulls raw spending data straight from the Foundation's ERP system (PeopleSoft), live, for the period you choose. Unlike the other reports, nothing here is pre-loaded - you trigger the pull yourself, and it can take one to three minutes to come back.</p>
+      <p>ERP Actuals pulls raw spending data straight from the Foundation's ERP system (PeopleSoft), live, for the period you choose. Unlike the other reports (which read the copy the app keeps in the background), this page asks PeopleSoft directly - you trigger the pull yourself, and it can take one to three minutes to come back. If anyone has already pulled the same year and month in the last few minutes (15 by default), the result is reused and comes back almost instantly.</p>
 
       <h3>How to use it</h3>
       <ul>
@@ -630,8 +634,8 @@ export const GUIDE_SECTIONS = [
       <h3>How to use it</h3>
       <ul>
         <li>${icon('calendar')}Set the <strong>Financial Year</strong> and <strong>Month</strong> (checked cumulatively up to that month), then click <strong>Check</strong>.</li>
-        <li>${icon('clock')}Like ERP Actuals, this pulls live data from the ERP, so it can take one to three minutes to come back.</li>
-        <li>${icon('list-filter')}If you only need to check Enablers-related spending, turn on <strong>Only for Enablers, ignore location code</strong> to narrow and simplify the check.</li>
+        <li>${icon('clock')}It reads the actuals the app has already copied from the ERP (see "How the numbers get here" in the first section), so the check comes back in a few seconds - not the minutes a live ERP pull takes.</li>
+        <li>${icon('list-filter')}Some cards are mapped by Unit and Cost Center only, with no meaningful Location Code (Enablers is the usual example). Those cards have <strong>Ignore Location Code In Reconciliation</strong> ticked in their Overview Number Cards settings, and the check then only needs the Unit and Cost Center to match for them. There's nothing to switch on here - it's decided card by card.</li>
       </ul>
 
       <h3>Reading the result</h3>
@@ -643,23 +647,40 @@ export const GUIDE_SECTIONS = [
     title: 'Trial Balance Check',
     icon: 'scale',
     systemManagerOnly: true,
-    summary: 'Unit-wise trial balance, head and sub-head wise. (Admin only)',
+    summary: 'Trial Balance vs MIS by unit, with variance and adjustments. (Admin only)',
     html: `
       <p><strong>This is only visible to System Manager accounts</strong> - if you don't see a "Trial Balance Check" tab on the Monthly MIS page, that's expected; it's not something your role has access to.</p>
-      <p>Trial Balance Check lives as its own tab on the <strong>Monthly MIS</strong> page (alongside the Monthly MIS tab itself). It pulls a unit-wise trial balance straight from the ERP for the period you choose, broken down the same way every other report categorizes spending - by main head (Capital Expenses, Operating Expenses) and sub-head (Program, Partner, People, Travel, Student Support, Other Operating Expenses) - rather than as a flat list of GL codes.</p>
+      <p>Trial Balance Check is a tab on the <strong>Monthly MIS</strong> page. It puts each unit's <strong>Trial Balance</strong> from the ERP (TB) side by side with the <strong>MIS</strong> figure the Monthly MIS report shows for the same unit and period, category by category, so any difference between the two stands out straight away - and then shows the <strong>Monthly Adjustments</strong> that explain most of that difference.</p>
 
       <h3>How to use it</h3>
       <ul>
-        <li>${icon('layout-grid')}Open <strong>Monthly MIS</strong> and click the <strong>Trial Balance Check</strong> tab at the top of the page.</li>
-        <li>${icon('calendar')}Set the <strong>Financial Year</strong> and <strong>Month</strong> filters at the top of the page - these are shared with the Monthly MIS tab, so whichever you pick there carries over here too, and this tab loads automatically whenever they change.</li>
-        <li>${icon('clock')}Like ERP Actuals, this pulls live data from the ERP, so it can take one to three minutes to come back.</li>
+        <li>${icon('layout-grid')}Open <strong>Monthly MIS</strong> and click the <strong>Trial Balance Check</strong> tab.</li>
+        <li>${icon('calendar')}The <strong>Financial Year</strong> and <strong>Month (YTD up to)</strong> filters at the top are shared with the Monthly MIS tab, and this tab reloads automatically whenever they change.</li>
+        <li>${icon('database')}It reads the trial balance the app has already copied from the ERP on its regular schedule, so it opens in seconds. If a period hasn't been copied yet, you'll see a message saying so instead of numbers.</li>
+        <li>${icon('toggle-left')}<strong>Show full numbers</strong> (next to the filters, shared with the Monthly MIS tab) switches every amount on this tab between crores (Cr, 2 decimals) and full rupees. In Cr mode, a real amount too small to show (under 0.005 Cr) appears as <strong>0.00</strong>, while a true zero shows as <strong>-</strong>.</li>
       </ul>
 
-      <h3>Reading the table</h3>
-      <p>Each row is one Unit, with a <strong>TOTAL</strong> row at the bottom summing every unit. Capital Expenses always shows as its own column; Operating Expenses starts expanded to show its own six sub-head columns (Program, Partner, People, Travel, Student Support, Other Operating Expenses) - click its header to collapse it back down to one column, or expand it again.</p>
+      <h3>Reading the main table</h3>
+      <p>One row per Unit, with a <strong>TOTAL</strong> row at the bottom. Every column group has a <strong>TB</strong> and an <strong>MIS</strong> column:</p>
       <ul>
-        <li>${icon('search')}Click any <strong>main-head or sub-head column header</strong> (or <strong>Total</strong>) to drill into that category's breakdown across every unit combined.</li>
-        <li>${icon('mouse-pointer-click')}Click anywhere on a <strong>unit's row</strong> (including the TOTAL row) to drill into that unit's own full breakdown instead - head, then sub-head, then the individual expense type, then the underlying GL code.</li>
+        <li>${icon('columns-3')}<strong>Capital Expenses</strong>, then <strong>Operating Expenses</strong>. Operating Expenses opens collapsed as one TB/MIS pair; click its header (▼) to expand it into its seven sub-heads - Program, Partner, People, Travel, Student Support, Other Operating and Medical Expenses - plus a <strong>Total Operating Expenses</strong> pair. Click (▲) to collapse it again.</li>
+        <li>${icon('columns-3')}<strong>Covid-19</strong> - spending under the COVID Support head, shown on its own.</li>
+        <li>${icon('columns-3')}<strong>Total</strong> - Capital + Operating + Covid-19, for TB and MIS separately.</li>
+        <li>${icon('git-compare')}<strong>Variance</strong> (TB minus MIS), split three ways: <strong>Capex</strong> (Capital Expenses TB − MIS), <strong>Opex</strong> (Total Operating Expenses TB − MIS) and <strong>Total</strong> (the overall difference). A non-zero variance is usually explained by the adjustments shown further down the page.</li>
+      </ul>
+
+      <h3>Drilling in</h3>
+      <ul>
+        <li>${icon('mouse-pointer-click')}Click a <strong>unit's row</strong> (or the TOTAL row) to open that unit's Trial Balance drill-down. It has two tabs: <strong>GL Codes</strong> (each GL code with its description, Debit, Credit, Opening Balance and Net) and <strong>Cost Center / Location</strong> (the unit split by cost center and location - click one to see just its GL codes).</li>
+        <li>${icon('mouse-pointer-click')}Click a <strong>column header</strong> (Capital Expenses, Operating Expenses or one of its sub-heads, Covid-19, or Total) to see that category's breakdown across every unit combined.</li>
+        <li>${icon('search')}Every drill-down window has a search box and an <strong>Export</strong> button (Excel or PDF) - see Budget Summary for how they work.</li>
+      </ul>
+
+      <h3>Adjustment tables</h3>
+      <p>Below the main table, two tables show the YTD <strong>Monthly Adjustments</strong> entered in the app (deletions, profit on sale of assets, inter-entity rent and transfers, capital advances), one column per adjustment method plus a Total:</p>
+      <ul>
+        <li>${icon('list')}<strong>Adjustment</strong> - by expense category (Capital, each Operating sub-head, Total Operating Expenses, Covid-19), ending in a Grand Total.</li>
+        <li>${icon('list')}<strong>Adjustment by Unit</strong> - the same adjustments by unit. Click any amount to open the adjustment lines behind it: cost center, location and GL code (with their descriptions), the months they were posted in, and the amount. Click a line to see it month by month. The Total column and Grand Total row drill into every method or every unit at once.</li>
       </ul>
     `,
   },

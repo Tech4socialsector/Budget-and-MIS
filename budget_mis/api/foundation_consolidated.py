@@ -1,7 +1,8 @@
 import frappe
 import requests
 
-from budget_mis.utils import guest_api
+from budget_mis.utils import guest_api, get_allowed_units, require_system_manager_on_direct_call
+from budget_mis.api.response_crypto import is_direct_http_call
 from budget_mis.api.helper import get_accounting_period_from_month, get_previous_financial_year, get_actuals_cache_duration_seconds, _safe_join, to_number, normalize, calculate_totals, calculate_grand_total, consolidate_actuals
 from budget_mis.api.grouped_actuals import group_actuals_ytd
 from budget_mis.api.number_card_settings import get_combination_table_settings_1
@@ -50,6 +51,9 @@ def _page_data_cache(fn):
 
     @functools.wraps(fn)
     def wrapper(financial_year, *args, **kwargs):
+        # Foundation Consolidated is System Manager only; checked before the
+        # cache so a cached result is never handed to anyone else.
+        require_system_manager_on_direct_call(fn)
         cache_key = f"budget_mis:foundation_consolidated:{fn.__name__}:{financial_year}"
         cached = frappe.cache().get_value(cache_key)
         if cached is not None:
@@ -241,7 +245,13 @@ def get_budget_actuals_page_data(financial_year):
 
 # Foundation Consolidated's per-table-group budget-vs-actuals breakdown (CAPEX/OPEX/overall totals plus a main_item_breakdown for non-sub-item entries) - foundation_consolidated's own version of the same shape monthly_mis.py's get_monthly_mis_break_up produces, built on the SAME get_combined_actuals/get_combination_table_settings_1 calls but with no unit-access scoping of its own (unlike get_monthly_mis_break_up, which restricts grouped_units to the caller's allowed units on a direct HTTP call) - also reused directly by get_headcount_with_plan_data below and by monthly_mis_export.py's export_monthly_mis (imported there as get_unit_wise_plan).
 @guest_api
-def get_unit_wise_actuals_breakup(financial_year, month, table_name_filter=None, is_previous=None, _grouped_actuals_data=None):
+def get_unit_wise_actuals_breakup(financial_year, month, table_name_filter=None, is_previous=None, _grouped_actuals_data=None, _force_scope_to_allowed_units=None):
+    # Scope to the caller's own units on a direct HTTP call, or when a
+    # public wrapper (export_monthly_mis) says its own request needs it -
+    # same pattern as monthly_mis.get_monthly_mis_break_up.
+    if _force_scope_to_allowed_units is None:
+        _force_scope_to_allowed_units = is_direct_http_call(get_unit_wise_actuals_breakup)
+    allowed_units = get_allowed_units() if _force_scope_to_allowed_units else None
     if is_previous == 1:
         financial_year = get_previous_financial_year(financial_year)
     settings = get_combination_table_settings_1(table_name_filter)
@@ -273,6 +283,8 @@ def get_unit_wise_actuals_breakup(financial_year, month, table_name_filter=None,
             all_unit_actuals = []
 
             for gu in s.get("grouped_units", []):
+                if allowed_units is not None and str(gu.get("unit")) not in allowed_units:
+                    continue
                 actuals = get_combined_actuals(
                     financial_year=financial_year,
                     month=month,
@@ -363,6 +375,7 @@ def get_unit_wise_actuals_breakup(financial_year, month, table_name_filter=None,
 # Pairs raw Headcount doctype data (that financial year plus the next two, each with its own Headcount Operating Units child rows) with the SAME budget-vs-actuals plan_data get_unit_wise_actuals_breakup produces - two unrelated data sources bolted together into one response purely so the frontend can render both in one panel without a second round trip; swallows any error into a {"status": "error"} payload instead of raising, so a Headcount query failure doesn't take down the whole page.
 @guest_api
 def get_headcount_with_plan_data(financial_year=None, month=None, table_name_filter=None, is_previous=None, _grouped_actuals_data=None):
+    require_system_manager_on_direct_call(get_headcount_with_plan_data)
     try:
         filters = {}
 
@@ -424,6 +437,7 @@ def get_headcount_with_plan_data(financial_year=None, month=None, table_name_fil
 # Builds the head/sub-head/item actuals tree with EVERY individual month (1-12) and quarter total populated, not just a single YTD figure - built directly from raw month-wise rows (erp_data.get_actuals_data, GL-code-mapped to Expenses inline here) rather than reusing group_actuals_ytd/group_actuals_month_wise from erp_actuals.py, since those collapse the period dimension away before this function would get a chance to split it back out by month.
 @guest_api
 def get_actuals_quarter_and_month_breakup(fiscal_year, accounting_period, _grouped_actuals_data=None):
+    require_system_manager_on_direct_call(get_actuals_quarter_and_month_breakup)
     try:
 
         def empty_months():
@@ -630,6 +644,9 @@ def get_actuals_quarter_and_month_breakup(fiscal_year, accounting_period, _group
 # budget ("ytd") side, never actuals, matching its own name.
 @guest_api
 def get_unit_wise_plan_budget(financial_year, month, table_name_filter=None):
+    # The Dashboard (open to every user) calls this - scope to the caller's
+    # own units on a direct HTTP call.
+    allowed_units = get_allowed_units() if is_direct_http_call(get_unit_wise_plan_budget) else None
     settings = get_combination_table_settings_1(table_name_filter)
 
     final_results = []
@@ -644,6 +661,8 @@ def get_unit_wise_plan_budget(financial_year, month, table_name_filter=None):
             all_unit_actuals = []
 
             for gu in s.get("grouped_units", []):
+                if allowed_units is not None and str(gu.get("unit")) not in allowed_units:
+                    continue
                 actuals = get_combined_actuals(
                     financial_year=financial_year,
                     month=month,

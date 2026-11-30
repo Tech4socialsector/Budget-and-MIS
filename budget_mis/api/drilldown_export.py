@@ -84,6 +84,30 @@ def _safe_filename(name):
     return (name or "Drilldown")[:120]
 
 
+_HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{3,8}$")
+
+
+def _safe_color(value):
+    """Row colours are client-supplied and end up inside a style attribute
+    of the HTML wkhtmltopdf renders - accept only a plain #hex colour, so a
+    crafted value can't inject CSS such as url(...), which wkhtmltopdf would
+    fetch from the server (SSRF)."""
+    return value if isinstance(value, str) and _HEX_COLOR.match(value) else None
+
+
+def neutralize_formulas(wb):
+    """openpyxl stores any string starting with "=" as a live formula. These
+    exports never write formulas on purpose, so turn every such cell back
+    into plain text - otherwise a description/name beginning with "=" (from
+    ERP or Desk data, or the request itself) would run as a formula when the
+    file is opened (spreadsheet formula injection)."""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for cell in row:
+                if cell.data_type == "f":
+                    cell.data_type = "s"
+
+
 def _num(v):
     try:
         return float(v)
@@ -305,6 +329,7 @@ def _build_xlsx(p):
     ws.sheet_properties.pageSetUpPr.fitToPage = True
     ws.print_title_rows = f"{header_row}:{header_row}"
 
+    neutralize_formulas(wb)
     stream = io.BytesIO()
     wb.save(stream)
     return stream.getvalue()
@@ -336,7 +361,7 @@ def _build_pdf(p):
     body = []
     for i, row in enumerate(p.get("rows") or []):
         cells = row.get("cells") if isinstance(row, dict) else row
-        color = row.get("color") if isinstance(row, dict) else None
+        color = _safe_color(row.get("color")) if isinstance(row, dict) else None
         tds = []
         for ci, col in enumerate(columns):
             value = cells[ci] if ci < len(cells) else None

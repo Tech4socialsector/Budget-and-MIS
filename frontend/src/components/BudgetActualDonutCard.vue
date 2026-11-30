@@ -67,8 +67,7 @@
 // instead of Sub Heads using a different design. A 2-segment donut (Actual
 // vs Remaining) is the dataviz skill's one legitimate donut use case
 // ("part-to-whole at a glance only, <= 6 segments") - this is not the
-// earlier-rejected multi-category comparison donut (that job stays with
-// BudgetActualBarChart).
+// earlier-rejected multi-category comparison donut.
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { FeatherIcon } from 'frappe-ui'
 import { Chart, DoughnutController, ArcElement, Tooltip } from 'chart.js'

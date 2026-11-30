@@ -70,7 +70,7 @@ frappe.pages["erp-actuals"].on_page_load = function (wrapper) {
 	});
 
 	// April = accounting period 1 … March = 12 (matches
-	// budget_mis.api.actual_format.get_accounting_period_from_month).
+	// budget_mis.api.helper.get_accounting_period_from_month).
 	const MONTH_TO_PERIOD = {
 		April: 1,
 		May: 2,

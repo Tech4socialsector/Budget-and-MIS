@@ -53,18 +53,6 @@ export function actualsRowTotal(node) {
   return 0
 }
 
-// FY string ("2025-26") -> previous FY's bare START YEAR as a string
-// ("2024"), i.e. (FY start year - 1). This is the exact inline transform
-// the Desk JS uses at both call sites that feed
-// get_grouped_actuals_quarter_and_month_wise_total (Actuals tab load, and
-// SummaryINR's Quarter Phasing previous-year half) - NOT the same as
-// get_previous_financial_year() (which returns a "2024-25"-style FY
-// string for a *different* API). Do not conflate the two.
-export function fyToPrevBareYear(fy) {
-  const startYear = parseInt((fy || '2025-26').split('-')[0], 10) || 2025
-  return String(startYear - 1)
-}
-
 // FY string -> {plan, actual} column labels, matching the Desk JS's
 // getFYLabels() exactly (used by PPT/SummaryINR/BudgetActuals headers).
 export function getFYLabels(fy) {

@@ -487,14 +487,16 @@ function buildCard(cardTitle, catOrder, curMap, prevMap, isSub, isTotal, secTotC
     }
   }
 
+  // Same Total / Covid-19 / Grand Total layout as the main Monthly MIS
+  // tables: Total = the Operating Expense categories only, Covid-19 on its
+  // own row (only when there's an amount), Grand Total = Total + Covid-19.
+  // secTotCur/secTotPrev already include Covid, so it's taken back out.
   const covCB = curCovid ? curCovid.b : 0, covCA = curCovid ? curCovid.a : 0
   const covPB = prevCovid ? prevCovid.b : 0, covPA = prevCovid ? prevCovid.a : 0
-  if (covCB || covCA || covPB || covPA) {
-    if (computeTotal) { compCB += covCB; compCA += covCA; compPB += covPB; compPA += covPA }
-    rows.push({ label: 'Covid-19', cb: covCB, ca: covCA, pb: covPB, pa: covPA })
-  }
+  const hasCovid = Boolean(covCB || covCA || covPB || covPA)
 
   if (computeTotal) { tCB = compCB; tCA = compCA; tPB = compPB; tPA = compPA }
+  else { tCB -= covCB; tCA -= covCA; tPB -= covPB; tPA -= covPA }
 
   return {
     title: cardTitle,
@@ -502,6 +504,8 @@ function buildCard(cardTitle, catOrder, curMap, prevMap, isSub, isTotal, secTotC
     isTotal,
     rows,
     total: { cb: tCB, ca: tCA, pb: tPB, pa: tPA },
+    covid: hasCovid ? { cb: covCB, ca: covCA, pb: covPB, pa: covPA } : null,
+    grand: { cb: tCB + covCB, ca: tCA + covCA, pb: tPB + covPB, pa: tPA + covPA },
   }
 }
 
@@ -580,6 +584,10 @@ export function buildUnitDetailGrid(curData, prevData) {
     if (entry.sequence_id === 9999 || tbl === 'CONSOLIDATED') continue
     const unit = (entry.label || '').trim()
     if (!unit) continue
+    // "Hide number?" on this card's Operating Expenses Breakdown row hides
+    // its own table - its figures are still included in Total Foundation
+    // (aggregated above, which never looks at this flag).
+    if (entry.hide_number) continue
 
     const curMap = {}, catOrder = [], catSeen = {}
     const curOpexTot = { b: 0, a: 0 }

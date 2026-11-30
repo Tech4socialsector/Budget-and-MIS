@@ -16,7 +16,6 @@ import { toast } from 'frappe-ui'
 // for an app that lives at /budget-mis/. sw_renderer.py serves the same
 // built file at /budget-mis/sw.js instead, so Workbox is driven
 // directly here with that URL hardcoded.
-const needRefresh = ref(false)
 const updateServiceWorker = ref(() => {})
 
 onMounted(async () => {

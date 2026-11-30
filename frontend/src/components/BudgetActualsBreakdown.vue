@@ -332,10 +332,9 @@ const locationCodeOptions = ref([])
 // keyed by its own codes, distinct from the internal doctype names used on
 // the budget side) - get_combined_actuals_report's own actuals lookup only
 // ever filters by these, never by the plain cost_center/location_code doc
-// names (those only narrow the BUDGET-side comparison figures) - confirmed
-// by reading sum_of_actuals_by_sequence/get_filtered_actuals, which filter
-// PeopleSoft rows by deptid/operating_unit (the ERP code), not any Frappe
-// doc name at all. Without threading these through, Actual Spent silently
+// names (those only narrow the BUDGET-side comparison figures) - the
+// actuals rows are filtered by deptid/operating_unit (the ERP code), not
+// any Frappe doc name at all. Without threading these through, Actual Spent silently
 // ignores the Cost Center/Location Code filters entirely (a confirmed bug:
 // picking a Location Code here previously left Actual Spent unchanged).
 //

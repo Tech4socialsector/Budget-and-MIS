@@ -120,17 +120,3 @@ export function useFormTabs(metaResource) {
     return result
   })
 }
-
-const FILTERABLE_FIELDTYPES = new Set(['Select', 'Link', 'Check', 'Date', 'Datetime', 'Data', 'Int'])
-
-export function useFilterFields(metaResource) {
-  return computed(() => {
-    const meta = metaResource.data
-    if (!meta) return []
-    let fields = meta.fields.filter((f) => f.in_standard_filter && isDisplayField(f))
-    if (!fields.length) {
-      fields = meta.fields.filter((f) => f.in_list_view && isDisplayField(f))
-    }
-    return fields.filter((f) => FILTERABLE_FIELDTYPES.has(f.fieldtype))
-  })
-}

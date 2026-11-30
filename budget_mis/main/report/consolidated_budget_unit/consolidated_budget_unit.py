@@ -67,6 +67,16 @@ def get_data(filters):
 
     # Normalize all filters
     unit_list = normalize_filter(filters.get("set_id"))
+    # Finance Field users may run this report: limit it to their own units
+    # (None = admin, unrestricted; [] = no access).
+    from budget_mis.utils import get_allowed_units
+    allowed_units = get_allowed_units()
+    if allowed_units is not None:
+        if not allowed_units:
+            return []
+        unit_list = [u for u in unit_list if u in allowed_units] if unit_list else list(allowed_units)
+        if not unit_list:
+            return []
     cost_center_list = normalize_filter(filters.get("cost_center"))
     location_list = normalize_filter(filters.get("location_code"))
 

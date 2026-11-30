@@ -295,6 +295,12 @@ div.absolute.inset-x-0.bottom-6:has(> .selection-bar) {
      reason as .fc-th above. */
   padding-block: 0.5rem;
   padding-inline-end: 0.75rem;
+  /* Report table content (body cells only - headers keep the app font)
+     in Gill Sans. It's a licensed font that can't be bundled, so it shows
+     where the viewer's machine has it installed (macOS: Gill Sans;
+     Windows with MS Office: Gill Sans MT), otherwise the closest
+     humanist sans-serif in the list. */
+  font-family: 'Gill Sans', 'Gill Sans MT', 'Gill Sans Nova', Calibri, 'Trebuchet MS', sans-serif;
   border-bottom: 1px solid #e2e6ea;
   border-left: 1px solid #e2e6ea;
   white-space: nowrap;

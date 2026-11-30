@@ -44,7 +44,7 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
     def _font(bold=False, color=C_BLACK, size=9, italic=False, underline=None):
         key = (bold, color, size, italic, underline)
         if key not in _font_cache:
-            _font_cache[key] = Font(name="Arial", bold=bold, color=color,
+            _font_cache[key] = Font(name=EXPORT_FONT, bold=bold, color=color,
                                      size=size, italic=italic,
                                      underline=underline or "none" if underline else None)
         return _font_cache[key]
@@ -165,12 +165,17 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
     shared_grouped_actuals = _fetch_results["cur"]
     prev_grouped_actuals = _fetch_results["prev"]
 
+    # A restricted user's export must show only their own units, the same
+    # as the page - scope every data call made for this request.
+    from budget_mis.api.response_crypto import is_direct_http_call
+    _scope = is_direct_http_call(export_monthly_mis)
+
     cur_raw  = get_unit_wise_plan(financial_year, month,
                                    table_name_filter="Monthly MIS Capex & Opex",
-                                   _grouped_actuals_data=shared_grouped_actuals)
+                                   _grouped_actuals_data=shared_grouped_actuals, _force_scope_to_allowed_units=_scope)
     prev_raw = get_unit_wise_plan(PREV_FY, month,
                                    table_name_filter="Monthly MIS Capex & Opex",
-                                   _grouped_actuals_data=prev_grouped_actuals)
+                                   _grouped_actuals_data=prev_grouped_actuals, _force_scope_to_allowed_units=_scope)
     BREAKUP_LABELS = (
         "Education - District Institutes,Education- Azim Premji Schools,"
         "Azim Premji University (Bangalore Campus),"
@@ -184,6 +189,7 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
         financial_year, month,
         table_name_filter=BREAKUP_LABELS,
         _grouped_actuals_data=shared_grouped_actuals,
+        _force_scope_to_allowed_units=_scope,
     ) or {}
 
     def parse_main(raw):
@@ -236,6 +242,17 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
 
     cur_map, order = parse_main(cur_raw)
     prev_map, _    = parse_main(prev_raw)
+
+    # Operating Expenses Breakdown cards come ONLY from cards tagged with
+    # the "Operating Expenses Breakdown" table in their combination
+    # settings - same source the page's own breakdown grid uses - not the
+    # Monthly MIS Capex & Opex cards the main tables are built from.
+    bd_cur_map, bd_order = parse_main(get_unit_wise_plan(
+        financial_year, month, table_name_filter=BREAKDOWN_TABLE_NAME,
+        _grouped_actuals_data=shared_grouped_actuals, _force_scope_to_allowed_units=_scope))
+    bd_prev_map, _ = parse_main(get_unit_wise_plan(
+        PREV_FY, month, table_name_filter=BREAKDOWN_TABLE_NAME,
+        _grouped_actuals_data=prev_grouped_actuals, _force_scope_to_allowed_units=_scope))
 
     def get_breakup_entries(key):
         """
@@ -319,11 +336,11 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
             "center"
         )
         cell.border    = _border(C_WHITE if bg in (C_BLUE, C_ORANGE) else C_BLACK)
-        if isinstance(val, float):
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
             if is_pct:
                 cell.number_format = "#,##0.0"
             else:
-                cell.number_format = "#,##0" if show_full_numbers else "#,##0.0"
+                cell.number_format = INR_FULL_FORMAT if show_full_numbers else "#,##0.0"
         return cell
 
     def hdr(r, c, val, bg, fg=C_WHITE, h="center"):
@@ -345,7 +362,7 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
         merge(r, c_start, c_end)
         c = ws.cell(row=r, column=c_start, value=text.upper())
         c.fill = _fill(C_WHITE)
-        c.font = Font(name="Arial", bold=True, color=C_BLUE, size=11, underline="single")
+        c.font = Font(name=EXPORT_FONT, bold=True, color=C_BLUE, size=11, underline="single")
         c.alignment = _align("left", "center")
         thick = Side(style="medium", color=C_BLUE)
         none  = Side(style=None)
@@ -406,10 +423,10 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
         ws.cell(row=r, column=c).alignment = _align("left","center")
         for i, v in enumerate([rnd(cb), rnd(ca), pct_val(ca,cb), rnd(pb), rnd(pa), pct_val(pa,pb)]):
             ws.cell(row=r, column=c+1+i).value = v
-            if isinstance(v, float):
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
                 is_pct = i in (2, 5)
                 ws.cell(row=r, column=c+1+i).number_format = (
-                    "#,##0.0" if is_pct else ("#,##0" if show_full_numbers else "#,##0.0")
+                    "#,##0.0" if is_pct else (INR_FULL_FORMAT if show_full_numbers else "#,##0.0")
                 )
 
     # ── SECTION WRITERS ───────────────────────────────────────────────────────
@@ -507,7 +524,7 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
 
     def write_unit_card(ws_row, start_col, display_lbl,
                         sub_heads_cur, sub_heads_prev, opex_bud, opex_act,
-                        prev_opex_bud, prev_opex_act):
+                        prev_opex_bud, prev_opex_act, covid=None):
         """Write one breakdown card starting at (ws_row, start_col)."""
         off = start_col - 1   # offset: 0 for left (col1), 8 for right (col9)
         c_start = start_col; c_end = start_col + 6
@@ -541,11 +558,19 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
                 data_row_7(row, "  Grants", rnd(g_cb), rnd(g_ca), pct_val(g_ca,g_cb),
                            rnd(g_pb), rnd(g_pa), pct_val(g_pa,g_pb), off=off)
                 row += 1
-        total_row_7(row, opex_bud, opex_act, prev_opex_bud, prev_opex_act, off=off)
-        row += 1
+        for lbl_f, fcb, fca, fpb, fpa, kind in _breakdown_footer(
+                opex_bud, opex_act, prev_opex_bud, prev_opex_act, covid):
+            if kind == "total":
+                total_row_7(row, fcb, fca, fpb, fpa, off=off)
+            elif kind == "covid":
+                data_row_7(row, lbl_f, rnd(fcb), rnd(fca), pct_val(fca, fcb),
+                           rnd(fpb), rnd(fpa), pct_val(fpa, fpb), off=off)
+            else:
+                grand_row_7(row, lbl_f, fcb, fca, fpb, fpa, off=off)
+            row += 1
         return row
 
-    def write_breakdown_section(start_row):
+    def write_breakdown_section(start_row, order=bd_order, cur_map=bd_cur_map, prev_map=bd_prev_map):
         """Fix 4: two unit cards side-by-side per row."""
         start_row = section_title(start_row, "Operating Expenses Breakdown", 1, 15)
 
@@ -581,14 +606,24 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
         tf_pa  = to_cr(sum(pm.get("oa",0) for pm in prev_map.values() if not pm.get("is_sub")))
 
         # Build unit list: Total Foundation first, then all units
+        def _cov(maps, key):
+            return to_cr(sum(m.get(key, 0) for m in maps if not m.get("is_sub")))
+        tf_covid = (_cov(cur_map.values(), "vb"), _cov(cur_map.values(), "va"),
+                    _cov(prev_map.values(), "vb"), _cov(prev_map.values(), "va"))
         cards = [("Total Foundation",
                   list(agg_cur.values()), list(agg_prev.values()),
-                  tf_cb, tf_ca, tf_pb, tf_pa)]
+                  tf_cb, tf_ca, tf_pb, tf_pa, tf_covid)]
         for lbl in order:
             cm = cur_map.get(lbl,{}); pm = prev_map.get(lbl,{})
+            # "Hide number?" hides this card's own table; it's still counted
+            # in Total Foundation above.
+            if cm.get("hide_number"):
+                continue
             cards.append((lbl, cm.get("sub_heads",[]), pm.get("sub_heads",[]),
                           to_cr(cm.get("ob",0)), to_cr(cm.get("oa",0)),
-                          to_cr(pm.get("ob",0)), to_cr(pm.get("oa",0))))
+                          to_cr(pm.get("ob",0)), to_cr(pm.get("oa",0)),
+                          (to_cr(cm.get("vb",0)), to_cr(cm.get("va",0)),
+                           to_cr(pm.get("vb",0)), to_cr(pm.get("va",0)))))
 
         # Write in pairs (left col=1, right col=9)
         row = start_row
@@ -597,11 +632,9 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
             left  = cards[i]
             right = cards[i+1] if i+1 < len(cards) else None
             # Find max row both cards will reach
-            row_l = write_unit_card(row, 1, left[0],  left[1],  left[2],
-                                    left[3],  left[4],  left[5],  left[6])
+            row_l = write_unit_card(row, 1, *left)
             if right:
-                row_r = write_unit_card(row, 9, right[0], right[1], right[2],
-                                        right[3], right[4], right[5], right[6])
+                row_r = write_unit_card(row, 9, *right)
                 row = max(row_l, row_r)
             else:
                 row = row_l
@@ -645,7 +678,7 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
     ws.row_dimensions[1].height = 20
 
     # Fix 2: Portrait page setup for PDF export
-    from openpyxl.worksheet.page import PageMargins, PrintPageSetup
+    from openpyxl.worksheet.page import PageMargins
     ws.page_setup.orientation = ws.ORIENTATION_PORTRAIT
     ws.page_setup.fitToPage   = True
     ws.page_setup.fitToWidth  = 1
@@ -664,6 +697,7 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
         html = _build_slide_pdf_html(
             financial_year=financial_year, month=month, unit_lbl=unit_lbl,
             order=order, cur_map=cur_map, prev_map=prev_map,
+            bd_order=bd_order, bd_cur_map=bd_cur_map, bd_prev_map=bd_prev_map,
             get_breakup_entries=get_breakup_entries, exAct=exAct,
             to_cr=to_cr, rnd=rnd, pct_val=pct_val, GRANTS_NAME=GRANTS_NAME,
         )
@@ -690,6 +724,7 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
         pptx_bytes = _build_pptx(
             financial_year=financial_year, month=month, unit_lbl=unit_lbl,
             order=order, cur_map=cur_map, prev_map=prev_map,
+            bd_order=bd_order, bd_cur_map=bd_cur_map, bd_prev_map=bd_prev_map,
             get_breakup_entries=get_breakup_entries, exAct=exAct,
             to_cr=to_cr, rnd=rnd, pct_val=pct_val, GRANTS_NAME=GRANTS_NAME,
         )
@@ -704,8 +739,93 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
         frappe.response["doctype"]     = None
 
 
+BREAKDOWN_TABLE_NAME = "Operating Expenses Breakdown"
+
+# Font of the reference MIS deck. Excel and PowerPoint only store the name,
+# so it renders on any machine with Office (which ships Gill Sans MT); the
+# PDF is rendered on the server, so it falls back through a similar stack
+# when Gill Sans isn't installed there.
+EXPORT_FONT = "Gill Sans MT"
+PDF_FONT_STACK = "'Gill Sans MT', 'Gill Sans', 'Gill Sans Nova', Calibri, 'Trebuchet MS', sans-serif"
+
+
+# Excel number format for whole rupees with Indian digit grouping
+# (1,23,45,678), matching the page's "Show full numbers" display. Excel
+# allows only two conditions, so negatives of a lakh or more fall back to
+# plain thousands grouping.
+INR_FULL_FORMAT = r'[>=10000000]##\,##\,##\,##0;[>=100000]##\,##\,##0;##,##0'
+
+
+def _indian_grouping(v):
+    """Format a number with Indian digit grouping (1,23,45,678 or 1,399.9),
+    the same grouping the page uses: whole numbers get no decimals, others one."""
+    neg = v < 0
+    whole = float(v).is_integer()
+    text = f"{abs(v):.0f}" if whole else f"{abs(v):.1f}"
+    int_part, _, dec = text.partition(".")
+    if len(int_part) > 3:
+        head, tail = int_part[:-3], int_part[-3:]
+        groups = []
+        while len(head) > 2:
+            groups.insert(0, head[-2:])
+            head = head[:-2]
+        if head:
+            groups.insert(0, head)
+        int_part = ",".join(groups + [tail])
+    return ("-" if neg else "") + int_part + ("." + dec if dec else "")
+
+
+def _apply_font(prs):
+    """Set EXPORT_FONT on every text run in the deck (text boxes and table
+    cells), and as the theme's heading/body font so nothing falls back to
+    the default Calibri."""
+    import re
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+
+    theme = prs.slide_master.part.part_related_by(RT.THEME)
+    xml = theme.blob.decode("utf-8")
+    xml = re.sub(r'(<a:(?:major|minor)Font>\s*<a:latin typeface=")[^"]*"',
+                 lambda m: m.group(1) + EXPORT_FONT + '"', xml)
+    theme._blob = xml.encode("utf-8")
+
+    def runs(text_frame):
+        for p in text_frame.paragraphs:
+            yield from p.runs
+
+    for slide in prs.slides:
+        for shape in slide.shapes:
+            if shape.has_text_frame:
+                for r in runs(shape.text_frame):
+                    r.font.name = EXPORT_FONT
+            if getattr(shape, "has_table", False) and shape.has_table:
+                for row in shape.table.rows:
+                    for cell in row.cells:
+                        for r in runs(cell.text_frame):
+                            r.font.name = EXPORT_FONT
+
+
+def _breakdown_footer(opex_bud, opex_act, prev_opex_bud, prev_opex_act, covid):
+    """Footer rows of one Operating Expenses Breakdown card, same layout as
+    the main Monthly MIS tables: Total (Operating Expenses only - the
+    opex_* figures include Covid, so it's taken back out), a Covid-19 row
+    and Grand Total (Total + Covid-19) only when there's any Covid amount.
+    Returns [(label, cb, ca, pb, pa, kind)] with kind total/covid/grand."""
+    vcb, vca, vpb, vpa = covid or (0, 0, 0, 0)
+    vcb, vca, vpb, vpa = (v or 0 for v in (vcb, vca, vpb, vpa))
+    ob, oa, pb, pa = (v or 0 for v in (opex_bud, opex_act, prev_opex_bud, prev_opex_act))
+    # No Covid amount: Total alone, as the last (dark-blue) row - a Grand
+    # Total would just repeat it.
+    if not (vcb or vca or vpb or vpa):
+        return [("Total", ob, oa, pb, pa, "grand")]
+    return [
+        ("Total", ob - vcb, oa - vca, pb - vpb, pa - vpa, "total"),
+        ("Covid-19", vcb, vca, vpb, vpa, "covid"),
+        ("Grand Total", ob, oa, pb, pa, "grand"),
+    ]
+
+
 def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
-                 get_breakup_entries, exAct, to_cr, rnd, pct_val, GRANTS_NAME):
+                 bd_order, bd_cur_map, bd_prev_map, get_breakup_entries, exAct, to_cr, rnd, pct_val, GRANTS_NAME):
     """Build the Monthly MIS as a native PowerPoint deck, matching the
     reference deck's style: a title slide, then one slide per section with
     a blue/orange table (Operating/Capital/Overall Foundation with Total/
@@ -714,7 +834,7 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
     from pptx import Presentation
     from pptx.util import Inches, Pt, Emu
     from pptx.dml.color import RGBColor
-    from pptx.enum.text import PP_ALIGN
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 
     # Matches the real Azim Premji Foundation logo's own colors (sampled
     # directly from apf_logo.png: a bright cyan-blue square + an orange
@@ -748,7 +868,7 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
     def fmt(v):
         if v is None:
             return "-"
-        return f"{v:,.0f}" if float(v).is_integer() else f"{v:,.1f}"
+        return _indian_grouping(v)
 
     def fmt_pct(v):
         return "-" if v is None else f"{v:.1f}%"
@@ -822,15 +942,18 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
             ln.append(fill)
             tcPr.insert(0, ln)
 
-    def set_cell(cell, text, bg=None, fg=C_BLACK, bold=False, size=10, align=PP_ALIGN.RIGHT):
+    def set_cell(cell, text, bg=None, fg=C_BLACK, bold=False, size=10, align=PP_ALIGN.RIGHT, indent=False):
         cell.text = "" if text is None else str(text)
         if bg is not None:
             cell.fill.solid(); cell.fill.fore_color.rgb = bg
         else:
             cell.fill.solid(); cell.fill.fore_color.rgb = C_WHITE
         _set_thin_cell_border(cell)
-        cell.margin_left = Pt(3); cell.margin_right = Pt(3)
+        # Indent through the cell's left margin (not leading spaces) so a
+        # label that wraps keeps its second line aligned with the first.
+        cell.margin_left = Pt(12 if indent else 3); cell.margin_right = Pt(3)
         cell.margin_top = Pt(1); cell.margin_bottom = Pt(1)
+        cell.vertical_anchor = MSO_ANCHOR.MIDDLE
         for p in cell.text_frame.paragraphs:
             p.alignment = align
             for r in p.runs:
@@ -948,7 +1071,7 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
         r = 2
         for lbl, is_sub, cb, ca, pb, pa in rows_data:
             bg = C_GREY if is_sub else C_WHITE
-            set_cell(tbl.cell(r, 0), ("  " if is_sub else "") + lbl, bg=bg, align=PP_ALIGN.LEFT, size=fs)
+            set_cell(tbl.cell(r, 0), lbl, bg=bg, align=PP_ALIGN.LEFT, size=fs, indent=is_sub)
             set_cell(tbl.cell(r, 1), fmt(cb) if cb is not None else "-", bg=bg, size=fs)
             set_cell(tbl.cell(r, 2), fmt(ca) if ca is not None else "-", bg=bg, size=fs)
             set_cell(tbl.cell(r, 3), fmt_pct(pct_val(ca, cb)), bg=bg, size=fs)
@@ -1028,7 +1151,7 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
             set_cell(tbl.cell(1, i + 1), h, bg=C_ORANGE, fg=C_WHITE, bold=True, align=PP_ALIGN.CENTER, size=fs)
 
         def fill_row(r, lbl, ob, oa, cb, ca, tb, ta, bg, fg=C_BLACK, bold=False, indent=False):
-            set_cell(tbl.cell(r, 0), ("  " if indent else "") + lbl, bg=bg, fg=fg, bold=bold, align=PP_ALIGN.LEFT, size=fs)
+            set_cell(tbl.cell(r, 0), lbl, bg=bg, fg=fg, bold=bold, align=PP_ALIGN.LEFT, size=fs, indent=indent)
             vals = [rnd(ob), rnd(oa), pct_val(oa, ob), rnd(cb), rnd(ca), pct_val(ca, cb), rnd(tb), rnd(ta), pct_val(ta, tb)]
             for i, v in enumerate(vals):
                 txt = fmt_pct(v) if i in (2, 5, 8) else fmt(v)
@@ -1064,6 +1187,9 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
     breakup_slide("Enablers", ["Enablers"], "Functions")
 
     # ── Operating Expenses Breakdown (Expense Category per unit) ──────────
+    # Built only from the "Operating Expenses Breakdown" cards (last section,
+    # so rebinding these names doesn't affect anything above).
+    order, cur_map, prev_map = bd_order, bd_cur_map, bd_prev_map
     def is_grants_item(name):
         n = (name or "").strip().upper().replace("  ", " ")
         return n in ("GRANTS & DONATIONS", "GRANTS AND DONATIONS", "GRANTS")
@@ -1098,14 +1224,24 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
     tf_pb = to_cr(sum(pm.get("ob", 0) for pm in prev_map.values() if not pm.get("is_sub"))) or 0
     tf_pa = to_cr(sum(pm.get("oa", 0) for pm in prev_map.values() if not pm.get("is_sub"))) or 0
 
-    cards = [("Total Foundation", list(agg_cur.values()), list(agg_prev.values()), tf_cb, tf_ca, tf_pb, tf_pa)]
+    def _cov(maps, key):
+        return to_cr(sum(m.get(key, 0) for m in maps if not m.get("is_sub"))) or 0
+    tf_covid = (_cov(cur_map.values(), "vb"), _cov(cur_map.values(), "va"),
+                _cov(prev_map.values(), "vb"), _cov(prev_map.values(), "va"))
+    cards = [("Total Foundation", list(agg_cur.values()), list(agg_prev.values()), tf_cb, tf_ca, tf_pb, tf_pa, tf_covid)]
     for lbl in order:
         if is_covid(lbl):
             continue
         cm = cur_map.get(lbl, {}); pm = prev_map.get(lbl, {})
+        # "Hide number?" hides this card's own table; it's still counted in
+        # Total Foundation above.
+        if cm.get("hide_number"):
+            continue
         cards.append((lbl, cm.get("sub_heads", []), pm.get("sub_heads", []),
                       to_cr(cm.get("ob", 0)) or 0, to_cr(cm.get("oa", 0)) or 0,
-                      to_cr(pm.get("ob", 0)) or 0, to_cr(pm.get("oa", 0)) or 0))
+                      to_cr(pm.get("ob", 0)) or 0, to_cr(pm.get("oa", 0)) or 0,
+                      (to_cr(cm.get("vb", 0)) or 0, to_cr(cm.get("va", 0)) or 0,
+                       to_cr(pm.get("vb", 0)) or 0, to_cr(pm.get("va", 0)) or 0)))
 
     def card_rows(sub_heads_cur, sub_heads_prev):
         prev_sh_map = {sh["name"]: sh for sh in (sub_heads_prev or [])}
@@ -1142,9 +1278,10 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
                 out.append(("Grants", g_cb, g_ca, g_pb, g_pa, True))
         return out
 
-    def add_card_table(slide, left, top, width, display_lbl, sub_heads_cur, sub_heads_prev, opex_bud, opex_act, prev_opex_bud, prev_opex_act, max_height=None):
+    def add_card_table(slide, left, top, width, display_lbl, sub_heads_cur, sub_heads_prev, opex_bud, opex_act, prev_opex_bud, prev_opex_act, covid=None, max_height=None):
         rows = card_rows(sub_heads_cur, sub_heads_prev)
-        n_rows = 1 + 2 + len(rows) + 1  # title row + 2 header rows + data + total
+        footer = _breakdown_footer(opex_bud, opex_act, prev_opex_bud, prev_opex_act, covid)
+        n_rows = 1 + 2 + len(rows) + len(footer)  # title row + 2 header rows + data + Total/Covid-19/Grand Total
         row_h, fs = fit_table_geometry(n_rows, ideal_row_h=Inches(0.26), ideal_font_pt=9, min_font_pt=5,
                                         available=max_height)
         tbl_shape = slide.shapes.add_table(n_rows, 7, left, top, width, row_h * n_rows)
@@ -1170,7 +1307,7 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
 
         r = 3
         for sn, dcb, dca, dpb, dpa, indent in rows:
-            set_cell(tbl.cell(r, 0), ("  " if indent else "") + sn, align=PP_ALIGN.LEFT, size=fs)
+            set_cell(tbl.cell(r, 0), sn, align=PP_ALIGN.LEFT, size=fs, indent=indent)
             set_cell(tbl.cell(r, 1), fmt(rnd(dcb)), size=fs)
             set_cell(tbl.cell(r, 2), fmt(rnd(dca)), size=fs)
             set_cell(tbl.cell(r, 3), fmt_pct(pct_val(dca, dcb)), size=fs)
@@ -1178,11 +1315,16 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
             set_cell(tbl.cell(r, 5), fmt(rnd(dpa)), size=fs)
             set_cell(tbl.cell(r, 6), fmt_pct(pct_val(dpa, dpb)), size=fs)
             r += 1
-        set_cell(tbl.cell(r, 0), "Total", bg=C_LTBLUE, bold=True, align=PP_ALIGN.LEFT, size=fs)
-        for i, v in enumerate([rnd(opex_bud), rnd(opex_act), pct_val(opex_act, opex_bud),
-                                rnd(prev_opex_bud), rnd(prev_opex_act), pct_val(prev_opex_act, prev_opex_bud)]):
-            txt = fmt_pct(v) if i in (2, 5) else fmt(v)
-            set_cell(tbl.cell(r, i + 1), txt, bg=C_LTBLUE, bold=True, size=fs)
+        for lbl_f, fcb, fca, fpb, fpa, kind in footer:
+            bg, fg, bold = {"total": (C_LTBLUE, None, True), "covid": (None, None, False),
+                            "grand": (C_BLUE, C_WHITE, True)}[kind]
+            style = {k: v for k, v in (("bg", bg), ("fg", fg)) if v is not None}
+            set_cell(tbl.cell(r, 0), lbl_f, bold=bold, align=PP_ALIGN.LEFT, size=fs, **style)
+            for i, v in enumerate([rnd(fcb), rnd(fca), pct_val(fca, fcb),
+                                    rnd(fpb), rnd(fpa), pct_val(fpa, fpb)]):
+                txt = fmt_pct(v) if i in (2, 5) else fmt(v)
+                set_cell(tbl.cell(r, i + 1), txt, bold=bold, size=fs, **style)
+            r += 1
 
     # 4 cards per slide, 2x2 grid
     CARDS_PER_SLIDE = 4
@@ -1203,6 +1345,7 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
         for (left, top), card in zip(positions, batch):
             add_card_table(slide, left, top, Inches(6.2), *card, max_height=row_height)
 
+    _apply_font(prs)
     buf = io.BytesIO()
     prs.save(buf)
     buf.seek(0)
@@ -1210,7 +1353,7 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
 
 
 def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_map,
-                           get_breakup_entries, exAct, to_cr, rnd, pct_val, GRANTS_NAME):
+                           bd_order, bd_cur_map, bd_prev_map, get_breakup_entries, exAct, to_cr, rnd, pct_val, GRANTS_NAME):
     """Build the Monthly MIS as a PDF with the same slide-by-slide visual
     design as the PowerPoint export (one slide = one landscape page, logo,
     title slide, blue/orange tables) -- a from-scratch HTML/wkhtmltopdf
@@ -1241,7 +1384,7 @@ def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_
     def fmt(v):
         if v is None:
             return "-"
-        return f"{v:,.0f}" if float(v).is_integer() else f"{v:,.1f}"
+        return _indian_grouping(v)
 
     def fmt_pct(v):
         return "-" if v is None else f"{v:.1f}%"
@@ -1319,7 +1462,7 @@ def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_
     parts = [f"""
     <html><head><meta charset="utf-8"><style>
         * {{ margin: 0; padding: 0; box-sizing: border-box; }}
-        body {{ font-family: Arial, sans-serif; }}
+        body {{ font-family: {PDF_FONT_STACK}; }}
         .slide {{ width: {SLIDE_W}px; height: {SLIDE_H}px; position: relative;
                   page-break-after: always; overflow: hidden; padding: 24px 28px; }}
         .slide:last-child {{ page-break-after: avoid; }}
@@ -1338,6 +1481,7 @@ def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_
         tr.hdr2 th {{ background: #F26B21; }}
         td.lbl {{ text-align: left; }}
         tr.sub td.lbl {{ padding-left: 16px; background: #F8F9FA; }}
+        td.lbl.ind {{ padding-left: 16px; }}
         tr.total td {{ background: #E3F2FD; font-weight: bold; }}
         tr.covid td {{ font-style: italic; }}
         tr.grand td {{ background: #1565C0; color: #fff; font-weight: bold; }}
@@ -1399,7 +1543,7 @@ def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_
         for lbl, is_sub, cb, ca, pb, pa in rows_data:
             cls = "sub" if is_sub else ""
             rows_html.append(f"""<tr class="{cls}" style="height:{row_h}px;">
-                <td class="lbl">{'&nbsp;&nbsp;' if is_sub else ''}{lbl}</td>
+                <td class="lbl">{lbl}</td>
                 <td>{pair_cell(cb)}</td><td>{pair_cell(ca)}</td><td>{fmt_pct(pct_val(ca,cb))}</td>
                 <td>{pair_cell(pb)}</td><td>{pair_cell(pa)}</td><td>{fmt_pct(pct_val(pa,pb))}</td>
                 </tr>""")
@@ -1497,7 +1641,7 @@ def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_
                 f"<td>{fmt_pct(v) if i in (2,5,8) else fmt(v)}</td>" for i, v in enumerate(vals)
             )
             return f"""<tr class="{cls}" style="height:{row_h}px;">
-                <td class="lbl">{'&nbsp;&nbsp;' if indent else ''}{lbl}</td>{cells}</tr>"""
+                <td class="lbl{' ind' if indent else ''}">{lbl}</td>{cells}</tr>"""
 
         multi = len(batches) > 1
         slides_html = []
@@ -1558,6 +1702,9 @@ def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_
     parts.extend(breakup_slide("Enablers", ["Enablers"], "Functions"))
 
     # ── Operating Expenses Breakdown (Expense Category per unit) ──────────
+    # Built only from the "Operating Expenses Breakdown" cards (last section,
+    # so rebinding these names doesn't affect anything above).
+    order, cur_map, prev_map = bd_order, bd_cur_map, bd_prev_map
     def merge_items(dst_items, src_items):
         idx = {it["name"]: it for it in dst_items}
         for it in (src_items or []):
@@ -1588,14 +1735,24 @@ def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_
     tf_pb = to_cr(sum(pm.get("ob", 0) for pm in prev_map.values() if not pm.get("is_sub"))) or 0
     tf_pa = to_cr(sum(pm.get("oa", 0) for pm in prev_map.values() if not pm.get("is_sub"))) or 0
 
-    cards = [("Total Foundation", list(agg_cur.values()), list(agg_prev.values()), tf_cb, tf_ca, tf_pb, tf_pa)]
+    def _cov(maps, key):
+        return to_cr(sum(m.get(key, 0) for m in maps if not m.get("is_sub"))) or 0
+    tf_covid = (_cov(cur_map.values(), "vb"), _cov(cur_map.values(), "va"),
+                _cov(prev_map.values(), "vb"), _cov(prev_map.values(), "va"))
+    cards = [("Total Foundation", list(agg_cur.values()), list(agg_prev.values()), tf_cb, tf_ca, tf_pb, tf_pa, tf_covid)]
     for lbl in order:
         if is_covid(lbl):
             continue
         cm = cur_map.get(lbl, {}); pm = prev_map.get(lbl, {})
+        # "Hide number?" hides this card's own table; it's still counted in
+        # Total Foundation above.
+        if cm.get("hide_number"):
+            continue
         cards.append((lbl, cm.get("sub_heads", []), pm.get("sub_heads", []),
                       to_cr(cm.get("ob", 0)) or 0, to_cr(cm.get("oa", 0)) or 0,
-                      to_cr(pm.get("ob", 0)) or 0, to_cr(pm.get("oa", 0)) or 0))
+                      to_cr(pm.get("ob", 0)) or 0, to_cr(pm.get("oa", 0)) or 0,
+                      (to_cr(cm.get("vb", 0)) or 0, to_cr(cm.get("va", 0)) or 0,
+                       to_cr(pm.get("vb", 0)) or 0, to_cr(pm.get("va", 0)) or 0)))
 
     def card_rows(sub_heads_cur, sub_heads_prev):
         prev_sh_map = {sh["name"]: sh for sh in (sub_heads_prev or [])}
@@ -1632,12 +1789,12 @@ def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_
                 out.append(("Grants", g_cb, g_ca, g_pb, g_pa, True))
         return out
 
-    def card_html(display_lbl, sub_heads_cur, sub_heads_prev, opex_bud, opex_act, prev_opex_bud, prev_opex_act, fs, row_h):
+    def card_html(display_lbl, sub_heads_cur, sub_heads_prev, opex_bud, opex_act, prev_opex_bud, prev_opex_act, covid=None, fs=10, row_h=20):
         rows = card_rows(sub_heads_cur, sub_heads_prev)
         rows_html = []
         for sn, dcb, dca, dpb, dpa, indent in rows:
             rows_html.append(f"""<tr style="height:{row_h}px;">
-                <td class="lbl">{'&nbsp;&nbsp;' if indent else ''}{sn}</td>
+                <td class="lbl{' ind' if indent else ''}">{sn}</td>
                 <td>{fmt(rnd(dcb))}</td><td>{fmt(rnd(dca))}</td><td>{fmt_pct(pct_val(dca,dcb))}</td>
                 <td>{fmt(rnd(dpb))}</td><td>{fmt(rnd(dpa))}</td><td>{fmt_pct(pct_val(dpa,dpb))}</td></tr>""")
         return f"""
@@ -1651,9 +1808,12 @@ def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_
         </thead>
         <tbody>
         {''.join(rows_html)}
-        <tr class="total" style="height:{row_h}px;"><td class="lbl">Total</td>
-            <td>{fmt(rnd(opex_bud))}</td><td>{fmt(rnd(opex_act))}</td><td>{fmt_pct(pct_val(opex_act,opex_bud))}</td>
-            <td>{fmt(rnd(prev_opex_bud))}</td><td>{fmt(rnd(prev_opex_act))}</td><td>{fmt_pct(pct_val(prev_opex_act,prev_opex_bud))}</td></tr>
+        {''.join(
+            f'''<tr class="{kind}" style="height:{row_h}px;"><td class="lbl">{lbl_f}</td>
+            <td>{fmt(rnd(fcb))}</td><td>{fmt(rnd(fca))}</td><td>{fmt_pct(pct_val(fca,fcb))}</td>
+            <td>{fmt(rnd(fpb))}</td><td>{fmt(rnd(fpa))}</td><td>{fmt_pct(pct_val(fpa,fpb))}</td></tr>'''
+            for lbl_f, fcb, fca, fpb, fpa, kind in _breakdown_footer(
+                opex_bud, opex_act, prev_opex_bud, prev_opex_act, covid))}
         </tbody>
         </table>
         """
@@ -1676,8 +1836,8 @@ def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_
         # that clipped the University/Health breakup slides), and here that
         # error applies independently to EACH stacked table rather than once
         # across the whole slide, so it needs its own safety margin.
-        max_rows_r1 = max((1 + 2 + len(card_rows(c[1], c[2])) + 1 for c in row1), default=0) + 1
-        max_rows_r2 = (max((1 + 2 + len(card_rows(c[1], c[2])) + 1 for c in row2), default=0) + 1) if row2 else 0
+        max_rows_r1 = max((1 + 2 + len(card_rows(c[1], c[2])) + len(_breakdown_footer(*c[3:8])) for c in row1), default=0) + 1
+        max_rows_r2 = (max((1 + 2 + len(card_rows(c[1], c[2])) + len(_breakdown_footer(*c[3:8])) for c in row2), default=0) + 1) if row2 else 0
         n_rows = max(max_rows_r1, max_rows_r2) * (2 if row2 else 1)
         longest_label = max(
             (sn for c in batch for sn, *_ in card_rows(c[1], c[2])), key=len, default=""

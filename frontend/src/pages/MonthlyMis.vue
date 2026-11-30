@@ -224,8 +224,14 @@ import { getCachedMonthlyMisPage, setCachedMonthlyMisPage } from '@/data/monthly
 // call) and every breakup table (Education/University/Health/Livelihoods/
 // Enablers), so one call per financial year now returns everything this
 // page needs.
+// Operating Expenses Breakdown grid: built ONLY from cards whose
+// combination settings are tagged with this table - not the Monthly MIS
+// Capex & Opex cards the main tables use.
+const BREAKDOWN_TABLE_NAME = 'Operating Expenses Breakdown'
+
 const MIS_TABLE_NAME_FILTER = [
   'Monthly MIS Capex & Opex',
+  BREAKDOWN_TABLE_NAME,
   'Education - District Institutes',
   'Education- Azim Premji Schools',
   'Azim Premji University (Bangalore Campus)',
@@ -385,6 +391,8 @@ const error = ref(null)
 const curData = ref([])
 const prevData = ref([])
 const breakupData = ref({})
+const breakdownCur = ref([])
+const breakdownPrev = ref([])
 const hasData = computed(() => curData.value.length > 0 || prevData.value.length > 0)
 
 // Drill-down tree: fetched once per load alongside the table data above (a
@@ -423,6 +431,8 @@ function applyPageResult(result) {
   const prevDict = result?.previous && typeof result.previous === 'object' ? result.previous : {}
   curData.value = flattenBreakup(curDict, 'Monthly MIS Capex & Opex')
   prevData.value = flattenBreakup(prevDict, 'Monthly MIS Capex & Opex')
+  breakdownCur.value = flattenBreakup(curDict, BREAKDOWN_TABLE_NAME)
+  breakdownPrev.value = flattenBreakup(prevDict, BREAKDOWN_TABLE_NAME)
   breakupData.value = curDict
 
   const drillDict = result?.drilldown && typeof result.drilldown === 'object' ? result.drilldown : {}
@@ -487,6 +497,8 @@ async function loadAll(force) {
     curData.value = []
     prevData.value = []
     breakupData.value = {}
+    breakdownCur.value = []
+    breakdownPrev.value = []
     drilldownTree.value = {}
     prevDrilldownTree.value = {}
   } finally {
@@ -551,7 +563,7 @@ const healthBreakup = computed(() => buildBreakupSections(breakupData.value, [
 const livelihoodsBreakup = computed(() => buildBreakupSections(breakupData.value, ['Livelihoods']))
 const enablersBreakup = computed(() => buildBreakupSections(breakupData.value, ['Enablers']))
 
-const unitDetailCards = computed(() => buildUnitDetailGrid(curData.value, prevData.value))
+const unitDetailCards = computed(() => buildUnitDetailGrid(breakdownCur.value, breakdownPrev.value))
 
 // -------------------------------------------------------------------------
 // Row drill-down - every table row here (ExpenseTable/ConsolidatedTable's
@@ -724,7 +736,7 @@ function exportMis(format) {
   const fy = filters.financialYear
   const month = filters.month
   if (!fy || !month) return
-  const url = `/api/method/budget_mis.api.monthly_mis_export.export_monthly_mis?financial_year=${encodeURIComponent(fy)}&month=${encodeURIComponent(month)}&export_format=${encodeURIComponent(format)}`
+  const url = `/api/method/budget_mis.api.monthly_mis_export.export_monthly_mis?financial_year=${encodeURIComponent(fy)}&month=${encodeURIComponent(month)}&export_format=${encodeURIComponent(format)}&show_full_numbers=${showFullNumbers.value ? 1 : 0}`
   window.open(url, '_blank')
 }
 

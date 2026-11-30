@@ -181,7 +181,3 @@ export const logoutResource = createResource({
     window.location.reload()
   },
 })
-
-export function isLoggedIn() {
-  return Boolean(session.user)
-}

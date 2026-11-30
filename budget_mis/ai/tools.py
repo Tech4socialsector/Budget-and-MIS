@@ -335,7 +335,7 @@ def resolve_operating_unit(operating_unit):
 	the user what an Operating Unit actually covers; get_actuals_summary
 	resolves it directly, so this tool is for inspection, not a required
 	first step before calling that one."""
-	from budget_mis.api.filter_options import get_theme, get_theme_mappings
+	from budget_mis.api.filter_options import get_theme_mappings
 
 	theme_name = _resolve_operating_unit_name(operating_unit)
 	mapping = get_theme_mappings(theme_name)
@@ -448,7 +448,7 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 	# underlying report needs: the budget-side doc name (get_combined_actuals'
 	# own cost_center/location_code params, used only for the budget-side
 	# comparison figures) and the ERP code itself (erp_cost_center_value/
-	# erp_loc_value, the ONLY thing sum_of_actuals_by_sequence's actuals
+	# erp_loc_value, the ONLY thing the actuals
 	# lookup actually filters by - passing just the doc name here, as this
 	# tool previously did, left the real actuals total completely
 	# unfiltered: a confirmed bug, not a permission issue). operating_unit's

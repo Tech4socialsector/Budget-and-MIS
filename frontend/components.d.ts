@@ -16,7 +16,6 @@ declare module 'vue' {
     AppTooltip: typeof import('./src/components/AppTooltip.vue')['default']
     AuditorIcon: typeof import('./src/components/AuditorIcon.vue')['default']
     BreakupTable: typeof import('./src/components/monthlyMis/BreakupTable.vue')['default']
-    BudgetActualBarChart: typeof import('./src/components/BudgetActualBarChart.vue')['default']
     BudgetActualDonutCard: typeof import('./src/components/BudgetActualDonutCard.vue')['default']
     BudgetActualsBreakdown: typeof import('./src/components/BudgetActualsBreakdown.vue')['default']
     BudgetActualsTab: typeof import('./src/components/foundationConsolidated/BudgetActualsTab.vue')['default']

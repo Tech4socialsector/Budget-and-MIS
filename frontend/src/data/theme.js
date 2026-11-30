@@ -19,7 +19,3 @@ watchEffect(() => {
 export function toggleTheme() {
   currentTheme.value = currentTheme.value === 'dark' ? 'light' : 'dark'
 }
-
-export function setTheme(value) {
-  currentTheme.value = value === 'dark' ? 'dark' : 'light'
-}

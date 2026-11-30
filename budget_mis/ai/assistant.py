@@ -125,10 +125,6 @@ def _build_system_prompt(bot_name):
 	return identity + "\n\n" + DATA_HANDLING_RULES + "\n\n" + current_date_fact + "\n\n" + _load_guide()
 
 
-def is_ai_assistant_enabled():
-	return bool(frappe.get_single("Master Settings").ai_assistant_enabled)
-
-
 def _daily_message_cache_key(user):
 	return f"ai_msg_count:{user}:{frappe.utils.today()}"
 

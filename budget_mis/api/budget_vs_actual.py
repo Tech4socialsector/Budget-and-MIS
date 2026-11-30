@@ -356,8 +356,7 @@ def get_actual_gl_breakup(
 	by business_unit, but `cost_center`/`location_code` here actually
 	receive the ERP code values (erp_cost_center_value/erp_loc_value from
 	the caller) - group_actuals_by_gl_code's own rows are keyed by ERP
-	deptid/operating_unit codes, not Frappe doc names, same as the original
-	get_gl_breakup_for_item.
+	deptid/operating_unit codes, not Frappe doc names.
 
 	Unit-access scoping matches get_combined_actuals_report exactly (same
 	is_direct_http_call/require_unit_access/get_allowed_units gating) -

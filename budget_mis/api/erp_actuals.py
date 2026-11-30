@@ -6,7 +6,7 @@ import frappe
 import requests
 
 from budget_mis.api.adjustments import get_adjustments_month_wise, get_monthly_adjustments
-from budget_mis.utils import guest_api, get_allowed_units
+from budget_mis.utils import guest_api, get_allowed_units, require_system_manager_on_direct_call
 from budget_mis.api.response_crypto import is_direct_http_call
 from budget_mis.api.helper import (
     get_peoplesoft_prod_credentials,
@@ -29,6 +29,9 @@ ACTUALS_CACHE_TTL = 15 * 60
 # change to the actual caching/single-flight guarantee, only observability.
 @guest_api
 def get_actuals_from_erp_month_wise(fiscal_year, accounting_period):
+    # Raw, unscoped PeopleSoft rows (and a live ERP call on a cache miss):
+    # System Manager only when called directly over HTTP.
+    require_system_manager_on_direct_call(get_actuals_from_erp_month_wise)
     cache_key = f"budget_mis:erp_actuals_month_wise:{fiscal_year}:{accounting_period}"
     was_cached = frappe.cache().get_value(cache_key) is not None
 
@@ -402,7 +405,7 @@ def group_actuals_by_dimension(fiscal_year, accounting_period):
 
 
 # * ==============================================================  PeopleSoft API - GL-code level breakdown  =====================================================================================
-# erp_actuals' OWN group_actuals_by_gl_code - distinct from grouped_actuals.py's function of the same name. Built on top of group_actuals_month_wise (already GL-mapped/Expenses-joined, period-wise) and re-collapses by (unit, deptid, operating_unit, head/sub_head/type_of_expense, sequence_id, GL account), dropping the period dimension - this is the source get_gl_breakup_for_item (actual_format.py) filters by sequence_id to drive the budget-line drill-down modal.
+# erp_actuals' OWN group_actuals_by_gl_code - distinct from grouped_actuals.py's function of the same name. Built on top of group_actuals_month_wise (already GL-mapped/Expenses-joined, period-wise) and re-collapses by (unit, deptid, operating_unit, head/sub_head/type_of_expense, sequence_id, GL account), dropping the period dimension.
 @guest_api
 def group_actuals_by_gl_code(fiscal_year, accounting_period):
     month_wise = group_actuals_month_wise(fiscal_year, accounting_period)
@@ -729,6 +732,11 @@ def export_actuals_excel(fiscal_year, accounting_period, rows=None, method_key=N
         max_len = max([len(col)] + [len(str(r.get(col, "") or "")) for r in rows]) if rows else len(col)
         ws.column_dimensions[get_column_letter(col_idx)].width = min(max_len + 2, 40)
 
+    from budget_mis.api.drilldown_export import neutralize_formulas
+
+    # Row values come straight from the request - keep any "=..." text as
+    # text, never a live formula.
+    neutralize_formulas(wb)
     stream = io.BytesIO()
     wb.save(stream)
 
