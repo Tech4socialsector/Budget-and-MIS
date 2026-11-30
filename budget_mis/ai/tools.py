@@ -668,7 +668,8 @@ def get_monthly_mis_summary(financial_year=None, month=None, section=None, table
 			# every other consumer of get_monthly_mis_break_up), but this
 			# tool skips it anyway rather than reporting it as if it were
 			# a visible row on the page, since the assistant's whole point
-			# is to describe what a user would see there. any_hidden
+			# is to describe what a user would see there (the page still
+			# counts its figures in Total/Grand Total). any_hidden
 			# tracks whether this happened at all, so the result's own
 			# note can tell the assistant to disclose the omission instead
 			# of silently answering as if every combination were included.
@@ -695,8 +696,10 @@ def get_monthly_mis_summary(financial_year=None, month=None, section=None, table
 	note = "Figures are in raw rupees, year-to-date through the given month, same as the Monthly MIS page."
 	if any_hidden:
 		note += (
-			" One or more combinations configured with \"Hide number?\" were deliberately left out of "
-			"these totals (same as the page itself) - if the user asks about a specific unit/combination "
+			" One or more combinations configured with \"Hide number?\" are left out of these rows "
+			"(the page shows them with blank figures). Their amounts are still included in the page's "
+			"Total and Grand Total, so adding up these rows gives LESS than the page's totals - don't "
+			"present such a sum as the page total. If the user asks about a specific unit/combination "
 			"that doesn't appear here, say it's configured to not display a number rather than reporting "
 			"it as zero or missing data."
 		)

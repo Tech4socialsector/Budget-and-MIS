@@ -409,6 +409,12 @@ assumed. */
 .dark .guide-prose :deep(.guide-icon) {
   color: theme('colors.gray.500');
 }
+/* A small screenshot (e.g. a menu) shown at its own size instead of
+stretched to the full width of the article. */
+.guide-prose :deep(.guide-inline-image-narrow) {
+  width: auto;
+  max-width: min(100%, 26rem);
+}
 .dark .guide-prose :deep(.guide-inline-image) {
   border-color: theme('colors.gray.800');
 }

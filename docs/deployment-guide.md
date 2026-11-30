@@ -29,6 +29,18 @@ are in a fixture or a patch.
    build` (the frontend) and `bench migrate` (doctype changes, patches and
    fixtures).
 
+### How production builds the frontend
+
+The app's root `package.json` runs `cd frontend && npm install && npm run
+build` during `bench build`. Two consequences:
+
+- Production installs from **`frontend/package-lock.json`**, not
+  `yarn.lock`. When you add or upgrade a frontend dependency, update the
+  lock file too (`npm install` in `frontend/`), or production may build
+  with different versions than you tested.
+- The build must pass on a clean checkout. Run `yarn build` before raising
+  the pull request; a build error stops the whole deploy.
+
 ## After deploying
 
 - Open `/budget-mis` and sign in. Check Home, Monthly MIS (including the

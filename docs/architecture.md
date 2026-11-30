@@ -56,8 +56,14 @@ lines goes:
    Units that Monthly MIS and the filters show. `resolve_grouped_units()`
    and `get_theme_mappings()` expand a card or Operating Unit into its
    real combinations.
-4. **Monthly Adjustments.** These are added on top of ERP actuals for the
-   same period (`get_monthly_adjustments`).
+4. **Monthly Adjustments.** These are **not** added to the report actuals
+   (which come from `ERP Data` through `grouped_actuals`). They are merged
+   into the live ERP Actuals page rows, and listed in Trial Balance
+   Check's Adjustment tables to explain TB vs MIS differences. See
+   [reports.md](reports.md#where-budget-and-actuals-come-from).
+
+For how each report then calculates its figures, see
+[reports.md](reports.md).
 
 ## Backend (`budget_mis/`)
 
@@ -120,6 +126,9 @@ lines goes:
   days.
 
 ## Frontend (`frontend/`)
+
+See [frontend-guide.md](frontend-guide.md) for the shell, modules,
+breadcrumbs and the User Guide.
 
 - **Routing:** `src/router.js`. Every page is lazy-loaded. Generic
   `/:doctype` list and form routes cover master data.

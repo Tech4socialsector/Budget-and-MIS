@@ -71,7 +71,10 @@ credentials and the first data backfill, see
 | [docs/developer-notes.md](docs/developer-notes.md) | **Before changing code** - conventions and known traps |
 | [docs/security.md](docs/security.md) | Adding or changing an endpoint, export or permission |
 | [docs/deployment-guide.md](docs/deployment-guide.md) | Releasing to production |
-| [docs/admin-guide.md](docs/admin-guide.md) | Configuring master data, mappings, access and settings |
+| [docs/admin-guide.md](docs/admin-guide.md) | Configuring roles, access, Home tiles, master data, mappings and settings |
+| [docs/reports.md](docs/reports.md) | Understanding how a report's figures are calculated |
+| [docs/frontend-guide.md](docs/frontend-guide.md) | Changing the Vue app or the in-app User Guide |
+| [docs/troubleshooting.md](docs/troubleshooting.md) | A figure looks wrong, data is stale, or an export misbehaves; glossary |
 
 ## Contributing
 

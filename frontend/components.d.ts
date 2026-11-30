@@ -34,6 +34,7 @@ declare module 'vue' {
     FilterEditor: typeof import('./src/components/FilterEditor.vue')['default']
     FormTabSections: typeof import('./src/components/FormTabSections.vue')['default']
     HeadcountTab: typeof import('./src/components/foundationConsolidated/HeadcountTab.vue')['default']
+    HomeOverview: typeof import('./src/components/HomeOverview.vue')['default']
     InsightStrip: typeof import('./src/components/InsightStrip.vue')['default']
     LinkField: typeof import('./src/components/LinkField.vue')['default']
     LucideIcon: typeof import('./src/components/LucideIcon.vue')['default']

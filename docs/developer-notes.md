@@ -138,7 +138,8 @@ The next page load shows that saved copy before the real request returns.
 
 `Combination of unit settings.hide_number` only blanks the cells on
 Monthly MIS's Operating / Capital Expense and Overall Foundation tables.
-It also leaves those rows out of their own Total and Grand Total.
+The row's real figures still count in that table's Total and Grand Total
+(page, exports and the backend's CONSOLIDATED TOTAL entry).
 
 - Backend functions (`get_monthly_mis_break_up`,
   `get_unit_wise_actuals_breakup`, `get_unit_wise_plan_budget`) must

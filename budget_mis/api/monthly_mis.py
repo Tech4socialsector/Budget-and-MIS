@@ -96,20 +96,14 @@ def get_monthly_mis_break_up(financial_year, month, table_name_filter=None, is_p
             consolidated = consolidate_actuals(all_unit_actuals)
             totals = calculate_grand_total(consolidated)
 
-            # A hide_number row still has its actuals fetched/consolidated
-            # above as normal (other combinations may share the same
-            # cached ERP data this pulls from) and contributes nothing to
-            # the running Overall/Capex/Opex totals, but the REAL figures
-            # are still returned in "actuals" below (NOT blanked here) -
-            # "Hide number?" only controls whether the Operating/Capital
-            # Expense and Overall Foundation tables display this row's own
-            # numbers (ExpenseTable.vue/ConsolidatedTable.vue blank them
-            # using the hide_number flag carried alongside). On the
-            # Operating Expenses Breakdown (buildUnitDetailGrid / the
-            # export's breakdown section) a hide_number card's own table is
-            # left out, but its REAL figures still count in Total Foundation
-            # - so this function must keep returning the true numbers.
-            if is_sub == 0 and not hide_number:
+            # "Hide number?" only blanks this row's own cells on the
+            # Operating/Capital Expense and Overall Foundation tables
+            # (ExpenseTable.vue/ConsolidatedTable.vue, using the hide_number
+            # flag carried alongside); its real figures are returned and
+            # still count in the totals. On the Operating Expenses Breakdown
+            # a hide_number card's own table is left out, but its figures
+            # still count in Total Foundation.
+            if is_sub == 0:
                 overall_ytd += totals["grand_total_ytd"]
                 overall_actual += totals["grand_total_actual"]
                 for head in consolidated:

@@ -147,14 +147,9 @@ export function buildConsolidatedRows(cm, pm) {
     // Same Total/Covid-19/Grand Total split as buildExpTotals above and
     // the export's write_main_section - Covid-19 is excluded from Total
     // and carried into its own Grand Total instead of being folded in.
-    // A hideNumber row is excluded from both Total and Grand Total - the
-    // backend now always returns this row's REAL figures (not pre-zeroed,
-    // so the Operating Expenses Breakdown cards built from the same raw
-    // data still show real numbers - see buildUnitDetailGrid, which never
-    // reads hide_number at all), so this table's own totals must exclude
-    // it explicitly or a "hidden" row's real amount would silently leak
-    // back into Total/Grand Total despite its own cells rendering blank.
-    if (!isSub && !hideNumber) {
+    // A hideNumber row ("Hide number?") shows blank cells but its real
+    // figures still count in Total / Grand Total.
+    if (!isSub) {
       if (normName(lbl).includes('COVID')) {
         cCov.b += cb; cCov.a += ca; pCov.b += pb; pCov.a += pa
       } else {
@@ -227,10 +222,8 @@ export function buildExpRows(curData, prevData, kind) {
       label: lbl,
       isSub: cm.subFlags[lbl] || false,
       // "Hide number?" on this combination's own Combination of unit
-      // settings row - cur/prev already come back blanked (0) from the
-      // backend (blank_actuals()), but the table components still need
-      // this flag to render the cells fully empty instead of CrCell's
-      // usual "-" placeholder for a genuine zero.
+      // settings row - the table components render this row's cells
+      // empty; its real figures still count in the totals.
       hideNumber: cm.hideFlags[lbl] || pm.hideFlags[lbl] || false,
       cur: cm.map[lbl] || zeroExp(),
       prev: pm.map[lbl] || zeroExp(),
@@ -259,13 +252,8 @@ export function buildExpTotals(rows) {
   let cCB = 0, cCA = 0, cPB = 0, cPA = 0
   for (const r of rows) {
     if (r.isSub) continue
-    // A hideNumber row's real figures (the backend no longer pre-zeroes
-    // them - see monthly_mis.py's get_monthly_mis_break_up) must be left
-    // out of both Total and Grand Total here, same as Covid-19 is kept
-    // out of Total below - otherwise a "hidden" row's real amount would
-    // silently reappear in the totals even though its own cells render
-    // blank (ExpenseTable.vue checks r.hideNumber to blank them).
-    if (r.hideNumber) continue
+    // A hideNumber row ("Hide number?") shows blank cells but its real
+    // figures still count in Total / Grand Total.
     // Covid-19 is its own top-level row (same shape as any other unit -
     // see buildExpRows above), but it's excluded from "Total" and surfaced
     // separately so the page matches the export's Total/Covid-19/Grand

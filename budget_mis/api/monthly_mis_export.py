@@ -440,13 +440,9 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
             cm = cur_map.get(lbl, {}); pm = prev_map.get(lbl, {})
             is_sub = cm.get("is_sub",0) or pm.get("is_sub",0)
             # "Hide number?" on this combination's own Combination of unit
-            # settings row - matches ExpenseTable.vue/buildExpTotals'
-            # exact behavior: this row's own cells render blank (not a
-            # real 0, which would look like a genuine zero) and it's
-            # excluded from Total/Grand Total, but the row's label still
-            # shows - same as the live page, NOT the same as the
-            # Operating Expenses Breakdown cards, which never apply this
-            # flag at all (see write_unit_card/card_rows).
+            # settings row - matches ExpenseTable.vue/buildExpTotals: the
+            # row's label shows with blank cells, but its real figures
+            # still count in Total/Grand Total.
             hide_number = cm.get("hide_number", 0) or pm.get("hide_number", 0)
             bg  = C_SUBROW if is_sub else C_WHITE
             cb  = to_cr(cm.get(bk,0)); ca = to_cr(cm.get(ak,0))
@@ -458,6 +454,8 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
             if is_covid(lbl):
                 cv_cb, cv_ca, cv_pb, cv_pa = flt(cb), flt(ca), flt(pb), flt(pa)
                 continue
+            if not is_sub:
+                tCB+=flt(cb); tCA+=flt(ca); tPB+=flt(pb); tPA+=flt(pa)
             if hide_number:
                 data_row_7(row, ("  " if is_sub else "")+lbl,
                            None, None, None, None, None, None, bg=bg)
@@ -466,8 +464,6 @@ def export_monthly_mis(financial_year, month, export_format="excel", show_full_n
             data_row_7(row, ("  " if is_sub else "")+lbl,
                        cb, ca, pct_val(ca,cb), pb, pa, pct_val(pa,pb), bg=bg)
             row += 1
-            if not is_sub:
-                tCB+=flt(cb); tCA+=flt(ca); tPB+=flt(pb); tPA+=flt(pa)
         total_row_7(row, tCB, tCA, tPB, tPA)
         row += 1
         data_row_7(row, "Covid-19", rnd(cv_cb), rnd(cv_ca), pct_val(cv_ca,cv_cb),
@@ -1030,19 +1026,19 @@ def _build_pptx(financial_year, month, unit_lbl, order, cur_map, prev_map,
             cm = cur_map.get(lbl, {}); pm = prev_map.get(lbl, {})
             is_sub = cm.get("is_sub", 0) or pm.get("is_sub", 0)
             # Same hide_number handling as write_main_section (Excel
-            # builder) - blank this row's own cells and exclude it from
-            # Total/Grand Total, matching ExpenseTable.vue exactly.
+            # builder) - blank this row's own cells but keep its real
+            # figures in Total/Grand Total, matching ExpenseTable.vue.
             hide_number = cm.get("hide_number", 0) or pm.get("hide_number", 0)
             cb = to_cr(cm.get(bk, 0)); ca = to_cr(cm.get(ak, 0))
             pb = to_cr(pm.get(bk, 0)); pa = to_cr(pm.get(ak, 0))
             if is_covid(lbl):
                 cv_cb, cv_ca, cv_pb, cv_pa = cb or 0, ca or 0, pb or 0, pa or 0
                 continue
+            if not is_sub:
+                tCB += flt(cb); tCA += flt(ca); tPB += flt(pb); tPA += flt(pa)
             if hide_number:
                 rows_data.append((lbl, is_sub, None, None, None, None))
                 continue
-            if not is_sub:
-                tCB += flt(cb); tCA += flt(ca); tPB += flt(pb); tPA += flt(pa)
             rows_data.append((lbl, is_sub, cb, ca, pb, pa))
         cv_cb = cv_cb or 0; cv_ca = cv_ca or 0; cv_pb = cv_pb or 0; cv_pa = cv_pa or 0
         gCB, gCA, gPB, gPA = tCB + cv_cb, tCA + cv_ca, tPB + cv_pb, tPA + cv_pa
@@ -1519,19 +1515,19 @@ def _build_slide_pdf_html(financial_year, month, unit_lbl, order, cur_map, prev_
             cm = cur_map.get(lbl, {}); pm = prev_map.get(lbl, {})
             is_sub = cm.get("is_sub", 0) or pm.get("is_sub", 0)
             # Same hide_number handling as write_main_section/_build_pptx's
-            # own main_slide - blank this row's own cells and exclude it
-            # from Total/Grand Total, matching ExpenseTable.vue exactly.
+            # own main_slide - blank this row's own cells but keep its real
+            # figures in Total/Grand Total, matching ExpenseTable.vue.
             hide_number = cm.get("hide_number", 0) or pm.get("hide_number", 0)
             cb = to_cr(cm.get(bk, 0)); ca = to_cr(cm.get(ak, 0))
             pb = to_cr(pm.get(bk, 0)); pa = to_cr(pm.get(ak, 0))
             if is_covid(lbl):
                 cv_cb, cv_ca, cv_pb, cv_pa = cb or 0, ca or 0, pb or 0, pa or 0
                 continue
+            if not is_sub:
+                tCB += flt(cb); tCA += flt(ca); tPB += flt(pb); tPA += flt(pa)
             if hide_number:
                 rows_data.append((lbl, is_sub, None, None, None, None))
                 continue
-            if not is_sub:
-                tCB += flt(cb); tCA += flt(ca); tPB += flt(pb); tPA += flt(pa)
             rows_data.append((lbl, is_sub, cb, ca, pb, pa))
         cv_cb = cv_cb or 0; cv_ca = cv_ca or 0; cv_pb = cv_pb or 0; cv_pa = cv_pa or 0
         gCB, gCA, gPB, gPA = tCB + cv_cb, tCA + cv_ca, tPB + cv_pb, tPA + cv_pa

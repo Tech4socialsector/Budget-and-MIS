@@ -60,6 +60,17 @@ import dataImportListImage from '@/assets/user-guide/data-import-list.png'
 import dataImportPreviewImage from '@/assets/user-guide/data-import-preview.png'
 import aiAssistantEmptyImage from '@/assets/user-guide/ai-assistant-empty.png'
 import aiAssistantConversationImage from '@/assets/user-guide/ai-assistant-conversation.png'
+import topBarBreadcrumbsImage from '@/assets/user-guide/top-bar-breadcrumbs.png'
+import accountMenuImage from '@/assets/user-guide/account-menu.png'
+import combinationReconciliationResultImage from '@/assets/user-guide/combination-reconciliation-result.png'
+import trialBalanceMainImage from '@/assets/user-guide/trial-balance-main.png'
+import trialBalanceDrilldownImage from '@/assets/user-guide/trial-balance-drilldown.png'
+import trialBalanceAdjustmentsImage from '@/assets/user-guide/trial-balance-adjustments.png'
+import helpdeskNewTicketImage from '@/assets/user-guide/helpdesk-new-ticket.png'
+import helpdeskProjectImage from '@/assets/user-guide/helpdesk-project.png'
+import helpdeskPriorityImage from '@/assets/user-guide/helpdesk-priority.png'
+import helpdeskCategoriesImage from '@/assets/user-guide/helpdesk-categories.png'
+import helpdeskTicketFilledImage from '@/assets/user-guide/helpdesk-ticket-filled.png'
 
 // The exact logo+"Budget & MIS" wordmark image (not a separately-rendered
 // icon component + text span) shown wherever a `brand: true` section's
@@ -190,33 +201,60 @@ export const GUIDE_SECTIONS = [
     // this matters: a Finance Unit Coordinator's own list here is
     // genuinely shorter than an admin's.
     html: ({ myModules }) => `
-      <p>The Home page is the landing screen after you sign in - a personalized greeting at the top, followed by a grid of tiles, one per module you have access to. Think of it as your own starting point into the app, scoped to what your role actually needs.</p>
+      <p>The Home page is the landing screen after you sign in - a personalized greeting at the top, followed by your modules (on the left, each with a one-line description) and an overview of the budget and actuals you're allowed to see. Think of it as your own starting point into the app, scoped to what your role actually needs.</p>
 
       <h3>Your modules on the Home page</h3>
-      <p>This is the exact list your own account currently sees, in the order it appears on your Home page:</p>
+      <p>The module tiles are on the left, grouped under section headings (on a phone the list comes after the overview):</p>
+      <ul>
+        <li>${icon('chart-column')}<strong>Reports</strong> - Dashboard, Budget Summary, Budget vs Actual, Monthly MIS and Foundation - Consolidated Budget.</li>
+        <li>${icon('wallet')}<strong>Budget Planning</strong> - Budget Import Template and Budget Import.</li>
+        <li>${icon('shield')}<strong>Administration</strong> - ERP Actuals, Data Import, Combination Reconciliation and Settings &amp; Master Data. Only admins see this section.</li>
+        <li>${icon('life-buoy')}<strong>Help</strong> - User Guide and Help &amp; Support.</li>
+      </ul>
+      <p>A section only appears if you have at least one tile in it. This is the exact list of modules your own account currently sees:</p>
       <ul>
         ${myModules.map((m) => `<li>${icon(m.icon || 'file-text')}${m.label}</li>`).join('')}
       </ul>
+
+      <h3>Budget Pulse</h3>
+      <p>The rest of the page is a quick read of where the budget stands, year to date. It only covers the units you have access to: the chip next to the title says <strong>All units</strong> for admins, or names your own units.</p>
+      <ul>
+        <li>${icon('calendar')}Figures are for the current financial year, from April up to and including the last completed month - the period is shown under the title. For another period, open Budget vs Actual.</li>
+        <li>${icon('wallet')}Four cards: <strong>Planned so far</strong> (budget, year to date), <strong>Spent so far</strong> (actuals), <strong>Budget used</strong> (spent as a % of planned - green under 60%, orange 60-100%, red over 100%) and <strong>Still available</strong> (or <strong>Overspent by</strong>, in red, when spending is higher than the budget).</li>
+        <li>${icon('chart-column')}<strong>Spend vs plan, by expense head</strong> - one bar per head (Capital, Operating, Covid Support): the light bar is the budget, the dark bar the actual spent.</li>
+        <li>${icon('triangle-alert')}<strong>Watch list</strong> - areas (sub-heads) that have already spent more than their budget, biggest overspend first.</li>
+        <li>${icon('list')}<strong>Where the money is going</strong> - the sub-heads that have spent the most, with their budget and how much of it is used. <strong>See full report</strong> opens Budget vs Actual.</li>
+      </ul>
+      <p>Amounts are in crores (Cr). These are the same figures Budget vs Actual shows for the same period.</p>
 
       <h3>Opening a module</h3>
       <ul>
         <li>${icon('mouse-pointer-click')}<strong>Click any tile</strong> to open that module. Most tiles take you straight to a report or page; a few, like <strong>Settings &amp; Master Data</strong>, open a sidebar of related records instead of a single page.</li>
         <li>${icon('shield')}You only see tiles for modules your role has access to. This isn't the same list for everyone - the list above is specific to your account, and a colleague with a different role may see a shorter or longer set of tiles, in a different order.</li>
-        <li>${icon('arrow-up-down')}Tiles are ordered deliberately, roughly from the most commonly used reports toward more occasional setup tools, rather than alphabetically - so a tile near the start is generally one you'd reach for daily, and one further along is more of an occasional admin task.</li>
+        <li>${icon('arrow-up-down')}Within each section, tiles keep a set order, with the most-used ones first.</li>
         <li>${icon('arrow-left')}Clicking the <strong>Home</strong> icon or the app's own logo/name in the top-left corner, from anywhere in the app, brings you straight back to this page.</li>
       </ul>
 
       <h3>The greeting</h3>
       <p>"Good morning / afternoon / evening" at the top changes with the time of day, followed by your own name - a quick visual confirmation that you're signed into the right account, especially useful if more than one person shares the same computer.</p>
 
-      <h3>Always-visible controls</h3>
+      <h3>The top bar</h3>
+      <p>The bar across the top of every page has the same controls in the same place, so you never lose track of them while moving deeper into a report.</p>
       <ul>
-        <li>${icon('search')}A <strong>search</strong> icon, in case you need to look something up without going through a tile first.</li>
-        <li>${icon('sun')}A <strong>light/dark mode</strong> toggle, switching the whole app's color theme instantly.</li>
-        <li>${icon('circle-user')}Your <strong>profile avatar</strong>, which opens your account settings and the sign-out option.</li>
+        <li>${icon('search')}<strong>Search</strong> (magnifying glass, or <strong>Ctrl+K</strong> / <strong>Cmd+K</strong>) opens a search box to jump to any page or record type without going through a tile first.</li>
+        <li>${icon('sun')}<strong>Light/dark mode</strong> switches the whole app's colour theme instantly.</li>
+        <li>${icon('message-circle')}<strong>Budi</strong>, the AI assistant, if it's switched on for your app - see the next section.</li>
+        <li>${icon('circle-user')}Your <strong>picture and first name</strong> (with a small ▾ arrow) open the account menu. It starts with your picture, name, email and your access (<strong>Administrator access</strong> or <strong>Finance user</strong>), then <strong>Profile Settings</strong> and <strong>Go to Desk</strong>; <strong>Reload</strong> and <strong>Clear Cache</strong> (useful if a page looks out of date after an update); and <strong>Logout</strong>.</li>
       </ul>
-      <p>These three sit in the exact same spot on every page in the app, not just Home, so you never lose track of them while navigating deeper into a report.</p>
-      <p>If it's enabled for your account, you'll also see an <strong>AI Assistant</strong> button next to these controls - see the next section for what it can do.</p>
+      <img src="${accountMenuImage}" alt="The account menu open from the picture at the right end of the top bar: your name, then Profile Settings, Go to Desk, Reload, Clear Cache and Logout" class="guide-inline-image guide-inline-image-narrow" />
+
+      <h3>Breadcrumbs - where you are</h3>
+      <p>On every page except Home, the top-left of the bar shows the path to where you are, one step at a time, separated by "/" - for example <strong>Home / Settings &amp; Master Data / Cost Center / 141200</strong>, or <strong>Home / Monthly MIS</strong>.</p>
+      <ul>
+        <li>${icon('mouse-pointer-click')}Every step is a link: click <strong>Home</strong> to go back to the Home page, a module name (like Settings &amp; Master Data) to open that module, or a list name (like Cost Center) to go back to the full list.</li>
+        <li>${icon('map-pin')}The last step, in darker text, is the page you're on; clicking it reloads that page from the top (for example, back to the first page of a list).</li>
+      </ul>
+      <img src="${topBarBreadcrumbsImage}" alt="The top bar on a Cost Center record, with the breadcrumbs Home / Settings &amp; Master Data / Cost Center / 141200" class="guide-inline-image" />
     `,
   },
   {
@@ -496,11 +534,13 @@ export const GUIDE_SECTIONS = [
         <li>${icon('calendar')}<strong>Financial Year</strong> and <strong>Month (YTD up to)</strong> sit above the tabs and are shared by both of them - the whole page shows figures cumulatively, from the start of that financial year up to and including the month you pick. Changing either reloads every section on whichever tab you're on.</li>
         <li>${icon('toggle-left')}<strong>Show full numbers</strong> toggles every table between a rounded Cr (crore) figure and the full exact rupee amount. It's shared by both tabs - switch it on here and Trial Balance Check shows full numbers too.</li>
         <li>${icon('refresh-cw')}<strong>Refresh</strong> and <strong>Export</strong> only appear on the Monthly MIS tab itself. Refresh re-runs the report with your current filters, in case the underlying ERP data has changed since you opened the page; Export opens a dropdown offering the whole report as an <strong>Excel</strong>, <strong>PDF</strong>, or <strong>PowerPoint</strong> file.</li>
+        <li>${icon('download')}The exported file follows <strong>Show full numbers</strong>: with it on, every amount is the full rupee figure with Indian digit grouping (1,23,45,678); with it off, amounts are in Cr. The file only covers the units you have access to - the same figures you see on the page - and uses the Gill Sans font of the Foundation's MIS deck (if your computer doesn't have Gill Sans, PowerPoint or Excel shows a similar font instead).</li>
       </ul>
       <p>Your choice of Financial Year and Month is remembered the next time you open this page, so you don't need to reset it on every visit.</p>
 
       <h3>Operating Expense and Capital Expense</h3>
       <p>The first two sections split every unit's spending into <strong>Operating Expense</strong> and <strong>Capital Expense</strong>, each as its own table of Budget/Actuals/% of Budget, shown for both the current financial year and the previous one side by side - so a jump or drop against last year is visible at a glance, not just this year's number in isolation. Each table ends in a <strong>Total</strong> row, then a separate <strong>Covid-19</strong> row, then a <strong>Grand Total</strong> row (Total plus Covid-19) - matching the same layout used in the exported file.</p>
+      <p>Sometimes a row shows its name but <strong>no figures</strong>. That's deliberate: an admin has chosen to hide that row's numbers ("Hide number?" in the card's settings). Its amounts are still <strong>included in Total and Grand Total</strong> - only the row's own figures are hidden - and the row can't be clicked for a drill-down. The same applies on the Overall Foundation table and in the exported files.</p>
       <img src="${monthlyMisOpexImage}" alt="Monthly MIS Operating Expense section with the Export dropdown open showing Excel, PDF and PowerPoint options, and the table's Total, Covid-19 and Grand Total rows" class="guide-inline-image" />
 
       <h3>Overall Foundation</h3>
@@ -522,7 +562,7 @@ export const GUIDE_SECTIONS = [
       <img src="${monthlyMisUniversityImage}" alt="Monthly MIS University section listing each Azim Premji University campus with its own schools, operations and enablers breakdown" class="guide-inline-image" />
 
       <h3>Operating Expenses Breakdown</h3>
-      <p>The final section re-slices the same Operating Expense figures one more way: by <strong>Expense Category</strong> (Program Expenses, Grants, People Expenses, Travel Expenses, Student Support Expenses, Other Operating Expenses, Medical Expenses) instead of by unit - first for the <strong>Total Foundation</strong> (every main card added together; sub-items aren't counted twice), then as a grid of smaller tables, one per card (Education, Health, Livelihoods, Azim Premji University, each campus, and so on), each comparing this year's YTD to last year's side by side. Each table ends in a <strong>Total</strong> row (Operating Expenses only). When a table has a Covid amount, a <strong>Covid-19</strong> row and a <strong>Grand Total</strong> row (Total plus Covid-19) follow it; otherwise Total is the last row.</p>
+      <p>The final section re-slices the same Operating Expense figures one more way: by <strong>Expense Category</strong> (Program Expenses, Grants, People Expenses, Travel Expenses, Student Support Expenses, Other Operating Expenses, Medical Expenses) instead of by unit - first for the <strong>Total Foundation</strong> (every main card added together; sub-items aren't counted twice), then as a grid of smaller tables, one per card (Education, Health, Livelihoods, Azim Premji University, each campus, and so on), each comparing this year's YTD to last year's side by side. Each table ends in a <strong>Total</strong> row (Operating Expenses only). When a table has a Covid amount, a <strong>Covid-19</strong> row and a <strong>Grand Total</strong> row (Total plus Covid-19) follow it; otherwise Total is the last row. A card whose numbers an admin has hidden gets no table of its own here, but its figures still count in Total Foundation.</p>
       <img src="${monthlyMisEnablersBreakdownImage}" alt="Monthly MIS Enablers section followed by the Operating Expenses Breakdown's Total Foundation table by expense category" class="guide-inline-image" />
       <img src="${monthlyMisBreakdownGridImage}" alt="Operating Expenses Breakdown grid showing separate expense-category tables for sub-units including Supporting Madrasas and a standalone Covid-19 table" class="guide-inline-image" />
 
@@ -640,6 +680,7 @@ export const GUIDE_SECTIONS = [
 
       <h3>Reading the result</h3>
       <p>A green banner means every combination found is properly mapped - nothing to do. A red banner means some aren't, followed by a table listing each unmapped combination (Unit, Cost Center, and Location Code, each with its ERP code) along with how much money is affected, and a running total. Share this list with whoever maintains the Overview Number Cards mapping so it can be fixed.</p>
+      <img src="${combinationReconciliationResultImage}" alt="Combination Reconciliation after clicking Check: a red banner saying how many unmapped combinations were found, the row count and total posted amount, and a table of Unit, Cost Center, Location Code and Posted Total Amount" class="guide-inline-image" />
     `,
   },
   {
@@ -668,6 +709,7 @@ export const GUIDE_SECTIONS = [
         <li>${icon('columns-3')}<strong>Total</strong> - Capital + Operating + Covid-19, for TB and MIS separately.</li>
         <li>${icon('git-compare')}<strong>Variance</strong> (TB minus MIS), split three ways: <strong>Capex</strong> (Capital Expenses TB − MIS), <strong>Opex</strong> (Total Operating Expenses TB − MIS) and <strong>Total</strong> (the overall difference). A non-zero variance is usually explained by the adjustments shown further down the page.</li>
       </ul>
+      <img src="${trialBalanceMainImage}" alt="The Trial Balance Check tab: one row per unit with TB and MIS columns for Capital Expenses, Operating Expenses, Covid-19 and Total, the Variance columns (Capex, Opex, Total) and a TOTAL row" class="guide-inline-image" />
 
       <h3>Drilling in</h3>
       <ul>
@@ -675,6 +717,7 @@ export const GUIDE_SECTIONS = [
         <li>${icon('mouse-pointer-click')}Click a <strong>column header</strong> (Capital Expenses, Operating Expenses or one of its sub-heads, Covid-19, or Total) to see that category's breakdown across every unit combined.</li>
         <li>${icon('search')}Every drill-down window has a search box and an <strong>Export</strong> button (Excel or PDF) - see Budget Summary for how they work.</li>
       </ul>
+      <img src="${trialBalanceDrilldownImage}" alt="A unit's Trial Balance drill-down window with the GL Codes and Cost Center / Location tabs, the total and GL code count, a search box, Export, and the GL code table with Debit, Credit, Opening Balance and Net" class="guide-inline-image" />
 
       <h3>Adjustment tables</h3>
       <p>Below the main table, two tables show the YTD <strong>Monthly Adjustments</strong> entered in the app (deletions, profit on sale of assets, inter-entity rent and transfers, capital advances), one column per adjustment method plus a Total:</p>
@@ -682,6 +725,7 @@ export const GUIDE_SECTIONS = [
         <li>${icon('list')}<strong>Adjustment</strong> - by expense category (Capital, each Operating sub-head, Total Operating Expenses, Covid-19), ending in a Grand Total.</li>
         <li>${icon('list')}<strong>Adjustment by Unit</strong> - the same adjustments by unit. Click any amount to open the adjustment lines behind it: cost center, location and GL code (with their descriptions), the months they were posted in, and the amount. Click a line to see it month by month. The Total column and Grand Total row drill into every method or every unit at once.</li>
       </ul>
+      <img src="${trialBalanceAdjustmentsImage}" alt="The Adjustment table by expense category and the Adjustment by Unit table, each with Deletion, Profit on sale of assets, Inter entity rent, Inter-entity transfers, Capital Advance and Total columns and a Grand Total row" class="guide-inline-image" />
     `,
   },
   {
@@ -703,6 +747,8 @@ export const GUIDE_SECTIONS = [
         <li>${icon('plus')}<strong>New</strong> creates a record; clicking any row opens it for viewing or editing.</li>
         <li>${icon('trash-2')}Tick the checkboxes next to several rows to delete more than one at a time.</li>
         <li>${icon('columns-3')}Use the <strong>Columns</strong> picker to choose which fields show in the list, or <strong>Sort</strong> to change the order records appear in.</li>
+        <li>${icon('arrow-left')}To move around, use the sidebar on the left or the breadcrumbs in the top bar - for example, from a record, click <strong>Cost Center</strong> in <strong>Home / Settings &amp; Master Data / Cost Center / 141200</strong> to go back to the list.</li>
+        <li>${icon('circle-user')}At the bottom of the sidebar, your name opens the same account menu as your picture in the top bar.</li>
       </ul>
     `,
   },
@@ -722,14 +768,32 @@ export const GUIDE_SECTIONS = [
       </ul>
 
       <h3>Raising a ticket</h3>
+      <p>After logging in you land on <strong>Tickets</strong> (your tickets so far). The sidebar also has a <strong>Knowledge Base</strong> of ready answers to common questions - worth a quick look first.</p>
       <ul>
-        <li>${icon('plus')}Click <strong>New Ticket</strong>.</li>
-        <li>${icon('type')}Give it a <strong>Title</strong> (a short, clear subject) and a <strong>Description</strong> (the issue in detail).</li>
-        <li>${icon('folder')}Pick your <strong>Project</strong> from the dropdown - only the projects you're mapped to will show up.</li>
-        <li>${icon('users')}Pick the <strong>Team</strong> - once you've chosen a Project, its associated Team appears for you to select.</li>
-        <li>${icon('paperclip')}Add any relevant attachments if you have them.</li>
-        <li>${icon('send')}Click <strong>Save / Submit</strong> to raise the ticket.</li>
+        <li>${icon('plus')}<strong>1.</strong> Click <strong>New Ticket</strong>. The form opens with <strong>Project Name</strong>, <strong>Priority</strong>, <strong>Ticket Categories</strong> and <strong>Subject</strong>; fields marked with a red <strong>*</strong> are required.</li>
       </ul>
+      <img src="${helpdeskNewTicketImage}" alt="The Helpdesk New Ticket form: Project Name, Priority and Ticket Categories dropdowns and a Subject box" class="guide-inline-image" />
+      <ul>
+        <li>${icon('folder')}<strong>2.</strong> <strong>Project Name</strong> - open the list and pick <strong>Budget &amp; MIS - Foundation</strong> for anything about this app. Type in the Search box to find it quickly; only the projects you're mapped to are listed.</li>
+      </ul>
+      <img src="${helpdeskProjectImage}" alt="The Project Name dropdown open with a Search box and a list of projects including Budget &amp; MIS - Foundation" class="guide-inline-image" />
+      <ul>
+        <li>${icon('users')}<strong>3.</strong> <strong>Team</strong> - appears once you've picked a project. Choose the team listed for it.</li>
+        <li>${icon('arrow-up-down')}<strong>4.</strong> <strong>Priority</strong> - <strong>Low</strong>, <strong>Medium</strong>, <strong>High</strong> or <strong>Urgent</strong>. Keep Urgent for something that stops your work completely (for example, nobody can open a report at month-end).</li>
+      </ul>
+      <img src="${helpdeskPriorityImage}" alt="The Priority dropdown open showing High, Low, Medium and Urgent" class="guide-inline-image" />
+      <ul>
+        <li>${icon('list')}<strong>5.</strong> <strong>Ticket Categories</strong> - what the ticket is about: <strong>APP</strong> (access, login or the app in general), <strong>Dashboard</strong> or <strong>Reports</strong> (a figure or a report page).</li>
+        <li>${icon('list-filter')}<strong>6.</strong> <strong>Ticket Type</strong> - appears after the category; pick the closest match.</li>
+      </ul>
+      <img src="${helpdeskCategoriesImage}" alt="The Ticket Categories dropdown open showing APP, Dashboard and Reports" class="guide-inline-image" />
+      <ul>
+        <li>${icon('type')}<strong>7.</strong> <strong>Subject</strong> - one short line, e.g. "Need access to the app" or "Monthly MIS total for APU looks wrong". As you type, the Helpdesk searches the Knowledge Base and shows matching answers below it; if one solves the problem, you don't need to raise the ticket.</li>
+        <li>${icon('file-text')}<strong>8.</strong> <strong>Description</strong> - write the details in the box at the bottom: what you were doing, which page, Financial Year and Month, what you expected and what you saw. For an access request, list each person's email and mobile number. Use the paperclip to attach a screenshot or file.</li>
+        <li>${icon('send')}<strong>9.</strong> Click <strong>Submit</strong> to raise the ticket (or <strong>Discard</strong> to throw the draft away).</li>
+      </ul>
+      <img src="${helpdeskTicketFilledImage}" alt="A filled-in ticket: Project Name, Team, Priority, Ticket Categories and Ticket Type set, the Subject 'Need access to the app', the Knowledge Base answer area, and the description with Discard and Submit buttons. The example uses another project; for this app pick Budget &amp; MIS - Foundation" class="guide-inline-image" />
+      <p>The example above is filled in for a different project - for this app, choose <strong>Budget &amp; MIS - Foundation</strong>.</p>
 
       <h3>What happens next</h3>
       <ul>

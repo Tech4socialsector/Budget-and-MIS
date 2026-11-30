@@ -1,46 +1,60 @@
 <template>
   <AppLayout>
-    <div class="flex flex-col gap-6">
+    <div class="flex flex-col gap-3">
       <!-- A soft tinted panel (not a dashed placeholder-style border) and a
       time-of-day greeting - small touches that make this read as a real
       landing page rather than an empty-state box waiting for content. -->
-      <div class="rounded-xl bg-gradient-to-br from-blue-50 to-white p-6 dark:from-gray-800/60 dark:to-gray-900">
-        <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
+      <div class="rounded-xl bg-gradient-to-br from-blue-50 to-white px-5 py-3 dark:from-gray-800/60 dark:to-gray-900">
+        <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">
           {{ greeting }}, {{ firstName }}
         </h2>
-        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Jump into a module below to get started.</p>
+        <p class="mt-0.5 text-sm text-gray-600 dark:text-gray-400">Here is where your budget stands. Open a module to go deeper.</p>
       </div>
 
-      <div>
-        <div class="grid grid-cols-3 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,max-content))] sm:gap-4">
-          <!-- Loading skeleton for backend-driven modules (App Module Setting) -->
-          <template v-if="modulesResource.loading && !modulesResource.data">
-            <div v-for="i in 3" :key="'skel-' + i" class="flex flex-col items-center gap-2 p-2">
-              <Skeleton width="4.5rem" height="4.5rem" class="!rounded-2xl" />
-              <Skeleton width="4.5rem" height="0.75rem" />
-            </div>
-          </template>
+      <!-- Two columns: the module tiles (same size as always) on the left half,
+      the budget & actuals overview (scoped to the user's own units) on the
+      right half. Sized so the whole page fits a laptop/desktop screen
+      without scrolling. On a phone the overview comes first, then the modules. -->
+      <div class="grid items-start gap-6 lg:grid-cols-2 xl:gap-8">
+        <nav aria-label="Modules" class="order-2 lg:order-1">
+          <!-- Loading skeleton while the role-filtered modules load. -->
+          <div v-if="modulesResource.loading && !modulesResource.data" class="grid grid-cols-1 gap-2 sm:grid-cols-2 min-[1600px]:grid-cols-3">
+            <Skeleton v-for="i in 8" :key="'skel-' + i" width="100%" height="5.5rem" class="!rounded-2xl" />
+          </div>
+          <!-- Modules as wide list cards under section headings: the 4.5rem
+          icon on the left, name and a one-line description on the right.
+          Two per row, three on wide screens (so the page still fits
+          without scrolling). A section with no modules is left out. -->
+          <div v-else class="flex flex-col gap-3">
+            <section v-for="group in homeCards" :key="group.key">
+              <div class="mb-1.5 flex items-center gap-3">
+                <h2 class="home-section-title flex-shrink-0 text-gray-500 dark:text-gray-400">{{ group.label }}</h2>
+                <span class="h-px flex-1 bg-gray-200 dark:bg-gray-800" />
+              </div>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 min-[1600px]:grid-cols-3">
+                <button
+                  v-for="tile in group.tiles"
+                  :key="tile.key"
+                  type="button"
+                  class="group flex items-center gap-3.5 rounded-2xl border border-gray-200 bg-white p-2 pr-3 text-left shadow-sm transition-all duration-150 ease-out hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md active:translate-y-0 active:scale-[0.99] dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700"
+                  @click="tile.onClick"
+                >
+                  <span class="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-xl bg-gray-50 ring-1 ring-gray-200 transition-colors duration-150 group-hover:bg-white dark:bg-gray-800 dark:ring-gray-700 sm:h-[4.5rem] sm:w-[4.5rem]">
+                    <LucideIcon :name="tile.icon || 'layout-grid'" class="h-7 w-7 text-gray-600 transition-colors duration-150 group-hover:text-gray-900 dark:text-gray-300 dark:group-hover:text-gray-100 sm:h-8 sm:w-8" />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="home-tile-name block text-gray-900 dark:text-gray-100">{{ tile.label }}</span>
+                    <span v-if="MODULE_BLURBS[tile.name]" class="mt-0.5 line-clamp-2 block text-xs leading-snug text-gray-500 dark:text-gray-400">{{ MODULE_BLURBS[tile.name] }}</span>
+                  </span>
+                  <LucideIcon name="chevron-right" class="h-4 w-4 flex-shrink-0 text-gray-300 transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-gray-500 dark:text-gray-600" />
+                </button>
+              </div>
+            </section>
+          </div>
+        </nav>
 
-          <!-- Borderless tile: the whole button fills with a plain gray
-          background on hover (no outer border/shadow at all), while the icon
-          card underneath it lifts and gains its own shadow independently -
-          two separate, deliberately understated hover cues rather than one
-          heavy bordered-card treatment. The label wraps in full (no
-          line-clamp) so a long module/doctype name is always fully readable
-          rather than being cut off with an ellipsis. -->
-          <button
-            v-for="tile in homeTiles"
-            :key="tile.key"
-            class="group flex w-28 flex-col items-center gap-2 rounded-lg p-2 text-center transition-colors duration-150 hover:bg-gray-100 dark:hover:bg-gray-800 sm:w-[8.5rem]"
-            @click="tile.onClick"
-          >
-            <span class="flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-gray-200 transition-all duration-150 ease-out group-hover:-translate-y-0.5 group-hover:shadow-md group-hover:ring-gray-300 group-active:translate-y-0 group-active:scale-95 group-active:shadow-sm dark:bg-gray-800 dark:ring-gray-700 dark:group-hover:ring-gray-600 sm:h-[4.5rem] sm:w-[4.5rem]">
-              <LucideIcon :name="tile.icon || 'layout-grid'" class="h-7 w-7 text-gray-600 transition-colors duration-150 group-hover:text-gray-900 dark:text-gray-300 dark:group-hover:text-gray-100 sm:h-8 sm:w-8" />
-            </span>
-            <span class="break-words text-xs font-medium leading-tight text-gray-900 dark:text-gray-100 sm:text-sm">
-              {{ tile.label }}
-            </span>
-          </button>
+        <div class="order-1 min-w-0 lg:order-2">
+          <HomeOverview />
         </div>
       </div>
 
@@ -56,6 +70,7 @@ import { ErrorMessage } from 'frappe-ui'
 import AppLayout from '@/layouts/AppLayout.vue'
 import LucideIcon from '@/components/LucideIcon.vue'
 import Skeleton from '@/components/Skeleton.vue'
+import HomeOverview from '@/components/HomeOverview.vue'
 import { session } from '@/data/session'
 import { setPageTitle } from '@/data/pageTitle'
 import { modulesResource, isSidebarModule } from '@/data/modules'
@@ -107,6 +122,7 @@ const homeTiles = computed(() => {
     if (isSidebarModule(mod)) {
       tiles.push({
         key: 'mod-' + mod.label,
+        name: mod.name,
         label: mod.label,
         icon: mod.icon,
         onClick: () => openItem(mod.doctypes?.[0]),
@@ -117,6 +133,7 @@ const homeTiles = computed(() => {
     if (!mod.direct) continue
     tiles.push({
       key: 'direct-' + mod.name,
+      name: mod.name,
       label: mod.label,
       icon: mod.icon,
       onClick: () => openDirect(mod.direct, mod.label),
@@ -124,6 +141,49 @@ const homeTiles = computed(() => {
   }
 
   return tiles
+})
+
+// Home sections: the tiles grouped the way people use them, keyed by App
+// Module Setting name; within a section, tiles keep their own Sort Order.
+// A module not listed here (a newly added tile) lands in "More" rather
+// than disappearing.
+const HOME_GROUPS = [
+  { key: 'reports', label: 'Reports', modules: ['budget_dashboard', 'budget_summary', 'budget_vs_actual', 'mis_reports', 'foundation_consolidated'] },
+  { key: 'budget', label: 'Budget Planning', modules: ['budget_import_template', 'budget_import_upload'] },
+  { key: 'admin', label: 'Administration', modules: ['erp_actuals', 'combination_reconciliation', 'data_import', 'budget_master'] },
+  { key: 'help', label: 'Help', modules: ['user_guide', 'help_support'] },
+]
+
+// One short line under each module's name on its Home card.
+const MODULE_BLURBS = {
+  budget_dashboard: 'Foundation-wide overview',
+  budget_summary: 'Full budget, head to item',
+  budget_vs_actual: 'Planned against actual spend',
+  foundation_consolidated: 'Six consolidated views',
+  mis_reports: 'Month-wise, year over year',
+  budget_import_template: 'Download your template',
+  budget_import_upload: 'Upload your filled budget',
+  erp_actuals: 'Raw actuals from the ERP',
+  data_import: 'Bulk-import records',
+  combination_reconciliation: 'Find unmapped spending',
+  budget_master: 'Units, cost centers and more',
+  user_guide: 'How every page works',
+  help_support: 'Raise a support ticket',
+}
+
+const homeCards = computed(() => {
+  const tiles = homeTiles.value
+  const grouped = new Set()
+  const cards = HOME_GROUPS.map((group) => {
+    const groupTiles = tiles.filter((tile) => group.modules.includes(tile.name))
+    groupTiles.forEach((tile) => grouped.add(tile.key))
+    return { ...group, tiles: groupTiles }
+  })
+  const rest = tiles.filter((tile) => !grouped.has(tile.key))
+  if (rest.length) {
+    cards.push({ key: 'more', label: 'More', tiles: rest })
+  }
+  return cards.filter((card) => card.tiles.length)
 })
 
 // A "SPA Page" item opens one of this app's built-in pages by its named
@@ -164,3 +224,19 @@ function openDirect(direct, tileLabel) {
 }
 
 </script>
+
+<style scoped>
+/* Small uppercase section label. A dedicated class because frappe-ui's
+text-size utilities carry their own font weight. */
+.home-section-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.home-tile-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+}
+</style>

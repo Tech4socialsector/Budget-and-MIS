@@ -40,7 +40,8 @@ each Monthly MIS line, Area of Work and Operating Unit filter.
 - **Hide number?** (`Combination of unit settings`) does different
   things depending on the table you set it on:
   - On the Monthly MIS Operating / Capital / Overall tables, it blanks
-    that row and leaves it out of their totals.
+    that row's numbers, but they still count in the table's Total and
+    Grand Total.
   - On an **Operating Expenses Breakdown** row, it hides that card's
     table, but the card's figures still count in the **Total Foundation**
     table.
@@ -49,15 +50,57 @@ each Monthly MIS line, Area of Work and Operating Unit filter.
 
 Saving a card clears the server-side card cache automatically.
 
-## User access
+## Roles and user access
+
+| Role | What it gives |
+|---|---|
+| **System Manager** | Everything: all units, all admin pages (Settings & Master Data, Foundation Consolidated, ERP Actuals, Combination Reconciliation, Data Import, Trial Balance Check), ERP Data and its settings |
+| **Finance MIS Admin** | All units in every report (no unit restriction), but not the System Manager-only pages |
+| **Finance Unit Coordinator** | Scoped to their units; their **Dashboard** tile opens Budget vs Actual |
+| **Finance Field** | Scoped to their units; may run the Desk report *Consolidated Budget Unit* (limited to their own units) |
 
 - **Finance user access** maps each user to the Units, Cost Centers and
   Location Codes they may see. Reports, exports, the Budget Import
   Template and the AI Assistant all follow it.
-- **System Manager** and **Finance MIS Admin** see everything.
-- **Home tiles:** `App Module Setting` (label, icon, order, `restrict_by_role`
-  + roles) controls which tiles each role sees. It's shipped as a fixture,
-  so re-export after changing it (see [developer-notes.md](developer-notes.md)).
+  - A user with no rows sees **no** figures - an empty list means no
+    access, not full access.
+  - System Manager and Finance MIS Admin aren't limited by it.
+- **Adding a user:** create the User in Desk, give them a role, then add
+  their Finance user access rows. Check what they see by asking them for a
+  screenshot, or with Desk's *Login As* while developer mode is on locally.
+
+## Home tiles (`App Module Setting`)
+
+One record per Home tile. Open them under **Settings & Master Data → App
+Module Settings**.
+
+| Field | Use |
+|---|---|
+| Enabled, Label, Icon, Sort Order | Whether the tile shows, its name, icon and position (lowest first) |
+| Is Sidebar Module | On: the tile opens a sidebar listing the rows of its table (record types or pages). Off: the tile opens one destination |
+| Direct Item Type + target | Page (a page of this app), DocType (one record list) or URL (opens in a new tab, e.g. Help & Support) |
+| Restrict by Role + Roles | Only these roles see the tile |
+
+Hiding a tile doesn't protect the data behind it - the admin pages also
+check the role on the server. App Module Setting is shipped as a fixture:
+after changing it on localhost, re-export it so it reaches production
+(see [developer-notes.md](developer-notes.md#fixtures)).
+
+Shipped tiles today: Dashboard, Budget Summary, Budget vs Actual,
+Foundation - Consolidated Budget (System Manager), Monthly MIS, ERP Actuals
+(System Manager), Budget Import Template, Budget Import, Data Import
+(System Manager), User Guide, Help & Support, Combination Reconciliation
+(System Manager), Settings & Master Data (System Manager).
+
+## Master Settings (singleton)
+
+| Field | Use |
+|---|---|
+| App Title, App Logo | Branding in the top bar, sidebar and login page. With no logo, the built-in Foundation logo is used |
+| Current Financial Year | Default financial year for the filters |
+| Helpdesk URL | Where Help & Support points |
+| Enable AI Assistant, Assistant Name, Daily Message Limit Per User | Turn Budi on/off, its name, and how many messages a user may send per day |
+| API Base URL, Model, API Key | The AI provider the assistant calls |
 
 ## Monthly Adjustments and Opening Balance
 
@@ -65,9 +108,13 @@ Saving a card clears the server-side card cache automatically.
   by unit, cost center, location and GL code, with method (Deletion, Profit
   on sale of assets, Inter entity rent, Inter-entity transfers, Capital
   Advance) and Add / Minus.
-  - They're added to actuals for that period in every report.
   - They're listed, year to date, in Trial Balance Check's Adjustment
-    tables.
+    tables, where they explain the difference between the trial balance
+    and MIS.
+  - They're merged into the rows of the live **ERP Actuals** page.
+  - They are **not** added to the actuals in Monthly MIS, Budget vs
+    Actuals, the Dashboard or other reports (those read the stored ERP
+    Data). See [reports.md](reports.md#where-budget-and-actuals-come-from).
   - Enter each month's adjustments in its own record. Entering two months
     in one record shows up as a doubled month in the drill-down.
 - **Opening Balance** (per financial year): opening balances by unit and
@@ -98,8 +145,8 @@ Actuals Call Log** to see what each sync did. Details:
 
 ## AI Assistant
 
-- **Master Settings** turns the assistant on or off and sets its daily
-  message limit.
+- **Master Settings** turns the assistant on or off and sets its name,
+  daily message limit and provider (see above).
 - **AI Assistant Guide** records hold the instructions the assistant
   follows. They're shipped as a fixture, so re-export after editing.
   Suggestions the assistant makes can be reviewed on the AI Guide Review
@@ -114,3 +161,15 @@ Actuals Call Log** to see what each sync did. Details:
    unmapped.
 4. Open **Monthly MIS → Trial Balance Check**. Look into any unit whose
    Variance isn't explained by the Adjustment tables.
+
+## Support (Helpdesk)
+
+Users raise problems through **Help & Support**, which opens the TFSS
+Helpdesk (`tech4socialsector.azimpremjifoundation.org/helpdesk`) in a new
+tab. The in-app User Guide's *Help & Support* topic walks through raising
+a ticket with screenshots. For this app, tickets use the project
+**Budget & MIS - Foundation**, with a category of APP, Dashboard or
+Reports. Access questions go to tech4socialsector@azimpremjifoundation.org.
+
+When triaging a ticket about a figure, start with
+[troubleshooting.md](troubleshooting.md).

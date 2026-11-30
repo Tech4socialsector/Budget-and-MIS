@@ -52,7 +52,10 @@ yarn build      # production build -> budget_mis/public/frontend/
 `yarn build` also rewrites `budget_mis/www/budget-mis.html` (the page that
 hosts the app). Commit it along with your source changes.
 
-Open `http://<site>:<port>/budget-mis` and sign in.
+Open `http://<site>:<port>/budget-mis` and sign in. On a fresh site the
+only account is `Administrator` (the password you gave `bench new-site`).
+`bench --site <site> browse --user Administrator` opens a signed-in
+browser session without typing it.
 
 ## 4. ERP credentials
 
