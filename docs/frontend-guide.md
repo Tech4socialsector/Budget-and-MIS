@@ -73,8 +73,8 @@ The design follows the Janadhikara app's header.
   `MODULE_BLURBS` on the right), under section headings from `HOME_GROUPS`
   (Reports, Budget Planning, Administration, Help), keyed by App Module
   Setting name. Two cards per row, three from 1600 px wide. A module not in
-  any group goes under "More"; a group with no modules for the user is
-  hidden.
+  any group is **not shown** on Home (add a new module's name to the right
+  group); a group with no modules for the user is hidden.
 - **Budget Pulse (right):** `components/HomeOverview.vue`. One call to
   `budget_vs_actual.get_combined_actuals_report` with **no unit**, which
   the server scopes to `get_allowed_units()` on a direct call - so the

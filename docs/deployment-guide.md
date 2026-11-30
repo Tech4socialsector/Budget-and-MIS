@@ -62,12 +62,13 @@ below).
 | New ERP Data periods for a new site | Run the backfill (`erp_data_backfill.run_backfill`) once |
 | Master data / mappings | Enter them on that site; they are not fixtures |
 
-### Pending manual step
+### Old Trial Balance Check tile
 
-The old **Trial Balance Check** Home tile record (`App Module Setting:
-trial_balance_check`) may still exist on production, because removing a
-record from a fixture doesn't delete it. Trial Balance Check is now a tab
-inside Monthly MIS. Delete that record in Desk if the tile still shows.
+The old **Trial Balance Check** Home tile (`App Module Setting:
+trial_balance_check`) stayed on production after it was removed from the
+fixture. The patch `budget_mis.patches.remove_trial_balance_check_tile`
+deletes it on the next migrate. Trial Balance Check is a tab inside Monthly
+MIS.
 
 ## Rolling back
 

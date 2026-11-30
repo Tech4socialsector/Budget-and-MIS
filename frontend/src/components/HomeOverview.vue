@@ -8,7 +8,19 @@
     <!-- Header: title, period picker, scope -->
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div class="min-w-0">
-        <h2 class="ov-title flex items-center gap-1.5 text-gray-900 dark:text-gray-100"><LucideIcon name="activity" class="h-[1.125rem] w-[1.125rem] text-blue-600 dark:text-blue-400" />Budget Pulse</h2>
+        <h2 class="ov-title flex items-center gap-1.5 text-gray-900 dark:text-gray-100"><span class="ov-beat relative flex h-6 w-6 items-center justify-center rounded-full bg-red-50 dark:bg-red-900/40"><LucideIcon name="heart-pulse" class="h-[1.0625rem] w-[1.0625rem] text-red-500 dark:text-red-400" /></span>Budget Pulse
+          <!-- Budget health at a glance: a heart and a one-word status from
+          how much of the budget is used so far. -->
+          <span
+            v-if="!loading && !noAccess && !error && totals.budget > 0"
+            class="ov-rise ml-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
+            :class="health.chip"
+            :title="health.title"
+          >
+            <LucideIcon name="heart" class="ov-heart h-3 w-3" :class="health.heart" />
+            {{ health.label }}
+          </span>
+        </h2>
         <p class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
           <span>{{ fy ? `How your budget is tracking · April to ${month}, FY ${fy}` : 'How your budget is tracking' }}</span>
           <span
@@ -37,20 +49,21 @@
       a tooltip. Four in a row on a wide screen, two on a narrow one. -->
       <div class="grid grid-cols-2 gap-2 min-[1100px]:grid-cols-4">
         <div
-          v-for="k in kpis"
+          v-for="(k, i) in kpis"
           :key="k.key"
-          class="flex items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 shadow-sm dark:border-gray-800 dark:bg-gray-900"
+          class="ov-rise flex items-center gap-2.5 rounded-xl border border-gray-200 bg-white px-3 py-2.5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-gray-800 dark:bg-gray-900"
+          :style="{ animationDelay: i * 70 + 'ms' }"
           :title="k.hint"
         >
-          <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg" :class="k.tint">
+          <span class="ov-icon-pop flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg" :class="k.tint" :style="{ animationDelay: 150 + i * 70 + 'ms' }">
             <LucideIcon :name="k.icon" class="h-4 w-4" />
           </span>
           <div class="min-w-0 flex-1">
             <p class="truncate text-[0.6875rem] font-medium text-gray-500 dark:text-gray-400">{{ k.label }}</p>
             <Skeleton v-if="loading" width="5rem" height="1.125rem" class="mt-0.5" />
-            <p v-else class="ov-kpi truncate" :class="k.valueClass || 'text-gray-900 dark:text-gray-100'">{{ k.value }}</p>
+            <p v-else class="ov-kpi truncate tabular-nums" :class="k.valueClass || 'text-gray-900 dark:text-gray-100'">{{ k.value }}</p>
             <div v-if="k.bar !== undefined && !loading" class="mt-1 h-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-              <div class="h-full rounded-full transition-all duration-500" :style="{ width: Math.min(k.bar, 100) + '%', backgroundColor: utilizationColor(k.bar) }" />
+              <div class="h-full rounded-full" :style="{ width: Math.min(k.bar, 100) * progress + '%', backgroundColor: utilizationColor(k.bar) }" />
             </div>
           </div>
         </div>
@@ -62,7 +75,7 @@
 
       <!-- By head + Needs attention -->
       <div class="grid gap-2.5 min-[1400px]:grid-cols-5">
-        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 min-[1400px]:col-span-3">
+        <section class="ov-rise rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 min-[1400px]:col-span-3" style="animation-delay: 280ms">
           <div class="flex items-center justify-between">
             <h3 class="ov-card-title text-gray-900 dark:text-gray-100">Spend vs plan, by expense head</h3>
             <div class="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
@@ -80,20 +93,20 @@
                 <span class="truncate font-medium text-gray-800 dark:text-gray-200">{{ h.label }}</span>
                 <span class="flex-shrink-0 text-xs text-gray-500 dark:text-gray-400">
                   {{ fmtCr(h.actual) }} of {{ fmtCr(h.budget) }}
-                  <span class="ml-1 font-semibold" :style="{ color: utilizationColor(h.pct) }">{{ h.pct }}%</span>
+                  <span class="ml-1 font-semibold tabular-nums" :style="{ color: utilizationColor(h.pct) }">{{ Math.round(h.pct * progress) }}%</span>
                 </span>
               </div>
               <!-- Budget bar (light) with the actual bar (dark) on top,
               both scaled to the largest value among all heads. -->
               <div class="relative mt-1 h-2.5 rounded-full bg-gray-100 dark:bg-gray-800">
-                <div class="absolute inset-y-0 left-0 rounded-full bg-blue-200 dark:bg-blue-900" :style="{ width: scaled(h.budget) + '%' }" />
-                <div class="absolute inset-y-0 left-0 rounded-full bg-blue-600 transition-all duration-500 dark:bg-blue-400" :style="{ width: scaled(h.actual) + '%' }" />
+                <div class="absolute inset-y-0 left-0 rounded-full bg-blue-200 dark:bg-blue-900" :style="{ width: scaled(h.budget) * progress + '%' }" />
+                <div class="absolute inset-y-0 left-0 rounded-full bg-blue-600 dark:bg-blue-400" :style="{ width: scaled(h.actual) * progressLate + '%' }" />
               </div>
             </li>
           </ul>
         </section>
 
-        <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 min-[1400px]:col-span-2">
+        <section class="ov-rise rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 min-[1400px]:col-span-2" style="animation-delay: 350ms">
           <h3 class="ov-card-title flex items-center gap-2 text-gray-900 dark:text-gray-100">
             <LucideIcon name="triangle-alert" class="h-4 w-4 text-red-500" />
             Watch list
@@ -107,13 +120,13 @@
             All clear - nothing is over budget.
           </div>
           <ul v-else class="mt-3 flex flex-col divide-y divide-gray-100 dark:divide-gray-800">
-            <li v-for="o in overspent" :key="o.key" class="flex items-center justify-between gap-2 py-1.5">
+            <li v-for="(o, i) in overspent" :key="o.key" class="ov-slide flex items-center justify-between gap-2 py-1.5" :style="{ animationDelay: 500 + i * 80 + 'ms' }">
               <div class="min-w-0">
                 <p class="truncate text-sm text-gray-800 dark:text-gray-200">{{ o.label }}</p>
                 <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ o.head }}</p>
               </div>
               <div class="flex-shrink-0 text-right">
-                <p class="text-sm font-semibold text-red-600 dark:text-red-400">{{ o.pct }}%</p>
+                <p class="ov-alert text-sm font-semibold text-red-600 dark:text-red-400">{{ o.pct }}%</p>
                 <p class="text-xs text-gray-500 dark:text-gray-400">+{{ fmtCr(o.actual - o.budget) }}</p>
               </div>
             </li>
@@ -122,7 +135,7 @@
       </div>
 
       <!-- Top spending areas -->
-      <section class="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+      <section class="ov-rise rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900" style="animation-delay: 420ms">
         <div class="flex items-center justify-between gap-2">
           <h3 class="ov-card-title text-gray-900 dark:text-gray-100">Where the money is going</h3>
           <button
@@ -148,7 +161,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-              <tr v-for="a in topAreas" :key="a.key">
+              <tr v-for="(a, i) in topAreas" :key="a.key" class="ov-slide" :style="{ animationDelay: 550 + i * 70 + 'ms' }">
                 <td class="py-1.5 pr-2">
                   <p class="text-gray-800 dark:text-gray-200">{{ a.label }}</p>
                   <p class="text-xs text-gray-500 dark:text-gray-400">{{ a.head }}</p>
@@ -158,9 +171,9 @@
                 <td class="py-1.5 pl-4">
                   <div class="flex items-center gap-2">
                     <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-                      <div class="h-full rounded-full" :style="{ width: Math.min(a.pct, 100) + '%', backgroundColor: utilizationColor(a.pct) }" />
+                      <div class="h-full rounded-full" :style="{ width: Math.min(a.pct, 100) * progressLate + '%', backgroundColor: utilizationColor(a.pct) }" />
                     </div>
-                    <span class="w-10 text-right text-xs font-semibold" :style="{ color: utilizationColor(a.pct) }">{{ a.pct }}%</span>
+                    <span class="w-10 text-right text-xs font-semibold tabular-nums" :style="{ color: utilizationColor(a.pct) }">{{ Math.round(a.pct * progressLate) }}%</span>
                   </div>
                 </td>
               </tr>
@@ -173,7 +186,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import LucideIcon from '@/components/LucideIcon.vue'
 import Skeleton from '@/components/Skeleton.vue'
@@ -213,14 +226,53 @@ const totals = computed(() => {
   return { budget, actual, pct: pct(actual, budget) }
 })
 
+// Count-up / grow-in: `progress` runs 0 -> 1 (ease-out) each time new
+// figures arrive; amounts, percentages and bar widths are multiplied by
+// it. `progressLate` trails slightly so the actual bars fill in after the
+// budget bars. Skipped (straight to 1) for "reduce motion" users.
+const progress = ref(0)
+const progressLate = ref(0)
+let frame = 0
+const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+function animateIn() {
+  cancelAnimationFrame(frame)
+  if (reduceMotion) {
+    progress.value = progressLate.value = 1
+    return
+  }
+  const start = performance.now()
+  const duration = 1100
+  const ease = (x) => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3)
+  const step = (now) => {
+    const t = (now - start) / duration
+    progress.value = ease(t)
+    progressLate.value = ease((now - start - 180) / duration)
+    if (t < 1 + 180 / duration) frame = requestAnimationFrame(step)
+  }
+  progress.value = progressLate.value = 0
+  frame = requestAnimationFrame(step)
+}
+onBeforeUnmount(() => cancelAnimationFrame(frame))
+
+// Budget health for the title chip: Healthy below 85% used, Running hot
+// from 85% to 100%, Over budget above 100%.
+const health = computed(() => {
+  const used = totals.value.pct
+  if (used > 100) return { label: 'Over budget', title: `${used}% of the budget used so far`, chip: 'bg-red-50 text-red-700 dark:bg-red-900/40 dark:text-red-300', heart: 'fill-red-500 text-red-500' }
+  if (used >= 85) return { label: 'Running hot', title: `${used}% of the budget used so far`, chip: 'bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300', heart: 'fill-amber-500 text-amber-500' }
+  return { label: 'Healthy', title: `${used}% of the budget used so far`, chip: 'bg-green-50 text-green-700 dark:bg-green-900/40 dark:text-green-300', heart: 'fill-green-500 text-green-500' }
+})
+
 const kpis = computed(() => {
-  const t = totals.value
-  const left = t.budget - t.actual
+  const p = progress.value
+  const real = totals.value
+  const t = { budget: real.budget * p, actual: real.actual * p, pct: Math.round(real.pct * p) }
+  const left = (real.budget - real.actual) * p
   return [
     { key: 'budget', label: 'Planned so far', icon: 'wallet', tint: 'bg-blue-50 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300', value: fmtCr(t.budget), hint: `FY ${fy.value}, up to ${month.value}` },
     { key: 'actual', label: 'Spent so far', icon: 'receipt', tint: 'bg-violet-50 text-violet-600 dark:bg-violet-900/40 dark:text-violet-300', value: fmtCr(t.actual), hint: 'From the ERP' },
-    { key: 'util', label: 'Budget used', icon: 'gauge', tint: 'bg-amber-50 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300', value: `${t.pct}%`, bar: t.pct, valueClass: '', hint: t.pct > 100 ? 'Over budget' : t.pct >= 60 ? 'On track' : 'Below 60% of budget' },
-    left >= 0
+    { key: 'util', label: 'Budget used', icon: 'gauge', tint: 'bg-amber-50 text-amber-600 dark:bg-amber-900/40 dark:text-amber-300', value: `${t.pct}%`, bar: real.pct, valueClass: '', hint: real.pct > 100 ? 'Over budget' : real.pct >= 60 ? 'On track' : 'Below 60% of budget' },
+    real.budget - real.actual >= 0
       ? { key: 'left', label: 'Still available', icon: 'piggy-bank', tint: 'bg-green-50 text-green-600 dark:bg-green-900/40 dark:text-green-300', value: fmtCr(left), hint: 'Budget not yet spent' }
       : { key: 'left', label: 'Overspent by', icon: 'triangle-alert', tint: 'bg-red-50 text-red-600 dark:bg-red-900/40 dark:text-red-300', value: fmtCr(-left), valueClass: 'text-red-600 dark:text-red-400', hint: 'Spent beyond the budget' },
   ]
@@ -293,6 +345,7 @@ async function load() {
     })
     if (id !== requestId) return
     tree.value = Array.isArray(result) ? result : []
+    animateIn()
   } catch {
     if (id !== requestId) return
     tree.value = []
@@ -359,5 +412,76 @@ font weight, which would win over a plain font-* utility. */
   font-weight: 700;
   line-height: 1.375rem;
   letter-spacing: -0.01em;
+}
+
+/* ---- Motion ---- */
+/* Cards and sections fade and rise in, one after another. */
+.ov-rise {
+  animation: ov-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ov-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+/* KPI icons pop in. */
+.ov-icon-pop {
+  animation: ov-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes ov-pop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+/* Watch-list and table rows slide in from the left. */
+.ov-slide {
+  animation: ov-slide 0.45s ease-out both;
+}
+@keyframes ov-slide {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: none; }
+}
+/* The pulse icon beats, with a soft ring rippling out. */
+.ov-beat {
+  animation: ov-beat 2.4s ease-in-out infinite;
+}
+.ov-beat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35);
+  animation: ov-ripple 2.4s ease-out infinite;
+}
+@keyframes ov-beat {
+  0%, 40%, 100% { transform: scale(1); }
+  10% { transform: scale(1.14); }
+  20% { transform: scale(0.97); }
+  30% { transform: scale(1.08); }
+}
+@keyframes ov-ripple {
+  0% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
+  60%, 100% { box-shadow: 0 0 0 8px rgba(244, 63, 94, 0); }
+}
+/* The little heart in the health chip beats in time with the title icon. */
+.ov-heart {
+  animation: ov-beat 2.4s ease-in-out infinite;
+}
+/* Over-budget percentages breathe gently. */
+.ov-alert {
+  animation: ov-alert 2s ease-in-out infinite;
+}
+@keyframes ov-alert {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ov-rise,
+  .ov-icon-pop,
+  .ov-slide,
+  .ov-beat,
+  .ov-beat::after,
+  .ov-heart,
+  .ov-alert {
+    animation: none;
+  }
 }
 </style>

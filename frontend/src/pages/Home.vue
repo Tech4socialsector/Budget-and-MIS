@@ -145,8 +145,8 @@ const homeTiles = computed(() => {
 
 // Home sections: the tiles grouped the way people use them, keyed by App
 // Module Setting name; within a section, tiles keep their own Sort Order.
-// A module not listed here (a newly added tile) lands in "More" rather
-// than disappearing.
+// A module not listed in any group is not shown on Home - add a new
+// module's name to the right group here.
 const HOME_GROUPS = [
   { key: 'reports', label: 'Reports', modules: ['budget_dashboard', 'budget_summary', 'budget_vs_actual', 'mis_reports', 'foundation_consolidated'] },
   { key: 'budget', label: 'Budget Planning', modules: ['budget_import_template', 'budget_import_upload'] },
@@ -173,16 +173,10 @@ const MODULE_BLURBS = {
 
 const homeCards = computed(() => {
   const tiles = homeTiles.value
-  const grouped = new Set()
   const cards = HOME_GROUPS.map((group) => {
     const groupTiles = tiles.filter((tile) => group.modules.includes(tile.name))
-    groupTiles.forEach((tile) => grouped.add(tile.key))
     return { ...group, tiles: groupTiles }
   })
-  const rest = tiles.filter((tile) => !grouped.has(tile.key))
-  if (rest.length) {
-    cards.push({ key: 'more', label: 'More', tiles: rest })
-  }
   return cards.filter((card) => card.tiles.length)
 })
 

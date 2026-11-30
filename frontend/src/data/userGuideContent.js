@@ -219,6 +219,7 @@ export const GUIDE_SECTIONS = [
       <h3>Budget Pulse</h3>
       <p>The rest of the page is a quick read of where the budget stands, year to date. It only covers the units you have access to: the chip next to the title says <strong>All units</strong> for admins, or names your own units.</p>
       <ul>
+        <li>${icon('heart')}A small heart next to the title shows the budget's health at a glance: <strong>Healthy</strong> (green, under 85% of the budget used), <strong>Running hot</strong> (amber, 85-100%) or <strong>Over budget</strong> (red).</li>
         <li>${icon('calendar')}Figures are for the current financial year, from April up to and including the last completed month - the period is shown under the title. For another period, open Budget vs Actual.</li>
         <li>${icon('wallet')}Four cards: <strong>Planned so far</strong> (budget, year to date), <strong>Spent so far</strong> (actuals), <strong>Budget used</strong> (spent as a % of planned - green under 60%, orange 60-100%, red over 100%) and <strong>Still available</strong> (or <strong>Overspent by</strong>, in red, when spending is higher than the budget).</li>
         <li>${icon('chart-column')}<strong>Spend vs plan, by expense head</strong> - one bar per head (Capital, Operating, Covid Support): the light bar is the budget, the dark bar the actual spent.</li>
