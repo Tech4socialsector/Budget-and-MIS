@@ -17,40 +17,90 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script>
-      // Sets --os-scale before first paint (a blocking inline script here,
-      // not a Vue-mounted composable) so there's no flash of one size
-      // followed by a jump to another. index.css's html{font-size} clamp()
-      // multiplies by this variable.
+      // Sets --root-px (the app's root font size, which every rem-based
+      // Tailwind size/space/icon scales from) before first paint - a
+      // blocking inline script, not a Vue-mounted composable, so there is
+      // no flash of one size followed by a jump to another.
       //
-      // window.devicePixelRatio reveals OS-level display scaling (125%/
-      // 150% "Make text bigger" on Windows, Linux HiDPI scaling, etc.) in a
-      // way viewport width alone can't: a laptop running 125% scaling
-      // reports a SMALLER CSS viewport width for the exact same physical
-      // screen than it would at 100%, so index.css's own width-based
-      // clamp() alone still renders everything visibly bigger there than
-      // on an unscaled screen of the same physical size - reported in
-      // practice as "the sidebar/text looks bigger on this Windows laptop
-      // than on this Linux one" even after that width-based clamp was
-      // already in place. 1.0 (no scaling, most Linux/external-monitor
-      // setups) keeps the width-based clamp's own output untouched; each
-      // 0.25 of scaling above that (1.25, 1.5, ...) pulls the effective
-      // root size back down by 8%, which in testing was enough to offset
-      // a 125%/150%-scaled laptop back to roughly what the same layout
-      // looks like on an unscaled screen, without overcorrecting a
-      // non-scaled 1.0 display that just happens to be physically small
-      // (a real narrow window, which the width-based clamp alone already
-      // handles on its own).
+      // Input: screen.width, the screen's LOGICAL resolution in CSS px
+      // (physical pixels / OS display scaling). A 1920x1080 panel at 125%
+      // OS scaling reports 1536, a 4K panel at 150% reports 2560, an
+      // unscaled 4K panel reports 3840 - so this one number already
+      // reflects BOTH the monitor's resolution and the system's scaling.
+      // It is deliberately NOT affected by browser zoom (zoom changes
+      // innerWidth/devicePixelRatio, not screen.width), so Ctrl +/- still
+      // enlarges the UI as a user expects, instead of being cancelled out.
+      // (The old version scaled by devicePixelRatio alone, which shrank
+      // the UI on Retina/HiDPI screens and fought browser zoom.)
+      //
+      // Curve (piecewise linear between these points, flat outside them):
+      //   <=1280 -> 14px   1920 -> 17px   2560 -> 19px   >=3840 -> 21px
+      // 17px at 1920 (the app's density rule renders body text at 0.8125rem,
+      // so 16px gave ~13px text - too small on a 1080p desktop); below 1280
+      // never go under 14px (stays legible); above 3840 never past 21px.
+      //
+      // Small bounded OS-scaling trim: a scaled-up laptop is physically
+      // small and dense, so each 0.25 of devicePixelRatio above 1 takes
+      // 4% off, capped at -10% total and never below the 14px floor.
+      // Recomputed on resize (covers moving the window to another
+      // monitor and zoom changes). index.css reads --root-px, with its own
+      // width-based clamp() as fallback if this script didn't run.
+      (function () {
+        var POINTS = [[1280, 14], [1920, 17], [2560, 19], [3840, 21]]
+        function rootPx() {
+          var dpr = window.devicePixelRatio || 1
+          var w = window.screen && window.screen.width
+          // Missing/odd value (embedded webviews, privacy modes): fall
+          // back to the viewport expressed at the same OS scale.
+          if (!w || w < 300) w = (window.innerWidth || 1440) * Math.max(1, Math.min(dpr, 2))
+          var px
+          if (w <= POINTS[0][0]) px = POINTS[0][1]
+          else if (w >= POINTS[POINTS.length - 1][0]) px = POINTS[POINTS.length - 1][1]
+          else {
+            for (var i = 1; i < POINTS.length; i++) {
+              if (w <= POINTS[i][0]) {
+                var a = POINTS[i - 1], b = POINTS[i]
+                px = a[1] + ((w - a[0]) / (b[0] - a[0])) * (b[1] - a[1])
+                break
+              }
+            }
+          }
+          var steps = Math.max(0, (Math.min(dpr, 2) - 1) / 0.25)
+          return Math.max(14, px * Math.max(0.9, 1 - 0.04 * steps))
+        }
+        function apply() {
+          try {
+            document.documentElement.style.setProperty('--root-px', rootPx().toFixed(2) + 'px')
+          } catch (e) {}
+        }
+        apply()
+        var t
+        window.addEventListener('resize', function () {
+          clearTimeout(t)
+          t = setTimeout(apply, 150)
+        })
+      })()
+    </script>
+    <script>
+      // Applies the saved theme before first paint. data/theme.js does the
+      // same, but only once the JS bundle has loaded - until then the page
+      // was always light, so every load/reload in dark mode started with a
+      // white flash. Keep the storage key in sync with data/theme.js.
+      // color-scheme also makes the bare canvas (and native scrollbars)
+      // dark from the very first frame.
       (function () {
         try {
-          var dpr = window.devicePixelRatio || 1
-          var steps = Math.max(0, (dpr - 1) / 0.25)
-          var scale = Math.pow(0.92, steps)
-          document.documentElement.style.setProperty('--os-scale', scale.toFixed(4))
+          if (localStorage.getItem('annual-budget-theme') === 'dark') {
+            var root = document.documentElement
+            root.classList.add('dark')
+            root.setAttribute('data-theme', 'dark')
+            root.style.colorScheme = 'dark'
+          }
         } catch (e) {}
       })()
     </script>
-    <script type="module" crossorigin src="/assets/budget_mis/frontend/assets/index-DZjcdCG6.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/budget_mis/frontend/assets/index-D0FeJMGB.css">
+    <script type="module" crossorigin src="/assets/budget_mis/frontend/assets/index-C_qxsguD.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/budget_mis/frontend/assets/index-B18l1P9Z.css">
   </head>
   <body>
     <div id="app"></div>

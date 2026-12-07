@@ -49,7 +49,7 @@
             <strong>How to download</strong> — Click <strong>Download all</strong> to get the full template, or tick specific rows and the button will switch to <strong>Download selected</strong>.
           </span>
         </div>
-        <button class="flex-shrink-0 text-blue-400 hover:text-blue-600" @click="showTip = false">
+        <button class="flex-shrink-0 text-blue-400 hover:text-blue-600 dark:hover:text-blue-300" @click="showTip = false">
           <FeatherIcon name="x" class="h-3.5 w-3.5" />
         </button>
       </div>

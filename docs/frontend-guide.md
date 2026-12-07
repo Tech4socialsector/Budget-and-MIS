@@ -26,7 +26,7 @@ yarn build   # production build -> budget_mis/public/frontend/
 | `layouts/AppLayout.vue` | Wraps every page: sidebar (only when a sidebar module is open), top bar, `<main>`, the AI panel. On phones it renders `MobileShell` instead. **Loaded on every page** - keep it light. |
 | `components/TopNavbar.vue` | The top bar (see below) |
 | `components/AppSidebar.vue` | The left sidebar of a sidebar module (today only Settings & Master Data) |
-| `components/MobileShell.vue`, `MobileNav.vue` | Phone layout: header, bottom bar and a drawer with the sidebar |
+| `components/MobileShell.vue`, `MobileNav.vue` | Phone layout: header (logo, page title, theme switch) and a bottom bar with **Home, Budi, Search, Profile**. Search opens the same command palette as desktop (it also covers Settings & Master Data lists, so there's no menu drawer); Profile opens a bottom sheet with the account items. `MobileShell` mounts its own `AppCommandPalette` and `ProfileSettingsModal`, since `TopNavbar` isn't rendered on phones. |
 | `components/PwaUpdatePrompt.vue` | Registers the service worker and applies updates |
 
 ### Top bar (`TopNavbar.vue`)

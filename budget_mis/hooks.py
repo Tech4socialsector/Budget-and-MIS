@@ -101,6 +101,35 @@ home_page = "budget-mis"
 # edit to these sections, same as the App Module Setting convention above.
 fixtures = ["App Module Setting", "AI Assistant Guide"]
 
+# Frappe Flow (AI agents, Frappe >= 16.61). Budi's read-only, access-scoped
+# data tools are exposed to Flow, plus an agent (named after Master Settings'
+# "Assistant Name") built on them - see budget_mis/ai/flow.py. Only Flow reads these hooks, so they are
+# inert on an older Frappe without Flow.
+flow_tools = [
+	"budget_mis.ai.flow.get_today",
+	"budget_mis.ai.flow.get_my_access",
+	"budget_mis.ai.flow.list_operating_units",
+	"budget_mis.ai.flow.resolve_operating_unit",
+	"budget_mis.ai.flow.get_budget_summary",
+	"budget_mis.ai.flow.get_actuals_summary",
+	"budget_mis.ai.flow.get_monthly_mis_summary",
+	"budget_mis.ai.flow.get_actuals_by_line_item",
+	"budget_mis.ai.flow.get_data_freshness",
+	"budget_mis.ai.flow.get_actuals_by_group",
+	"budget_mis.ai.flow.chart_actuals",
+	"budget_mis.ai.flow.create_report",
+	"budget_mis.ai.flow.list_doctypes",
+	"budget_mis.ai.flow.list_reports",
+	"budget_mis.ai.flow.run_report",
+	"budget_mis.ai.flow.get_doctype_meta",
+	"budget_mis.ai.flow.search_records",
+	"budget_mis.ai.flow.get_record",
+]
+flow_agents = ["budget_mis.ai.flow.agents"]
+# Runs after Flow's own sync_agents (frappe is earlier in the install order): carries the
+# old agent's enabled state/model/Roles over to one created under a renamed Assistant Name.
+after_migrate = ["budget_mis.ai.flow.adopt_previous_agent"]
+
 website_route_rules = [
 	{"from_route": "/budget-mis/<path:app_path>", "to_route": "budget-mis"},
 	# Frappe's own www/login.py page (the bare "login" endpoint) would
@@ -198,6 +227,9 @@ doc_events = {
 	"Expenses": {
 		"on_update": "budget_mis.api.budget_summary.clear_expense_lookup_caches",
 		"on_trash": "budget_mis.api.budget_summary.clear_expense_lookup_caches",
+	},
+	"Master Settings": {
+		"on_update": "budget_mis.ai.flow.sync_agent_name",
 	},
 	"AI Assistant Guide": {
 		"on_update": "budget_mis.startup.clear_ai_guide_cache",

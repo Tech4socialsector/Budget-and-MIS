@@ -27,24 +27,35 @@
       GUIDE_SECTIONS' own order (About first, then Login/Home/..., matching
       the natural order a new user would move through the app). -->
       <template v-if="!activeSection">
-        <h1 class="text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100">User Guide</h1>
-        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Pick a topic below to see what it covers and how to use it.</p>
+        <h1 class="text-xl font-bold tracking-tight text-gray-900 dark:text-gray-100">User Guide</h1>
+        <p class="mt-0.5 text-sm text-gray-500 dark:text-gray-400">Pick a topic below to see what it covers and how to use it.</p>
 
-        <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          <button
-            v-for="section in visibleSections"
-            :key="section.id"
-            class="group flex flex-col items-start gap-3 rounded-xl border border-gray-200 bg-white p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700"
-            @click="goToTopic(section.id)"
-          >
-            <span class="flex h-11 w-11 items-center justify-center rounded-lg bg-gray-100 text-gray-600 transition-colors group-hover:bg-gray-900 group-hover:text-white dark:bg-gray-800 dark:text-gray-300 dark:group-hover:bg-gray-100 dark:group-hover:text-gray-900">
-              <LucideIcon :name="section.icon || 'file-text'" class="h-5 w-5" />
-            </span>
-            <div>
-              <div class="font-semibold text-gray-900 dark:text-gray-100">{{ section.title }}</div>
-              <div class="mt-1 text-sm text-gray-500 dark:text-gray-400">{{ section.summary }}</div>
+        <!-- Topics grouped under the same headings as Home's module tiles
+        (Reports, Budget Planning, ...), with the same tile shape: a rounded
+        icon box on the left, title and one-line summary on the right. -->
+        <div class="mt-4 flex flex-col gap-4">
+          <section v-for="(group, groupIndex) in guideGroups" :key="group.label">
+            <div class="mb-1.5 flex items-center gap-3">
+              <h2 class="guide-group-title flex-shrink-0 text-gray-600 dark:text-gray-300">{{ group.label }}</h2>
+              <span v-if="groupIndex > 0" class="h-px flex-1 bg-gray-200 dark:bg-gray-800" />
             </div>
-          </button>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 min-[1600px]:grid-cols-4">
+              <button
+                v-for="section in group.sections"
+                :key="section.id"
+                class="group flex items-center gap-3 rounded-xl border border-gray-200 bg-white p-2 pr-3 text-left shadow-sm transition-all duration-150 ease-out hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md active:translate-y-0 active:scale-[0.99] dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700"
+                @click="goToTopic(section.id)"
+              >
+                <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-gray-50 text-gray-600 ring-1 ring-gray-200 transition-colors duration-150 group-hover:bg-gray-900 group-hover:text-white group-hover:ring-gray-900 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700 dark:group-hover:bg-gray-100 dark:group-hover:text-gray-900 dark:group-hover:ring-gray-100">
+                  <LucideIcon :name="section.icon || 'file-text'" class="h-5 w-5" />
+                </span>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ section.title }}</div>
+                  <div class="mt-0.5 line-clamp-2 text-xs leading-snug text-gray-500 dark:text-gray-400">{{ section.summary }}</div>
+                </div>
+              </button>
+            </div>
+          </section>
         </div>
 
         <div v-if="!visibleSections.length" class="mt-6 rounded-lg border border-gray-200 bg-white p-16 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
@@ -201,6 +212,27 @@ const visibleSections = computed(() => GUIDE_SECTIONS.filter((s) => {
   if (s.systemManagerOnly) return !!appConfigResource.data?.can_manage_settings
   return !s.moduleName || allowedModuleNames.value.has(s.moduleName)
 }))
+
+// Index grouping - the same headings Home uses for its module tiles, plus
+// "Getting started" for the app-level topics. A topic missing from the map
+// (a newly added one) lands in "More" rather than disappearing.
+const GUIDE_GROUP_BY_ID = {
+  about: 'Getting started', login: 'Getting started', home: 'Getting started', 'ai-assistant': 'Getting started',
+  dashboard: 'Reports', 'budget-summary': 'Reports', 'budget-vs-actual': 'Reports', 'foundation-consolidated': 'Reports', 'monthly-mis': 'Reports', 'trial-balance-check': 'Reports',
+  'budget-import-template': 'Budget Planning', 'budget-import': 'Budget Planning',
+  'erp-actuals': 'Administration', 'data-import': 'Administration', 'combination-reconciliation': 'Administration', 'settings-master-data': 'Administration',
+  'help-support': 'Help',
+}
+const GUIDE_GROUP_ORDER = ['Getting started', 'Reports', 'Budget Planning', 'Administration', 'Help', 'More']
+const guideGroups = computed(() => {
+  const byLabel = new Map()
+  for (const section of visibleSections.value) {
+    const label = GUIDE_GROUP_BY_ID[section.id] || 'More'
+    if (!byLabel.has(label)) byLabel.set(label, [])
+    byLabel.get(label).push(section)
+  }
+  return GUIDE_GROUP_ORDER.filter((label) => byLabel.has(label)).map((label) => ({ label, sections: byLabel.get(label) }))
+})
 
 // Finance Unit Coordinator's own "Dashboard" tile is server-side redirected
 // to Budget vs Actual (DASHBOARD_REDIRECT_BY_ROLE in api/modules.py) -
@@ -415,7 +447,17 @@ stretched to the full width of the article. */
   width: auto;
   max-width: min(100%, 26rem);
 }
+/* Small uppercase group label, same look as Home's section headings. */
+.guide-group-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
 .dark .guide-prose :deep(.guide-inline-image) {
   border-color: theme('colors.gray.800');
+  /* The screenshots are captured in light mode - a full-brightness white
+  rectangle glares against the dark page, so tone it down a notch. */
+  filter: brightness(0.88);
 }
 </style>

@@ -111,7 +111,7 @@
         above happens to fill almost the whole page. -->
         <div class="relative min-h-[12rem] min-w-0 flex-1">
           <div v-if="reportLoading" class="h-full">
-            <AppLoader label="Loading budget summary..." />
+            <ReportSkeleton label="Loading budget summary..." :cols="6" :rows="10" />
           </div>
           <div v-else-if="!expenseHeads.length" class="flex h-full items-center justify-center text-center text-sm text-gray-500 dark:text-gray-400">
             No budget data found for the selected filters.
@@ -153,6 +153,7 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { MultiSelect, FormControl, Button, FeatherIcon, Switch, ErrorMessage } from 'frappe-ui'
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
 import BudgetSummaryCards from '@/components/BudgetSummaryCards.vue'
 import BudgetSummaryTable from '@/components/BudgetSummaryTable.vue'
 import { setPageTitle } from '@/data/pageTitle'

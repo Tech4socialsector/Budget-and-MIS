@@ -139,7 +139,7 @@
         <button class="text-sm text-fc-blue-mid underline" @click="loadAll(true)">Retry</button>
       </div>
       <div v-else-if="loading" class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-        <AppLoader label="Loading Monthly MIS..." />
+        <ReportSkeleton variant="cards" label="Loading Monthly MIS..." :cols="6" :rows="10" />
       </div>
       <div v-else-if="!hasData" class="rounded-lg border border-gray-200 bg-white p-16 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
         No data available for this Financial Year / Month.
@@ -193,7 +193,7 @@
 import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
 import { MultiSelect, Select, Button, Dropdown, FeatherIcon, ErrorMessage, Switch } from 'frappe-ui'
 import AppLayout from '@/layouts/AppLayout.vue'
-import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
 import SectionLabel from '@/components/SectionLabel.vue'
 import { setPageTitle } from '@/data/pageTitle'
 import { call } from '@/data/decrypt'

@@ -1,0 +1,75 @@
+{
+ "actions": [],
+ "autoname": "format:BREP-{#####}",
+ "creation": "2026-12-07 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "report_title",
+  "report_by",
+  "metric",
+  "financial_year",
+  "month",
+  "names"
+ ],
+ "fields": [
+  {
+   "fieldname": "report_title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "reqd": 1
+  },
+  {
+   "default": "unit",
+   "fieldname": "report_by",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Group By",
+   "options": "unit\noperating_unit\nhead",
+   "reqd": 1
+  },
+  {
+   "default": "budget_vs_actual",
+   "fieldname": "metric",
+   "fieldtype": "Select",
+   "label": "Metric",
+   "options": "budget_vs_actual\nutilization",
+   "reqd": 1
+  },
+  {
+   "description": "Blank = the current financial year.",
+   "fieldname": "financial_year",
+   "fieldtype": "Data",
+   "label": "Financial Year"
+  },
+  {
+   "description": "Full month name; figures are year to date through it. Blank = last completed month.",
+   "fieldname": "month",
+   "fieldtype": "Data",
+   "label": "YTD Month"
+  },
+  {
+   "description": "JSON list of Unit codes / Operating Unit names / heads to include. Blank = all the viewer may see.",
+   "fieldname": "names",
+   "fieldtype": "Small Text",
+   "label": "Only These"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-07 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Master",
+ "name": "Budi Report",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {"create": 1, "delete": 1, "email": 1, "export": 1, "print": 1, "read": 1, "report": 1, "role": "System Manager", "share": 1, "write": 1},
+  {"create": 1, "delete": 1, "read": 1, "report": 1, "role": "Finance MIS Admin", "write": 1}
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "report_title"
+}

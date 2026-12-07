@@ -249,6 +249,9 @@ export const GUIDE_SECTIONS = [
       </ul>
       <img src="${accountMenuImage}" alt="The account menu open from the picture at the right end of the top bar: your name, then Profile Settings, Go to Desk, Reload, Clear Cache and Logout" class="guide-inline-image guide-inline-image-narrow" />
 
+      <h3>On a phone</h3>
+      <p>The top bar is replaced by a bottom bar with four buttons: <strong>Home</strong>, <strong>Budi</strong> (the AI assistant, when it's switched on), <strong>Search</strong> (find any page or settings list by name) and <strong>Profile</strong> (your name and access, Profile Settings, Go to Desk, Reload, Clear Cache and Logout). The light/dark switch is at the top right.</p>
+
       <h3>Breadcrumbs - where you are</h3>
       <p>On every page except Home, the top-left of the bar shows the path to where you are, one step at a time, separated by "/" - for example <strong>Home / Settings &amp; Master Data / Cost Center / 141200</strong>, or <strong>Home / Monthly MIS</strong>.</p>
       <ul>
@@ -269,7 +272,7 @@ export const GUIDE_SECTIONS = [
 
       <h3>Opening it</h3>
       <ul>
-        <li>${icon('message-circle')}Click Budi's button in the top bar (next to search and the theme toggle), or the matching entry in the mobile menu.</li>
+        <li>${icon('message-circle')}Click Budi's button in the top bar (next to search and the theme toggle), or <strong>Budi</strong> in the bottom bar on a phone.</li>
         <li>${icon('search')}It's also reachable from the command palette (the search icon) as <strong>"Ask the AI assistant"</strong>.</li>
         <li>${icon('panel-right')}It opens as a panel docked to the right edge of the screen, not a popup - the rest of the page stays visible and usable behind it, so you can keep an eye on a report while you ask about it. It only closes when you click its own Close button or toggle the trigger again.</li>
       </ul>

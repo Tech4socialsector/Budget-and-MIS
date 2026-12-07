@@ -62,13 +62,13 @@
       </div>
 
       <!-- Patient loading state -->
-      <div v-if="loading" class="flex flex-col items-center gap-3 rounded-lg border border-gray-200 bg-white p-10 dark:border-gray-800 dark:bg-gray-900">
-        <AppLoader label="Fetching ERP actuals..." />
-        <div class="text-xs text-gray-500 dark:text-gray-400">Elapsed: {{ elapsedLabel }}</div>
-        <div v-if="elapsedSeconds > 60" class="max-w-md text-center text-xs text-amber-600 dark:text-amber-400">
+      <div v-if="loading" class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+        <ReportSkeleton label="Fetching ERP actuals..." :cols="6" />
+        <div class="px-5 pb-1 text-xs text-gray-500 dark:text-gray-400">Elapsed: {{ elapsedLabel }}</div>
+        <div v-if="elapsedSeconds > 60" class="max-w-md px-5 pb-1 text-xs text-amber-600 dark:text-amber-400">
           This is still working - live PeopleSoft queries can take up to 3 minutes. Please stay on this page.
         </div>
-        <button class="text-xs text-fc-blue-mid underline" @click="cancelFetch">Cancel</button>
+        <button class="px-5 pb-5 text-xs text-fc-blue-mid underline" @click="cancelFetch">Cancel</button>
       </div>
 
       <ErrorMessage v-else-if="error" :message="error" />
@@ -188,7 +188,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { MultiSelect, Select, Button, FeatherIcon, ErrorMessage } from 'frappe-ui'
 import AppLayout from '@/layouts/AppLayout.vue'
-import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
 import { setPageTitle } from '@/data/pageTitle'
 import { call } from '@/data/decrypt'
 import { exportErpActualsExcel } from '@/data/erpActualsExport'

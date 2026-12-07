@@ -195,28 +195,52 @@ def find_unmapped_combinations(fiscal_year, accounting_period):
 			continue
 
 		amt = float(row.get("posted_total_amt") or 0)
-		if key3 not in unmapped:
-			unmapped[key3] = {
+		gl_code = str(row.get("account") or "").strip()
+		# One row per (unit, cost center, location, GL code) so the page can
+		# show which GL codes are posting to each unmapped combination.
+		key4 = key3 + (gl_code,)
+		if key4 not in unmapped:
+			unmapped[key4] = {
 				"unit": unit,
 				"cost_center_erp": cost_center_erp,
 				"location_code_erp": location_code_erp,
+				"gl_code": gl_code,
 				"posted_total_amt": amt,
 			}
 		else:
-			unmapped[key3]["posted_total_amt"] += amt
+			unmapped[key4]["posted_total_amt"] += amt
 
 	units = {row["unit"] for row in unmapped.values()}
 	cc_lookup, loc_lookup = _description_lookups(units, need_location=True)
+
+	# GL code description comes from Expenses Line Items (the GL code
+	# master). GL Code Check: a code only reaches any report if GL code
+	# Mapping links it to an Expenses doc (same lookup trial_balance/
+	# erp_actuals use - an unlinked code is silently dropped there).
+	gl_descriptions = {
+		r.name: r.type_of_expense
+		for r in frappe.get_all("Expenses Line Items", fields=["name", "type_of_expense"])
+	}
+	mapped_gl_codes = {
+		str(r.gl_code_map).strip()
+		for r in frappe.get_all("GL code Mapping", fields=["gl_code_map"])
+		if r.gl_code_map
+	}
+
 	for row in unmapped.values():
 		row["cost_center_description"] = cc_lookup.get((row["unit"], row["cost_center_erp"]), "")
 		row["location_code_description"] = loc_lookup.get((row["unit"], row["location_code_erp"]), "")
+		row["gl_description"] = gl_descriptions.get(row["gl_code"]) or ""
+		row["gl_code_check"] = "Mapped" if row["gl_code"] in mapped_gl_codes else "Unmapped"
 
-	sort_key = lambda r: (r["unit"], r["cost_center_erp"], r["location_code_erp"])
+	sort_key = lambda r: (r["unit"], r["cost_center_erp"], r["location_code_erp"], r["gl_code"])
+	combination_count = len({(r["unit"], r["cost_center_erp"], r["location_code_erp"]) for r in unmapped.values()})
 
 	return {
 		"status": "success",
 		"fiscal_year": fiscal_year,
 		"accounting_period": accounting_period,
-		"count": len(unmapped),
+		"count": combination_count,
+		"row_count": len(unmapped),
 		"data": sorted(unmapped.values(), key=sort_key),
 	}

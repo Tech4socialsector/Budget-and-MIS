@@ -4,6 +4,7 @@ import { toggleTheme } from '@/data/theme'
 import { toggleAssistant } from '@/data/aiAssistant'
 import { logoutResource } from '@/data/session'
 import navIcon from '@/components/navIcon'
+import { flowAvailable, flowName, openFlow } from '@/data/flow'
 
 export const showCommandPalette = ref(false)
 export const commandPaletteQuery = ref('')
@@ -62,6 +63,14 @@ const actionItems = computed(() => [
     icon: navIcon('message-circle'),
     onClick: toggleAssistant,
   },
+  ...(flowAvailable.value
+    ? [{
+        name: 'action-flow',
+        title: `Ask ${flowName.value} (Flow)`,
+        icon: navIcon('sparkles'),
+        onClick: openFlow,
+      }]
+    : []),
   {
     name: 'action-desk',
     title: 'Go to Desk',

@@ -32,7 +32,7 @@
       <ErrorMessage v-if="error" :message="error" />
 
       <div v-if="loading && !suggestions.length" class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-        <AppLoader label="Loading suggestions..." />
+        <ReportSkeleton label="Loading suggestions..." :rows="5" :cols="3" />
       </div>
 
       <div v-else-if="!suggestions.length" class="rounded-lg border border-gray-200 bg-white p-16 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
@@ -73,7 +73,7 @@
 import { ref, onMounted } from 'vue'
 import { Button, FeatherIcon, ErrorMessage } from 'frappe-ui'
 import AppLayout from '@/layouts/AppLayout.vue'
-import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
 import { setPageTitle } from '@/data/pageTitle'
 import { call } from '@/data/decrypt'
 

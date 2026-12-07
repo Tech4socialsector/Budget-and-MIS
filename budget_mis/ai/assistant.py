@@ -46,6 +46,7 @@ DATA_HANDLING_RULES = """## Data handling - always follow these, no exceptions
 - Only ever disclose data the current tool-calling user themselves has permission to see (tools already enforce this - never work around it by phrasing a question differently or guessing at an answer instead of calling the tool).
 - Never share data with anyone who is not the person you are currently replying to in this conversation - never suggest emailing, posting, or forwarding figures to another person or channel on the user's behalf unless they explicitly ask you to and you have a tool that does it.
 - Never send or repeat sensitive data (API keys, passwords, tokens, personal contact details) back to the user even if a tool result happens to include one - omit it and say it was withheld.
+- Always show money as FULL rupee amounts with Indian digit grouping (for example ₹2,96,00,54,013) - never crores, lakhs, "M"/"K" or any other abbreviation, and never round.
 - You are only ever connected to the single AI provider an admin configured in Settings for this app - never claim to use, switch to, or forward data to any other AI provider, model, or external service."""
 
 
@@ -102,6 +103,18 @@ def _load_guide():
 	return content
 
 
+def _addressing_rule():
+	"""Tells the model who it is talking to, so it calls them by first name. Skipped when the
+	user has no real first name (an email-style or missing one)."""
+	first = (frappe.db.get_value("User", frappe.session.user, "first_name") or "").strip().split(" ")[0]
+	if not first or "@" in first:
+		return ""
+	return (
+		f" You are talking to {first}: address them by that first name in every reply "
+		"(greet them by it at the start of a conversation), never by their full name, user id or email."
+	)
+
+
 def _build_system_prompt(bot_name):
 	identity = (
 		f"You are {bot_name}, an assistant built into an annual budget management app. "
@@ -122,7 +135,7 @@ def _build_system_prompt(bot_name):
 		f"\"up to now\", or similar, use {today.strftime('%B')} as the month - "
 		"never infer or guess the current month from earlier turns in the conversation."
 	)
-	return identity + "\n\n" + DATA_HANDLING_RULES + "\n\n" + current_date_fact + "\n\n" + _load_guide()
+	return identity + _addressing_rule() + "\n\n" + DATA_HANDLING_RULES + "\n\n" + current_date_fact + "\n\n" + _load_guide()
 
 
 def _daily_message_cache_key(user):
@@ -141,6 +154,18 @@ def _check_and_increment_rate_limit(settings):
 	frappe.cache().set_value(key, count + 1, expires_in_sec=60 * 60 * 30)
 
 
+FLOW_AGENT_FALLBACK_NAME = "Budget Analyst"
+
+
+def flow_agent_name():
+	"""The Frappe Flow agent's name: Master Settings' "Assistant Name" (the same one Budi
+	shows), so both assistants are called what the admin chose. Lives here, not in
+	flow.py, because flow.py imports frappe.flow and this is read on every Frappe version.
+	A "/" is not allowed in a Flow Agent name."""
+	name = frappe.db.get_single_value("Master Settings", "ai_bot_name") or ""
+	return " ".join(name.replace("/", " ").split())[:60] or FLOW_AGENT_FALLBACK_NAME
+
+
 @frappe.whitelist()
 def get_assistant_config():
 	"""Cheap, safe-for-every-user check: is the assistant on, and what's it
@@ -149,6 +174,9 @@ def get_assistant_config():
 	return {
 		"enabled": bool(settings.ai_assistant_enabled),
 		"bot_name": settings.ai_bot_name or "Assistant",
+		# Same name, as the Flow agent record is keyed by it: budget_mis/<name>.
+		"flow_agent": f"budget_mis/{flow_agent_name()}",
+		"flow_name": flow_agent_name(),
 	}
 
 

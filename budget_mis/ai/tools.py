@@ -44,15 +44,128 @@ ALLOWED_DOCTYPES = {
 }
 
 
-def _require_allowed_doctype(doctype):
-	if doctype not in ALLOWED_DOCTYPES:
+# Doctypes Budi never reads, for ANY role: they hold credentials/keys (the AI provider key in
+# Master Settings, PeopleSoft login in ERP Credentials, Flow's model/provider keys, OAuth and
+# mail secrets) or are the security tables themselves.
+SECRET_DOCTYPES = {
+	"ERP Credentials",
+	"Master Settings",
+	"Flow Provider",
+	"Flow Model",
+	"Flow Settings",
+	"Social Login Key",
+	"OAuth Client",
+	"OAuth Bearer Token",
+	"Email Account",
+	"Connected App",
+	"Token Cache",
+	"User",
+	"Role",
+	"Has Role",
+	"DocPerm",
+	"Custom DocPerm",
+	"User Permission",
+	"Session Default Settings",
+}
+BUDGET_MODULES = ("Main", "Master", "Child")
+
+
+def is_admin_tier():
+	"""System Manager and Finance MIS Admin (the app's own `is_finance_admin`, which already
+	sees every unit unscoped): Budi may READ any doctype for them. Everyone else gets only the
+	budget_mis doctypes their own Frappe permissions allow."""
+	return is_finance_admin()
+
+
+def _budget_doctype(doctype):
+	return doctype in ALLOWED_DOCTYPES or frappe.db.get_value("DocType", doctype, "module") in BUDGET_MODULES
+
+
+def _require_allowed_doctype(doctype, write=False):
+	"""Reading: never a secret doctype; admin tier any other doctype; others only budget_mis
+	doctypes (each tool then still applies the user's own permission). Writing is never
+	widened: only ALLOWED_DOCTYPES, same as before, for every role."""
+	if write:
+		allowed = doctype in ALLOWED_DOCTYPES
+	elif doctype in SECRET_DOCTYPES or not frappe.db.exists("DocType", doctype):
+		allowed = False
+	else:
+		allowed = is_admin_tier() or _budget_doctype(doctype)
+	if not allowed:
 		frappe.throw(_("{0} is not available to the assistant").format(doctype), frappe.PermissionError)
 
 
+def _can_read_doctype(doctype):
+	try:
+		_require_allowed_doctype(doctype)
+	except frappe.PermissionError:
+		return False
+	return is_admin_tier() or bool(frappe.has_permission(doctype, ptype="read"))
+
+
 def list_doctypes():
-	"""Doctypes the assistant is allowed to work with - its grounding for
-	"what data exists here"."""
-	return sorted(ALLOWED_DOCTYPES)
+	"""Doctypes the assistant may read for this user - its grounding for "what data exists
+	here". Admin tier: every readable doctype; others: the budget_mis doctypes they have
+	read permission on."""
+	if is_admin_tier():
+		names = frappe.get_all("DocType", filters={"istable": 0, "issingle": 0}, pluck="name")
+	else:
+		names = frappe.get_all(
+			"DocType",
+			filters={"istable": 0, "issingle": 0, "module": ["in", BUDGET_MODULES]},
+			pluck="name",
+		)
+		names = list({*names, *ALLOWED_DOCTYPES})
+	return sorted(n for n in names if _can_read_doctype(n))
+
+
+def _reads_unscoped():
+	return is_admin_tier()
+
+
+def _strip_passwords(doctype, data):
+	for f in frappe.get_meta(doctype).fields:
+		if f.fieldtype == "Password":
+			data.pop(f.fieldname, None)
+	return data
+
+
+def list_reports(search=None):
+	"""Frappe reports (Script/Query/Report Builder) this user may run: all enabled ones they can
+	open for the admin tier; otherwise only those on a doctype they may read. Frappe still
+	decides who may actually run each (roles + report permission on its doctype)."""
+	rows = frappe.get_all(
+		"Report",
+		filters={"disabled": 0},
+		fields=["name", "report_type", "ref_doctype", "module"],
+		order_by="name asc",
+	)
+	out = []
+	for r in rows:
+		if search and search.lower() not in r.name.lower():
+			continue
+		doc = frappe.get_doc("Report", r.name)
+		if not doc.is_permitted() or not frappe.has_permission(r.ref_doctype, "report"):
+			continue
+		if not is_admin_tier() and not _can_read_doctype(r.ref_doctype):
+			continue
+		out.append(dict(r))
+	return out
+
+
+def run_report(report_name, filters=None, limit=50):
+	"""Run one Frappe report the user may run (Frappe's own checks apply) and return its
+	columns and the first `limit` rows."""
+	from frappe.desk.query_report import run
+
+	meta = next((r for r in list_reports() if r["name"] == report_name), None)
+	if not meta:
+		frappe.throw(_("Report {0} is not available to you").format(report_name), frappe.PermissionError)
+	result = run(report_name, filters=filters or {})
+	limit = min(int(limit or 50), 200)
+	columns = [c if isinstance(c, str) else (c.get("label") or c.get("fieldname")) for c in result.get("columns", [])]
+	rows = result.get("result", []) or []
+	return {"report": report_name, "columns": columns, "row_count": len(rows), "rows": rows[:limit]}
 
 
 SKIP_FIELDTYPES = {"Section Break", "Column Break", "Tab Break", "HTML", "Heading", "Button"}
@@ -374,7 +487,21 @@ def _resolve_operating_unit_name(operating_unit):
 	)
 
 
-def get_actuals_summary(financial_year=None, month=None, unit=None, operating_unit=None, cost_center=None, location_code=None):
+def _line_items(items):
+	rows = []
+	for item in items or []:
+		budget = float(item.get("ytd") or 0)
+		actual = float(item.get("total_posted_amt") or 0)
+		rows.append({
+			"item": item.get("name"),
+			"budget_ytd": round(budget, 2),
+			"actual_ytd": round(actual, 2),
+			"utilization_pct": round((actual / budget * 100), 2) if budget else 0,
+		})
+	return rows
+
+
+def get_actuals_summary(financial_year=None, month=None, unit=None, operating_unit=None, cost_center=None, location_code=None, include_items=False):
 	"""The authoritative BUDGET-vs-ACTUAL summary for a financial year,
 	year-to-date through a given month - both figures together, paired the
 	exact same way the real Budget vs Actuals page pairs them. Calls that
@@ -517,16 +644,36 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 	# group_actuals_ytd cache (fetch-once, server-side) and its per-unit
 	# fan-out when several units/cost-centers/locations are involved - this
 	# tool's numbers can never drift from what the page itself would show.
-	heads = get_combined_actuals_report(
-		financial_year=financial_year,
-		month=month,
-		unit=unit,
-		cost_center=cost_center,
-		location_code=location_code,
-		erp_cost_center_value=erp_cost_center_value,
-		erp_loc_value=erp_loc_value,
-		theme_names=theme_name,
-	) or []
+	if theme_name is not None:
+		# Operating Unit. Two traps in the plain call below, both hit for real:
+		# (1) the card's doc `name` is an int (e.g. 157) and get_combined_actuals_report's
+		#     _to_list() ignores a non-str theme_names, so the theme was silently dropped and
+		#     EVERY Operating Unit returned the org-wide total;
+		# (2) its per-user scoping (scope_to_allowed_units) only fires on a genuine HTTP call
+		#     to it, never on this internal call, so a restricted user would see the whole
+		#     Operating Unit rather than just their own units/cost centers/locations.
+		# So run the theme fan-out directly, as a str, with scoping on (admins get None = all).
+		from budget_mis.api.budget_vs_actual import _get_combined_actuals_by_theme
+		from budget_mis.api.grouped_actuals import group_actuals_ytd
+		from budget_mis.api.helper import get_accounting_period_from_month
+
+		period = get_accounting_period_from_month(month, financial_year)
+		actuals = group_actuals_ytd(
+			fiscal_year=period.get("fiscal_year"), accounting_period=period.get("accounting_period")
+		).get("data", [])
+		heads = _get_combined_actuals_by_theme(
+			[str(theme_name)], financial_year, month, actuals, scope_to_allowed_units=True
+		) or []
+	else:
+		heads = get_combined_actuals_report(
+			financial_year=financial_year,
+			month=month,
+			unit=unit,
+			cost_center=cost_center,
+			location_code=location_code,
+			erp_cost_center_value=erp_cost_center_value,
+			erp_loc_value=erp_loc_value,
+		) or []
 
 	head_summaries = []
 	grand_budget = 0.0
@@ -536,12 +683,23 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 		actual = float(head.get("total_posted_amt_ytd") or 0)
 		grand_budget += budget
 		grand_actual += actual
-		head_summaries.append({
+		summary = {
 			"head": head.get("name"),
 			"budget_ytd": round(budget, 2),
 			"actual_ytd": round(actual, 2),
 			"utilization_pct": round((actual / budget * 100), 2) if budget else 0,
-		})
+		}
+		if include_items:
+			# Not in Budi's tool schema - only the Flow agent's
+			# get_actuals_by_line_item asks for this. Same rows the page's
+			# expandable head shows (items directly under the head, then
+			# each sub-head's own items), already unit-scoped above.
+			summary["items"] = _line_items(head.get("items"))
+			summary["sub_heads"] = [
+				{"sub_head": sub.get("name"), "items": _line_items(sub.get("items"))}
+				for sub in head.get("sub_heads") or []
+			]
+		head_summaries.append(summary)
 
 	return {
 		"financial_year": financial_year,
@@ -798,21 +956,25 @@ def search_records(doctype, filters=None, fields=None, limit=20):
 		meta = frappe.get_meta(doctype)
 		fields = ["name"] + [f.fieldname for f in meta.fields if f.in_list_view][:6]
 		fields = list(dict.fromkeys(fields))
+	meta = frappe.get_meta(doctype)
+	password_fields = {f.fieldname for f in meta.fields if f.fieldtype == "Password"}
+	fields = [f for f in fields if f not in password_fields]
 	return frappe.get_list(
 		doctype,
 		filters=filters or {},
 		fields=fields,
 		limit_page_length=limit,
+		ignore_permissions=_reads_unscoped(),
 	)
 
 
 def get_record(doctype, name):
 	"""A single record's data, only if the current user can read it."""
 	_require_allowed_doctype(doctype)
-	if not frappe.has_permission(doctype, ptype="read", doc=name):
+	if not _reads_unscoped() and not frappe.has_permission(doctype, ptype="read", doc=name):
 		frappe.throw(_("You do not have permission to view this record"), frappe.PermissionError)
 	doc = frappe.get_doc(doctype, name)
-	data = doc.as_dict()
+	data = _strip_passwords(doctype, doc.as_dict())
 	# Drop framework/internal bookkeeping fields and any Table (child) rows -
 	# keep the payload small and focused on the record's own field values.
 	for key in list(data.keys()):
@@ -826,7 +988,7 @@ def get_record(doctype, name):
 def create_record(doctype, values):
 	"""Create a record as the current user - frappe.new_doc().insert() applies
 	the same create-permission check a form's save button does."""
-	_require_allowed_doctype(doctype)
+	_require_allowed_doctype(doctype, write=True)
 	if not frappe.has_permission(doctype, ptype="create"):
 		frappe.throw(_("You do not have permission to create {0}").format(doctype), frappe.PermissionError)
 	doc = frappe.new_doc(doctype)
@@ -838,7 +1000,7 @@ def create_record(doctype, values):
 def update_record(doctype, name, values):
 	"""Update a record as the current user - doc.save() applies the same
 	write-permission check a form's save button does."""
-	_require_allowed_doctype(doctype)
+	_require_allowed_doctype(doctype, write=True)
 	if not frappe.has_permission(doctype, ptype="write", doc=name):
 		frappe.throw(_("You do not have permission to edit this record"), frappe.PermissionError)
 	doc = frappe.get_doc(doctype, name)

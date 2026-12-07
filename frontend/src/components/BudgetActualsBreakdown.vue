@@ -63,7 +63,7 @@
 
     <ErrorMessage v-if="actualsError" :message="actualsErrorMessage" />
     <div v-else-if="actualsLoading">
-      <AppLoader label="Loading budget vs actuals..." />
+      <ReportSkeleton label="Loading budget vs actuals..." :cols="6" :rows="10" />
     </div>
     <div v-else-if="!actualsHeads.length" class="rounded-lg border border-gray-200 bg-white p-16 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
       Choose filters and click "Get Report" to see the budget vs actuals breakdown.
@@ -267,7 +267,7 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { MultiSelect, FormControl, FeatherIcon, ErrorMessage, Switch, Button } from 'frappe-ui'
-import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
 import BudgetActualDonutCard from '@/components/BudgetActualDonutCard.vue'
 import BudgetDrilldownModal from '@/components/BudgetDrilldownModal.vue'
 import { call } from '@/data/decrypt'

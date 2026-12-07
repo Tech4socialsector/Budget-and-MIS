@@ -21,7 +21,7 @@
             {{ health.label }}
           </span>
         </h2>
-        <p class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+        <p class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
           <span>{{ fy ? `How your budget is tracking · April to ${month}, FY ${fy}` : 'How your budget is tracking' }}</span>
           <span
             v-if="scope"
@@ -34,13 +34,28 @@
           </span>
         </p>
       </div>
+      <!-- Amounts as ₹ Cr (default) or in full rupees. Remembered in this
+      browser only, so it is a display preference, never a data change. -->
+      <button
+        type="button"
+        role="switch"
+        :aria-checked="showFull"
+        class="ov-switch group inline-flex flex-shrink-0 items-center gap-2 rounded-full py-1 pl-2.5 pr-1.5 text-xs font-medium text-gray-600 transition-colors duration-150 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+        title="Show amounts in full rupees instead of crores"
+        @click="showFull = !showFull"
+      >
+        Full amounts
+        <span class="relative h-4 w-7 rounded-full transition-colors duration-200" :class="showFull ? 'bg-blue-600' : 'bg-gray-300 dark:bg-gray-600'">
+          <span class="absolute left-0.5 top-0.5 h-3 w-3 rounded-full bg-white shadow transition-transform duration-200" :class="showFull ? 'translate-x-3' : ''" />
+        </span>
+      </button>
     </div>
 
     <!-- No units assigned -->
     <div v-if="noAccess" class="rounded-2xl border border-dashed border-gray-300 p-8 text-center dark:border-gray-700">
       <LucideIcon name="lock" class="mx-auto h-8 w-8 text-gray-400" />
       <p class="mt-2 text-sm font-medium text-gray-800 dark:text-gray-200">No units are assigned to your account yet</p>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Ask an admin to add your units in Finance User Access. The modules on the left are still available.</p>
+      <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">Ask an admin to add your units in Finance User Access. The modules on the left are still available.</p>
     </div>
 
     <template v-else>
@@ -59,9 +74,9 @@
             <LucideIcon :name="k.icon" class="h-4 w-4" />
           </span>
           <div class="min-w-0 flex-1">
-            <p class="truncate text-[0.6875rem] font-medium text-gray-500 dark:text-gray-400">{{ k.label }}</p>
+            <p class="truncate text-xs font-medium text-gray-600 dark:text-gray-300">{{ k.label }}</p>
             <Skeleton v-if="loading" width="5rem" height="1.125rem" class="mt-0.5" />
-            <p v-else class="ov-kpi truncate tabular-nums" :class="k.valueClass || 'text-gray-900 dark:text-gray-100'">{{ k.value }}</p>
+            <p v-else class="ov-kpi tabular-nums" :class="[showFull ? 'ov-kpi-full' : 'truncate', k.valueClass || 'text-gray-900 dark:text-gray-100']">{{ k.value }}</p>
             <div v-if="k.bar !== undefined && !loading" class="mt-1 h-1 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
               <div class="h-full rounded-full" :style="{ width: Math.min(k.bar, 100) * progress + '%', backgroundColor: utilizationColor(k.bar) }" />
             </div>
@@ -78,7 +93,7 @@
         <section class="ov-rise rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900 min-[1400px]:col-span-3" style="animation-delay: 280ms">
           <div class="flex items-center justify-between">
             <h3 class="ov-card-title text-gray-900 dark:text-gray-100">Spend vs plan, by expense head</h3>
-            <div class="flex items-center gap-3 text-xs text-gray-500 dark:text-gray-400">
+            <div class="flex items-center gap-3 text-xs text-gray-600 dark:text-gray-300">
               <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-blue-200 dark:bg-blue-900" />Budget</span>
               <span class="flex items-center gap-1"><span class="h-2 w-2 rounded-sm bg-blue-600 dark:bg-blue-400" />Actual</span>
             </div>
@@ -86,12 +101,12 @@
           <div v-if="loading" class="mt-4 flex flex-col gap-4">
             <Skeleton v-for="i in 3" :key="i" width="100%" height="2.25rem" />
           </div>
-          <p v-else-if="!heads.length" class="mt-4 text-sm text-gray-500 dark:text-gray-400">No budget or spending recorded for this period.</p>
+          <p v-else-if="!heads.length" class="mt-4 text-sm text-gray-600 dark:text-gray-300">No budget or spending recorded for this period.</p>
           <ul v-else class="mt-3 flex flex-col gap-3">
             <li v-for="h in heads" :key="h.name">
               <div class="flex items-baseline justify-between gap-2 text-sm">
                 <span class="truncate font-medium text-gray-800 dark:text-gray-200">{{ h.label }}</span>
-                <span class="flex-shrink-0 text-xs text-gray-500 dark:text-gray-400">
+                <span class="flex-shrink-0 text-xs text-gray-600 dark:text-gray-300">
                   {{ fmtCr(h.actual) }} of {{ fmtCr(h.budget) }}
                   <span class="ml-1 font-semibold tabular-nums" :style="{ color: utilizationColor(h.pct) }">{{ Math.round(h.pct * progress) }}%</span>
                 </span>
@@ -111,7 +126,7 @@
             <LucideIcon name="triangle-alert" class="h-4 w-4 text-red-500" />
             Watch list
           </h3>
-          <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">Areas that have gone past their budget</p>
+          <p class="mt-0.5 text-xs text-gray-600 dark:text-gray-300">Areas that have gone past their budget</p>
           <div v-if="loading" class="mt-3 flex flex-col gap-2">
             <Skeleton v-for="i in 4" :key="i" width="100%" height="2.5rem" />
           </div>
@@ -123,11 +138,11 @@
             <li v-for="(o, i) in overspent" :key="o.key" class="ov-slide flex items-center justify-between gap-2 py-1.5" :style="{ animationDelay: 500 + i * 80 + 'ms' }">
               <div class="min-w-0">
                 <p class="truncate text-sm text-gray-800 dark:text-gray-200">{{ o.label }}</p>
-                <p class="truncate text-xs text-gray-500 dark:text-gray-400">{{ o.head }}</p>
+                <p class="truncate text-xs text-gray-600 dark:text-gray-300">{{ o.head }}</p>
               </div>
               <div class="flex-shrink-0 text-right">
                 <p class="ov-alert text-sm font-semibold text-red-600 dark:text-red-400">{{ o.pct }}%</p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">+{{ fmtCr(o.actual - o.budget) }}</p>
+                <p class="text-xs text-gray-600 dark:text-gray-300">+{{ fmtCr(o.actual - o.budget) }}</p>
               </div>
             </li>
           </ul>
@@ -140,7 +155,7 @@
           <h3 class="ov-card-title text-gray-900 dark:text-gray-100">Where the money is going</h3>
           <button
             type="button"
-            class="flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
+            class="flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
             @click="router.push({ name: 'BudgetVsActual' })"
           >
             See full report <LucideIcon name="arrow-right" class="h-4 w-4" />
@@ -149,11 +164,11 @@
         <div v-if="loading" class="mt-3 flex flex-col gap-2">
           <Skeleton v-for="i in 5" :key="i" width="100%" height="2rem" />
         </div>
-        <p v-else-if="!topAreas.length" class="mt-3 text-sm text-gray-500 dark:text-gray-400">No spending recorded for this period.</p>
+        <p v-else-if="!topAreas.length" class="mt-3 text-sm text-gray-600 dark:text-gray-300">No spending recorded for this period.</p>
         <div v-else class="mt-3 overflow-x-auto">
           <table class="w-full min-w-[34rem] text-sm">
             <thead>
-              <tr class="text-left text-xs text-gray-500 dark:text-gray-400">
+              <tr class="text-left text-xs text-gray-600 dark:text-gray-300">
                 <th class="pb-2 font-medium">Area</th>
                 <th class="pb-2 text-right font-medium">Budget</th>
                 <th class="pb-2 text-right font-medium">Actual</th>
@@ -164,7 +179,7 @@
               <tr v-for="(a, i) in topAreas" :key="a.key" class="ov-slide" :style="{ animationDelay: 550 + i * 70 + 'ms' }">
                 <td class="py-1.5 pr-2">
                   <p class="text-gray-800 dark:text-gray-200">{{ a.label }}</p>
-                  <p class="text-xs text-gray-500 dark:text-gray-400">{{ a.head }}</p>
+                  <p class="text-xs text-gray-600 dark:text-gray-300">{{ a.head }}</p>
                 </td>
                 <td class="py-1.5 text-right text-gray-700 dark:text-gray-300">{{ fmtCr(a.budget) }}</td>
                 <td class="py-1.5 text-right font-medium text-gray-900 dark:text-gray-100">{{ fmtCr(a.actual) }}</td>
@@ -204,9 +219,29 @@ const scope = ref(null)
 const fy = ref('')
 const month = ref('')
 
+// Display preference: full rupees instead of crores. Per browser; storage can
+// be blocked, in which case it simply doesn't persist.
+const SHOW_FULL_KEY = 'budget-mis:overview-full-amounts'
+function readShowFull() {
+  try {
+    return localStorage.getItem(SHOW_FULL_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+const showFull = ref(readShowFull())
+watch(showFull, (v) => {
+  try {
+    localStorage.setItem(SHOW_FULL_KEY, v ? '1' : '0')
+  } catch {
+    /* not remembered: fine */
+  }
+})
+
 // Crores with two decimals (₹1,234.56 Cr) - finer than formatCr's whole
 // crores, since one unit's figures are often under ₹100 Cr.
 function fmtCr(n) {
+  if (showFull.value) return '₹' + new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Math.round(n || 0))
   return '₹' + new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((n || 0) / 1e7) + ' Cr'
 }
 
@@ -412,6 +447,11 @@ font weight, which would win over a plain font-* utility. */
   font-weight: 700;
   line-height: 1.375rem;
   letter-spacing: -0.01em;
+}
+.ov-kpi-full {
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
 }
 
 /* ---- Motion ---- */

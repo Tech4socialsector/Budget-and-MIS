@@ -1,5 +1,5 @@
 <template>
-  <div class="animate-pulse rounded bg-gray-100 dark:bg-gray-800" :style="{ width, height }" />
+  <div aria-hidden="true" class="animate-pulse rounded bg-gray-100 dark:bg-gray-800" :style="{ width, height }" />
 </template>
 
 <script setup>

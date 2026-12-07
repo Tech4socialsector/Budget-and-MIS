@@ -17,6 +17,7 @@ This folder is for developers and administrators working on the
 | [admin-guide.md](admin-guide.md) | Roles, user access, Home tiles, Master Settings, master data, card mappings, ERP settings, the AI Assistant and support |
 | [reports.md](reports.md) | What every report shows, where its numbers come from and how totals, variance and utilization are calculated; page → endpoint map |
 | [frontend-guide.md](frontend-guide.md) | The Vue app: shell, top bar and breadcrumbs, modules and routing, data layer, drill-downs, User Guide authoring |
+| [flow.md](flow.md) | Frappe Flow: the read-only Budget Analyst agent, its tools, access and setup |
 | [troubleshooting.md](troubleshooting.md) | Symptom → cause → fix for figures, sync, browser and export problems, plus a glossary |
 
 ## Keeping these docs current

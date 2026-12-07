@@ -42,7 +42,7 @@
       </div>
 
       <div v-if="loading" class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-        <AppLoader label="Loading Data..." />
+        <ReportSkeleton label="Loading Data..." :rows="4" :cols="3" />
       </div>
       <!-- A download-flow error (startDownload's catch block) must show up
       even once userGroups has already loaded and the cards below are
@@ -104,6 +104,7 @@ import { computed, onMounted, ref } from 'vue'
 import { ErrorMessage, FeatherIcon, FormControl } from 'frappe-ui'
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
 import UserTemplateCard from '@/components/budgetImportTemplate/UserTemplateCard.vue'
 import ReviewSelectionModal from '@/components/budgetImportTemplate/ReviewSelectionModal.vue'
 import NoTemplateModal from '@/components/budgetImportTemplate/NoTemplateModal.vue'

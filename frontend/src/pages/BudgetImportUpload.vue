@@ -130,7 +130,7 @@
 
       <!-- Section: Preview (only once a file is attached and checked) -->
       <div v-if="checkingPreview" class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-        <AppLoader label="Reading and validating file..." />
+        <ReportSkeleton label="Reading and validating file..." :cols="6" />
       </div>
 
       <template v-else-if="preview">
@@ -356,6 +356,7 @@ import { computed, ref } from 'vue'
 import { Button, ErrorMessage, FeatherIcon, FileUploader } from 'frappe-ui'
 import AppLayout from '@/layouts/AppLayout.vue'
 import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
 import { setPageTitle } from '@/data/pageTitle'
 import { call } from '@/data/decrypt'
 

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, START_LOCATION } from 'vue-router'
 import { session, initialUserCheck, userResource } from '@/data/session'
 import { modulesResource, findModuleByRoute, findModuleByPageRoute, isSidebarModule } from '@/data/modules'
+import { initialNavigationPending } from '@/data/navigation'
 import { setActiveModule, clearActiveModule } from '@/data/activeModule'
 
 const routes = [
@@ -67,6 +68,14 @@ const routes = [
     path: '/combination-reconciliation',
     name: 'CombinationReconciliation',
     component: () => import('@/pages/CombinationReconciliation.vue'),
+  },
+  {
+    // Reports Budi builds for System Manager / Finance Admin (api/budi_reports.py
+    // enforces the role). Must stay above the generic /:doctypeRoute/:name below.
+    path: '/ai-report/:name',
+    name: 'BudiReport',
+    component: () => import('@/pages/BudiReport.vue'),
+    props: true,
   },
   {
     path: '/ai-guide-review',
@@ -239,5 +248,11 @@ router.beforeEach(async (to, from, next) => {
 
   next()
 })
+
+// The first navigation (session check, module list, lazy route chunk) renders
+// nothing until it settles - App.vue shows an app-shell skeleton meanwhile.
+// afterEach fires for failed/cancelled navigations too, so this can't stick.
+router.afterEach(() => { initialNavigationPending.value = false })
+router.onError(() => { initialNavigationPending.value = false })
 
 export default router

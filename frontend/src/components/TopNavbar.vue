@@ -3,7 +3,7 @@
   no sidebar) and the breadcrumb trail on the left; search, theme toggle,
   the assistant and the account menu on the right. The breadcrumb trail is
   derived fresh from the current route + pageTitle on every render. -->
-  <div class="relative z-10 flex h-[3.25rem] flex-shrink-0 items-center gap-4 border-b border-outline-gray-1 bg-surface-white px-5">
+  <div class="relative z-10 flex h-11 flex-shrink-0 items-center gap-4 border-b border-outline-gray-1 bg-surface-white px-5">
     <div class="flex min-w-0 flex-1 items-center gap-2">
       <!-- No module open -> AppLayout.vue doesn't mount the sidebar, so the
       logo and app name (normally in the sidebar header) ride here instead.
@@ -17,7 +17,7 @@
         <img
           v-if="typeof logo === 'string'"
           :src="logo"
-          class="h-8 max-w-[7.5rem] flex-shrink-0 object-contain object-left"
+          class="h-7 max-w-[7rem] flex-shrink-0 object-contain object-left"
           alt="Logo"
         />
         <span class="navbar-brand-bold navbar-brand-title truncate text-ink-gray-8">{{ appTitle }}</span>
@@ -60,6 +60,22 @@
         aria-label="Switch theme"
         @click="toggleTheme"
       />
+      <!-- Frappe Flow: opens Flow's chat panel on the agent named after the Assistant Name.
+      Only shown when Frappe loaded Flow's launcher for this user (see
+      data/flow.js). Ctrl/Cmd+I toggles the same panel. -->
+      <AppTooltip v-if="flowAvailable" :text="`${flowName} (Flow) · Ctrl+I`">
+        <button
+          type="button"
+          class="flex items-center gap-1.5 rounded-full border border-outline-gray-2 bg-surface-gray-1 py-1 pl-1.5 pr-2.5 text-ink-gray-8 duration-150 ease-in-out hover:border-outline-gray-3 hover:bg-surface-gray-2"
+          aria-label="Open Flow"
+          @click="openFlow"
+        >
+          <span class="flex h-6 w-6 items-center justify-center rounded-full bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900">
+            <LucideIcon name="sparkles" class="h-3.5 w-3.5" />
+          </span>
+          <span class="text-sm font-medium">{{ flowName }}</span>
+        </button>
+      </AppTooltip>
       <!-- AI assistant shortcut, only when the admin has enabled it. -->
       <AppTooltip v-if="assistantConfigResource.data?.enabled" :text="`Ask ${botName}`">
         <button
@@ -152,7 +168,7 @@ whatever the shared text-sm/text-base step happens to be. */
 }
 
 .navbar-brand-title {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 }
 
 /* A breathing ring around the badge circle PLUS a gentle pulse on the
@@ -222,6 +238,7 @@ import { assistantConfigResource, toggleAssistant } from '@/data/aiAssistant'
 import { profileModalOpen, openProfileSettings } from '@/data/profileModal'
 import { useGravatarUrl } from '@/utils/gravatar'
 import { appConfigResource } from '@/data/appConfig'
+import { flowAvailable, flowName, openFlow } from '@/data/flow'
 
 const route = useRoute()
 const router = useRouter()

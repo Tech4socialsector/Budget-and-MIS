@@ -12,7 +12,7 @@
     <button class="text-sm text-fc-blue-mid underline" @click="$emit('retry')">Retry</button>
   </div>
   <div v-else-if="loading" class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-    <AppLoader label="Loading Headcount..." />
+    <ReportSkeleton label="Loading Headcount..." />
   </div>
   <div v-else-if="!records.length" class="rounded-lg border border-gray-200 bg-white p-16 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
     No headcount data available.
@@ -157,7 +157,7 @@
 <script setup>
 import { computed, h } from 'vue'
 import { Button, FeatherIcon, ErrorMessage } from 'frappe-ui'
-import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
 import CrCell from './CrCell.vue'
 import { tabErrorMessage } from '@/data/foundationConsolidatedData'
 

@@ -61,8 +61,8 @@
         </div>
       </div>
 
-      <div v-if="loading" class="flex flex-col items-center gap-3 rounded-lg border border-gray-200 bg-white p-10 dark:border-gray-800 dark:bg-gray-900">
-        <AppLoader label="Checking ERP actuals against card mappings..." />
+      <div v-if="loading" class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+        <ReportSkeleton label="Checking ERP actuals against card mappings..." :cols="5" />
       </div>
 
       <ErrorMessage v-else-if="error" :message="error" />
@@ -85,7 +85,7 @@
           <div class="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
             <FeatherIcon name="alert-triangle" class="mt-0.5 h-5 w-5 flex-shrink-0" />
             <div>
-              <div class="font-semibold">{{ rows.length }} unmapped combination{{ rows.length === 1 ? '' : 's' }} found</div>
+              <div class="font-semibold">{{ combinationCount }} unmapped combination{{ combinationCount === 1 ? '' : 's' }} found</div>
               <div class="mt-1">
                 These unit / cost center / location code combinations are coming in the ERP Actuals response but are not mapped on any Overview Number Card (a card flagged "Ignore Location Code In Reconciliation" only needs its Unit + Cost Center to match, e.g. Enablers). Map them first - only then will you get correct reports across the app.
               </div>
@@ -97,7 +97,7 @@
           </div>
 
           <div class="fc-scroll-wrapper">
-            <table class="fc-table w-full min-w-[1000px] text-sm">
+            <table class="fc-table w-full min-w-[1400px] text-sm">
               <thead>
                 <tr class="fc-thead-main">
                   <th class="fc-th text-left">Unit</th>
@@ -105,6 +105,9 @@
                   <th class="fc-th text-left">Cost Center Description</th>
                   <th class="fc-th text-left">Location Code (ERP)</th>
                   <th class="fc-th text-left">Location Code Description</th>
+                  <th class="fc-th text-left">GL Code</th>
+                  <th class="fc-th text-left">GL Code Description</th>
+                  <th class="fc-th text-left">GL Code Check</th>
                   <th class="fc-th text-right">Posted Total Amount</th>
                 </tr>
               </thead>
@@ -115,6 +118,11 @@
                   <td class="fc-td text-left">{{ row.cost_center_description }}</td>
                   <td class="fc-td text-left">{{ row.location_code_erp }}</td>
                   <td class="fc-td text-left">{{ row.location_code_description }}</td>
+                  <td class="fc-td text-left">{{ row.gl_code }}</td>
+                  <td class="fc-td text-left">{{ row.gl_description }}</td>
+                  <td class="fc-td text-left">
+                    <span :class="row.gl_code_check === 'Mapped' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'">{{ row.gl_code_check }}</span>
+                  </td>
                   <td class="fc-td text-right">{{ formatTotal(row.posted_total_amt) }}</td>
                 </tr>
               </tbody>
@@ -130,7 +138,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { MultiSelect, Select, Button, FeatherIcon, ErrorMessage } from 'frappe-ui'
 import AppLayout from '@/layouts/AppLayout.vue'
-import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
 import { setPageTitle } from '@/data/pageTitle'
 import { call } from '@/data/decrypt'
 
@@ -192,6 +200,7 @@ const rows = ref([])
 const lastQuery = reactive({ financialYear: '', month: '' })
 let requestToken = 0
 
+const combinationCount = computed(() => new Set(rows.value.map((r) => `${r.unit}|${r.cost_center_erp}|${r.location_code_erp}`)).size)
 const totalAmount = computed(() => rows.value.reduce((sum, r) => sum + (r.posted_total_amt || 0), 0))
 
 function formatTotal(v) {

@@ -67,10 +67,10 @@
 -->
 <template>
   <div class="flex flex-col gap-4">
-    <div v-if="loading" class="flex flex-col items-center gap-3 rounded-lg border border-gray-200 bg-white p-10 dark:border-gray-800 dark:bg-gray-900">
-      <AppLoader label="Fetching trial balance..." />
-      <div class="text-xs text-gray-500 dark:text-gray-400">Elapsed: {{ elapsedLabel }}</div>
-      <div v-if="elapsedSeconds > 60" class="max-w-md text-center text-xs text-amber-600 dark:text-amber-400">
+    <div v-if="loading" class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+      <ReportSkeleton variant="cards" label="Fetching trial balance..." :cols="6" />
+      <div class="px-5 pb-1 text-xs text-gray-500 dark:text-gray-400">Elapsed: {{ elapsedLabel }}</div>
+      <div v-if="elapsedSeconds > 60" class="max-w-md px-5 pb-5 text-xs text-amber-600 dark:text-amber-400">
         This is still working - live PeopleSoft queries can take up to 3 minutes. Please stay on this page.
       </div>
     </div>
@@ -307,7 +307,7 @@
 <script setup>
 import { computed, defineAsyncComponent, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { ErrorMessage } from 'frappe-ui'
-import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
 import BudgetDrilldownModal from '@/components/BudgetDrilldownModal.vue'
 import TrialBalanceDrilldownModal from './TrialBalanceDrilldownModal.vue'
 const AdjustmentDrilldownModal = defineAsyncComponent(() => import('./AdjustmentDrilldownModal.vue'))

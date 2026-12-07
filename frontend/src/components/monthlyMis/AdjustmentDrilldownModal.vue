@@ -65,7 +65,7 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-5">
-          <AppLoader v-if="loading" />
+          <ReportSkeleton v-if="loading" :rows="6" :cols="4" class="!p-0" />
           <ErrorMessage v-else-if="error" :message="error" />
           <template v-else-if="data">
             <!-- Summary card, same block the other drill-downs open with -->
@@ -260,7 +260,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Dialog, ErrorMessage, FeatherIcon, Switch } from 'frappe-ui'
-import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
 import AppTooltip from '@/components/AppTooltip.vue'
 import DrilldownExportButton from '@/components/DrilldownExportButton.vue'
 import DrilldownSearch from '@/components/DrilldownSearch.vue'

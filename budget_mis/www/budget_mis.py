@@ -34,6 +34,15 @@ def get_context(context):
 	if "socketio_port" in frappe.conf:
 		context.boot["socketio_port"] = frappe.conf.get("socketio_port")
 
+	# The site's own name, as window.site_name: the socket.io relay namespaces
+	# by site, and clients that join it (Frappe Flow's chat panel, the Data
+	# Import socket) read window.site_name for that. The generic boot only has
+	# `sitename`; without this the Flow panel falls back to the browser's
+	# hostname (e.g. 127.0.0.1 when the site is "localhost"), the relay
+	# refuses the socket, and the panel shows "Live updates are unavailable"
+	# and only polls, slowly.
+	context.boot["site_name"] = frappe.local.site
+
 	# `no_cache = 1` above only stops FRAPPE's own server-side render cache
 	# from serving one session's rendered HTML (with ITS csrf_token/boot
 	# data baked in) to a different session - it sends no browser-facing

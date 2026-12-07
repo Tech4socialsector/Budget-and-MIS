@@ -37,13 +37,20 @@
 
     <MobileNav />
     <AiAssistant />
+    <!-- The desktop top bar owns these two on larger screens; on a phone
+    the bottom bar's Search and Profile open them from here. -->
+    <AppCommandPalette @select="handleCommandSelect" />
+    <ProfileSettingsModal v-model="profileModalOpen" />
   </div>
 </template>
 
 <script setup>
 import { defineAsyncComponent } from 'vue'
 import { FeatherIcon } from 'frappe-ui'
+import { useRouter } from 'vue-router'
 import MobileNav from '@/components/MobileNav.vue'
+import AppCommandPalette from '@/components/AppCommandPalette.vue'
+import { profileModalOpen } from '@/data/profileModal'
 import { brandingResource, defaultAppIcon } from '@/data/branding'
 import { pageTitle } from '@/data/pageTitle'
 import { currentTheme, toggleTheme } from '@/data/theme'
@@ -52,4 +59,11 @@ import { currentTheme, toggleTheme } from '@/data/theme'
 // out of the shared shell chunk until a user actually opens it, on mobile
 // too (this was the other static importer blocking the split there).
 const AiAssistant = defineAsyncComponent(() => import('@/components/AiAssistant.vue'))
+const ProfileSettingsModal = defineAsyncComponent(() => import('@/components/ProfileSettingsModal.vue'))
+
+const router = useRouter()
+function handleCommandSelect(item) {
+  if (item.onClick) item.onClick()
+  else if (item.to) router.push(item.to)
+}
 </script>

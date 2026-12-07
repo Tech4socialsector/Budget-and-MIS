@@ -12,26 +12,24 @@ takes up a smaller fraction of a high-resolution/low-DPI screen and a
 bigger fraction of a lower-resolution one - reported in practice as "the
 sidebar/text looks bigger on this Windows laptop than on this Linux one"
 even though the CSS itself never differed between them, only the physical
-screen did. clamp() ties the root size to viewport width so the whole UI
+screen did. The root size now follows the screen resolution so the whole UI
 occupies a more similar proportion of the window across very different
-screen sizes, while still never shrinking below 87.5% (14px) or growing
-past 100% (16px - Tailwind's own designed-for default, beyond which
-utilities start looking oversized rather than just "bigger"). 1200-1920px
-is this app's normal desktop range - outside it the clamp just holds at
-its nearest bound rather than continuing to extrapolate. */
+screen sizes: 14px on small/scaled laptop screens up to 21px on 4K, with
+17px at 1920px wide. */
 html {
-  /* --os-scale is set by an inline script in index.html, before first
-  paint, from window.devicePixelRatio - see that script's own comment for
-  why viewport width alone (the clamp() below) can't fully account for OS
-  display scaling on its own. Defaulted to 1 here so this still renders
-  sanely if that script ever didn't run. */
-  font-size: calc(clamp(14px, calc(10.667px + 0.2778vw), 16px) * var(--os-scale, 1));
+  /* --root-px is set by an inline script in index.html, before first
+  paint, from the screen's logical resolution (screen.width: monitor
+  resolution + OS display scaling in one number) - see that script's own
+  comment for the curve (14px at <=1280 up to 21px at >=3840). Fallback
+  below is the older viewport-width clamp, used only if that script
+  didn't run. */
+  font-size: var(--root-px, clamp(14px, calc(10.667px + 0.2778vw), 16px));
 }
 
 /* frappe-ui's Tailwind plugin compiles .text-xs (and its own separate
 text-p-2xs/p-xs/p-sm/p-base paragraph scale) as FLAT px font-sizes, not
 rem - unlike text-sm/text-base/text-lg, they never respond to the root
-font-size's own OS-scale-aware clamp() above. On an unscaled screen (root
+font-size's own screen-aware --root-px above. On an unscaled screen (root
 ~16px) that flat 12px happens to look roughly proportionate, which is why
 this goes unnoticed normally - but on a Windows laptop with 125%/150%
 display scaling (root shrinks to ~14px or less), every other size tier
@@ -101,6 +99,24 @@ set a themed thumb color tuned to their own surface, not just a width. */
 :root:not([data-theme='light']) *::-webkit-scrollbar-thumb,
 [data-theme='dark'] *::-webkit-scrollbar-thumb {
   background-color: rgb(75 85 99);
+}
+/* Native UI the browser draws itself (scrollbars with their white track
+and arrow buttons, date pickers, select popups, autofill) follows
+`color-scheme`, not our Tailwind classes - without this it stays
+light-themed in dark mode (e.g. the bright white scrollbar strip under
+the list pages' filter row). Chromium ignores the ::-webkit-scrollbar-*
+rules above whenever `scrollbar-width` is set, so the themed thumb is
+also stated through the standard `scrollbar-color`. */
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+/* The page background otherwise only comes from the mounted layout's
+   bg-surface-white, leaving the bare <html> light until the app renders. */
+html[data-theme='dark'] {
+  background-color: var(--surface-white, #0f0f0f);
+}
+[data-theme='dark'] * {
+  scrollbar-color: rgb(75 85 99) transparent;
 }
 
 /* frappe-ui's Dialog overlay/content ship with no z-index of their own,
@@ -245,7 +261,7 @@ div.absolute.inset-x-0.bottom-6:has(> .selection-bar) {
   color: #fff;
   font-weight: 600;
   /* rem, not px, so this padding scales with the OS/DPI-aware root
-     font-size clamp() above instead of staying pixel-fixed while the rest
+     font-size --root-px above instead of staying pixel-fixed while the rest
      of the page scales around it - values reproduce the original
      10px/12px at the default 16px root exactly. */
   padding: 0.625rem 0.75rem;
@@ -491,6 +507,25 @@ tr:not(.fc-row-sub) + .fc-row-sub .fc-td {
 :root:not([data-theme='light']) .fc-table .fc-subtotal-row .fc-sticky-col,
 [data-theme='dark'] .fc-table .fc-subtotal-row .fc-sticky-col {
   background-color: #1e2f49;
+}
+
+/* Shared brand-blue tokens (tailwind.config.js `fc-*`) are fixed hexes, so
+   on a dark surface they either vanish (text-fc-blue-mid/dark on near-black
+   is ~2:1 contrast - section titles, Retry links, ERP Actuals labels) or
+   stay a pale light-mode tint (bg-fc-gt-col is #ddeaf7, which left the
+   light-grey .fc-td dark-mode text on a light-blue cell at ~1:1 - the
+   Budget & Actuals / Summary in INR / PPT grand-total columns were
+   unreadable). One override here re-themes every use at once, in the same
+   palette the .ppt-total-row / .fc-subtotal-row dark rules above use. */
+[data-theme='dark'] .text-fc-blue-mid,
+[data-theme='dark'] .hover\:text-fc-blue-mid:hover {
+  color: #6fa8e6;
+}
+[data-theme='dark'] .text-fc-blue-dark {
+  color: #86b6ef;
+}
+[data-theme='dark'] .bg-fc-gt-col {
+  background-color: rgb(37 60 92 / 0.55);
 }
 
 .fc-search-input {

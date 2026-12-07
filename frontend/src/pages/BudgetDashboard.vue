@@ -35,7 +35,7 @@
       <template v-if="activeTab === 'dashboard'">
         <ErrorMessage v-if="unitWiseError" :message="unitWiseErrorMessage" />
         <div v-else-if="unitWiseLoading" class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-          <AppLoader label="Loading dashboard..." />
+          <ReportSkeleton variant="dashboard" label="Loading dashboard..." />
         </div>
         <template v-else>
           <div class="flex items-center justify-end">
@@ -132,7 +132,7 @@
             <!-- Bar: Quarterly Allocation Trend -->
             <div class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
               <div class="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-900 dark:text-gray-300">Quarterly Allocation Trend</div>
-              <div v-if="quarterlyTrendLoading" class="flex h-64 items-center justify-center text-xs text-gray-400">Loading trend...</div>
+              <Skeleton v-if="quarterlyTrendLoading" height="16rem" />
               <div v-else-if="!quarterlyTrendHeads.length" class="flex h-64 items-center justify-center text-xs text-gray-400">No quarterly data available.</div>
               <div v-else class="h-64">
                 <canvas ref="quarterlyTrendRef" />
@@ -147,7 +147,7 @@
           <div class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-800 dark:bg-gray-900">
             <div class="mb-1 flex items-center justify-between">
               <div class="text-xs font-semibold uppercase tracking-wide text-gray-900 dark:text-gray-300">Month-wise Budget by Unit</div>
-              <div v-if="monthlyByUnitLoading" class="text-xs text-gray-400">Loading...</div>
+              <Skeleton v-if="monthlyByUnitLoading" width="4rem" height="0.75rem" />
             </div>
             <div class="h-72">
               <canvas ref="monthlyByUnitRef" />
@@ -168,7 +168,7 @@
       <template v-else-if="activeTab === 'workplan'">
         <ErrorMessage v-if="pieChartError" :message="pieChartErrorMessage" />
         <div v-else-if="pieChartLoading" class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-          <AppLoader label="Loading work plan views..." />
+          <ReportSkeleton variant="dashboard" label="Loading work plan views..." />
         </div>
         <template v-else>
           <div class="flex items-center justify-end">
@@ -302,7 +302,8 @@ Chart.register(
 )
 import { MultiSelect, ErrorMessage, Switch } from 'frappe-ui'
 import AppLayout from '@/layouts/AppLayout.vue'
-import AppLoader from '@/components/AppLoader.vue'
+import ReportSkeleton from '@/components/ReportSkeleton.vue'
+import Skeleton from '@/components/Skeleton.vue'
 import BudgetDrilldownModal from '@/components/BudgetDrilldownModal.vue'
 import BudgetActualsBreakdown from '@/components/BudgetActualsBreakdown.vue'
 import InsightStrip from '@/components/InsightStrip.vue'

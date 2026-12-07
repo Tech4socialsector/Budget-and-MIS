@@ -191,6 +191,20 @@ In `trial_balance.py`, `CATEGORY_COLUMNS` / `_HEAD_TO_CATEGORY` /
   the PWA service worker into a second reload. A `beforeunload` guard in
   `PwaUpdatePrompt.vue` covers every plain `reload()` / `href` assignment.
   A new kind of navigation must still fire `beforeunload`.
+- **Dark mode has three traps.** Check every new screen in dark mode.
+  - *Hover/focus variants need their own `dark:` twin.* `bg-white
+    group-hover:bg-white dark:bg-gray-800` still turns white on hover;
+    add `dark:group-hover:bg-...`. (This made the Home tile icons flash
+    white.)
+  - *The `fc-*` colours in `tailwind.config.js` are fixed hexes.*
+    `text-fc-blue-mid`/`-dark` are ~2:1 on a dark surface and
+    `bg-fc-gt-col` is pale blue under light-grey `.fc-td` text, so
+    `index.css` re-themes them under `[data-theme='dark']`. Add a new `fc-*`
+    token there too.
+  - *Native UI follows `color-scheme`, not Tailwind.* `index.css` sets it
+    for dark, and `index.html` applies the saved theme before first paint
+    (key `annual-budget-theme`, same as `data/theme.js`) so a reload
+    doesn't flash white.
 
 ## Fixtures
 
@@ -245,3 +259,23 @@ A new export that writes request or database text into a spreadsheet
 must call `neutralize_formulas(wb)`. A PDF export must escape every
 value, and must never put raw request data into a style or URL (see
 [security.md](security.md)).
+
+
+## Operating Unit passed as an int silently returned org-wide actuals
+
+`Overview number cards settings` docs have numeric names (e.g. `157`).
+`_resolve_operating_unit_name()` returned that int, and the AI tool handed it
+to `get_combined_actuals_report(theme_names=...)`, whose `_to_list()` ignores a
+non-string. The theme was dropped and **every Operating Unit returned the
+organization-wide total**. The same internal call also never applied per-user
+scoping (it only does on a genuine HTTP call), so a restricted user would have
+seen a whole Operating Unit. `get_actuals_summary` (`ai/tools.py`) now calls
+`_get_combined_actuals_by_theme([str(theme)], ..., scope_to_allowed_units=True)`
+directly. Any new caller of a theme-based function must pass a `str` theme name
+and scope explicitly.
+
+## Budi report pages and amounts
+
+- Budi shows FULL rupee amounts (Indian grouping), never crores: the Flow tools add a ready `<key>_inr` string (`flow._with_inr`), and the older panel's `DATA_HANDLING_RULES` say the same. Don't reintroduce `_cr` strings.
+- `create_report` (ai/flow.py) / `api/budi_reports.py` / `pages/BudiReport.vue`: a report stores only its definition; figures are computed per VIEWER through `flow._group_rows` (scoped by `get_allowed_units()`, cache key carries the user). The role (System Manager / Finance MIS Admin, i.e. `is_finance_admin()`) is checked in the tool and on direct HTTP calls, not just by the page (trap #5).
+- Budi's doctype/report reach is role-based (`ai/tools.py` `is_admin_tier`, `SECRET_DOCTYPES`): admin tier reads any non-secret doctype with `ignore_permissions=True` (READ only; writes stay on `ALLOWED_DOCTYPES`), everyone else is limited to budget_mis doctypes they have Frappe read permission on. Add any new credential-bearing doctype to `SECRET_DOCTYPES`.

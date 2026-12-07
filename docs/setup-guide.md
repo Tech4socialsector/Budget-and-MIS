@@ -4,7 +4,7 @@
 
 | Tool | Version used |
 |---|---|
-| Frappe Framework | 16.x |
+| Frappe Framework | 16.x (16.61+ for Frappe Flow; localhost runs 16.63.1) |
 | Python | 3.14 |
 | Node.js | 24.x, with `yarn` |
 | MariaDB | 10.6+ |

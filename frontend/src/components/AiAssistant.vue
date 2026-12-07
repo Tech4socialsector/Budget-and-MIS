@@ -484,9 +484,19 @@ panel doesn't feel static while idle. */
   0%, 100% { box-shadow: 0 0 0 0 rgb(30 95 168 / 0.18); }
   50% { box-shadow: 0 0 0 8px rgb(30 95 168 / 0); }
 }
+/* The ring above is the light-mode brand blue at 18% - practically
+invisible on the dark panel, so the idle "breathing" cue disappeared. */
+@keyframes ai-assistant-glow-pulse-dark {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(147 197 253 / 0.35); }
+  50% { box-shadow: 0 0 0 8px rgb(147 197 253 / 0); }
+}
+:root.dark .ai-assistant-glow {
+  animation: ai-assistant-pop-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards, ai-assistant-glow-pulse-dark 2.6s ease-in-out 500ms infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .ai-assistant-pop-in,
-  .ai-assistant-glow {
+  .ai-assistant-glow,
+  :root.dark .ai-assistant-glow {
     animation: none;
     opacity: 1;
   }
