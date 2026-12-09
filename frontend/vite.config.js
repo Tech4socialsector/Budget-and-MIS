@@ -9,6 +9,9 @@ export default defineConfig({
   plugins: [
     frappeui({
       frontendRoute: '/budget-mis',
+      // frappe-ui derives this from the folder the app sits in (bench/apps/<app>), which
+      // does not exist when the repo is checked out on its own, e.g. in CI.
+      buildConfig: { indexHtmlPath: '../budget_mis/www/budget-mis.html' },
     }),
     vue(),
     Components({
