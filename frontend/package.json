@@ -9,7 +9,7 @@
     "postinstall": "patch-package"
   },
   "dependencies": {
-    "@vueuse/core": "^10.11.1",
+    "@vueuse/core": "^15.1.0",
     "chart.js": "^4.5.1",
     "frappe-ui": "^0.1.278",
     "lucide-static": "^0.545.0",
