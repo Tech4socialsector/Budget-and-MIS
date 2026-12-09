@@ -124,8 +124,16 @@ flow_tools = [
 	"budget_mis.ai.flow.get_doctype_meta",
 	"budget_mis.ai.flow.search_records",
 	"budget_mis.ai.flow.get_record",
+	# Report Builder agent (Frappe Studio pages), System Manager only - see budget_mis/ai/studio_agent.py
+	"budget_mis.ai.studio_agent.studio_list_apps",
+	"budget_mis.ai.studio_agent.studio_read_guide",
+	"budget_mis.ai.studio_agent.studio_get_component",
+	"budget_mis.ai.studio_agent.studio_get_page",
+	"budget_mis.ai.studio_agent.studio_create_app",
+	"budget_mis.ai.studio_agent.studio_save_page",
+	"budget_mis.ai.studio_agent.studio_build_actuals_page",
 ]
-flow_agents = ["budget_mis.ai.flow.agents"]
+flow_agents = ["budget_mis.ai.flow.agents", "budget_mis.ai.studio_agent.agents"]
 # Runs after Flow's own sync_agents (frappe is earlier in the install order): carries the
 # old agent's enabled state/model/Roles over to one created under a renamed Assistant Name.
 after_migrate = ["budget_mis.ai.flow.adopt_previous_agent"]

@@ -98,10 +98,15 @@ const KEEP_OPEN_SELECTOR = [
   '[data-radix-popper-content-wrapper]',
 ].join(',')
 
+// Browser extensions such as Grammarly inject their own overlay elements (its "G" button,
+// suggestion cards: <grammarly-extension>, <grammarly-popups>, ...) into the page. They
+// sit outside the panel, so a click on one is not a click on the page.
+const isExtensionOverlay = (el) => el.localName.startsWith('grammarly-')
+
 function closeFlowOnOutsideClick(event) {
   if (event.button !== 0 || !window.flow || !flowPanelOpen()) return
   const path = event.composedPath()
-  if (path.some((el) => el instanceof Element && (el.localName === 'flow-launcher' || el.matches?.(KEEP_OPEN_SELECTOR)))) return
+  if (path.some((el) => el instanceof Element && (el.localName === 'flow-launcher' || isExtensionOverlay(el) || el.matches?.(KEEP_OPEN_SELECTOR)))) return
   window.flow.toggle()
 }
 

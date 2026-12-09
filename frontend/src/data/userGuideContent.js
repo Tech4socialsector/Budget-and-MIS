@@ -58,6 +58,7 @@ import budgetImportInitialImage from '@/assets/user-guide/budget-import-initial.
 import budgetImportPreviewImage from '@/assets/user-guide/budget-import-preview.png'
 import dataImportListImage from '@/assets/user-guide/data-import-list.png'
 import dataImportPreviewImage from '@/assets/user-guide/data-import-preview.png'
+import aiAssistantTopBarImage from '@/assets/user-guide/ai-assistant-top-bar.png'
 import aiAssistantEmptyImage from '@/assets/user-guide/ai-assistant-empty.png'
 import aiAssistantConversationImage from '@/assets/user-guide/ai-assistant-conversation.png'
 import topBarBreadcrumbsImage from '@/assets/user-guide/top-bar-breadcrumbs.png'
@@ -244,13 +245,13 @@ export const GUIDE_SECTIONS = [
       <ul>
         <li>${icon('search')}<strong>Search</strong> (magnifying glass, or <strong>Ctrl+K</strong> / <strong>Cmd+K</strong>) opens a search box to jump to any page or record type without going through a tile first.</li>
         <li>${icon('sun')}<strong>Light/dark mode</strong> switches the whole app's colour theme instantly.</li>
-        <li>${icon('message-circle')}<strong>Budi</strong>, the AI assistant, if it's switched on for your app - see the next section.</li>
+        <li>${icon('sparkles')}<strong>Budi</strong>, the AI assistant, if you have access to it - see the next section.</li>
         <li>${icon('circle-user')}Your <strong>picture and first name</strong> (with a small ▾ arrow) open the account menu. It starts with your picture, name, email and your access (<strong>Administrator access</strong> or <strong>Finance user</strong>), then <strong>Profile Settings</strong> and <strong>Go to Desk</strong>; <strong>Reload</strong> and <strong>Clear Cache</strong> (useful if a page looks out of date after an update); and <strong>Logout</strong>.</li>
       </ul>
       <img src="${accountMenuImage}" alt="The account menu open from the picture at the right end of the top bar: your name, then Profile Settings, Go to Desk, Reload, Clear Cache and Logout" class="guide-inline-image guide-inline-image-narrow" />
 
       <h3>On a phone</h3>
-      <p>The top bar is replaced by a bottom bar with four buttons: <strong>Home</strong>, <strong>Budi</strong> (the AI assistant, when it's switched on), <strong>Search</strong> (find any page or settings list by name) and <strong>Profile</strong> (your name and access, Profile Settings, Go to Desk, Reload, Clear Cache and Logout). The light/dark switch is at the top right.</p>
+      <p>The top bar is replaced by a bottom bar with <strong>Home</strong>, <strong>Search</strong> (find any page or settings list by name) and <strong>Profile</strong> (your name and access, <strong>Budi</strong>, Profile Settings, Go to Desk, Reload, Clear Cache and Logout). The light/dark switch is at the top right.</p>
 
       <h3>Breadcrumbs - where you are</h3>
       <p>On every page except Home, the top-left of the bar shows the path to where you are, one step at a time, separated by "/" - for example <strong>Home / Settings &amp; Master Data / Cost Center / 141200</strong>, or <strong>Home / Monthly MIS</strong>.</p>
@@ -268,34 +269,41 @@ export const GUIDE_SECTIONS = [
     summary: 'Ask Budi questions about budget, actuals, and Monthly MIS in plain language.',
     image: aiAssistantEmptyImage,
     html: `
-      <p><strong>Budi</strong> is this app's AI assistant - a chat panel you can open from almost anywhere in the app and ask a question in plain language instead of hunting through reports and filters yourself. (Your own deployment may have given it a different name - whatever appears next to its icon in the top bar is what to look for.) It only shows up if an admin has turned it on for your account; if you don't see it, that's expected.</p>
+      <p><strong>Budi</strong> is this app's AI assistant - a chat panel you can open from almost anywhere in the app and ask a question in plain language instead of hunting through reports and filters yourself. Budi is built on Frappe Flow and answers from the app's own budget, actuals and Monthly MIS data. (Your own deployment may have given it a different name - whatever appears on the sparkle button in the top bar is what to look for.) It only shows up if an admin has given you access; if you don't see it, that's expected.</p>
 
       <h3>Opening it</h3>
       <ul>
-        <li>${icon('message-circle')}Click Budi's button in the top bar (next to search and the theme toggle), or <strong>Budi</strong> in the bottom bar on a phone.</li>
-        <li>${icon('search')}It's also reachable from the command palette (the search icon) as <strong>"Ask the AI assistant"</strong>.</li>
-        <li>${icon('panel-right')}It opens as a panel docked to the right edge of the screen, not a popup - the rest of the page stays visible and usable behind it, so you can keep an eye on a report while you ask about it. It only closes when you click its own Close button or toggle the trigger again.</li>
+        <li>${icon('sparkles')}Click the <strong>Budi</strong> button (the sparkle icon) in the top bar, next to search and the theme toggle, or press <strong>Ctrl+I</strong> (<strong>Cmd+I</strong> on a Mac) from any page to open and close it.</li>
+        <li>${icon('search')}It's also reachable from the command palette (the search icon) as <strong>"Ask Budi (Flow)"</strong>.</li>
+        <li>${icon('panel-right')}On a phone, open your Profile from the bottom bar and pick <strong>Budi (Flow)</strong>; the panel opens full screen.</li>
+        <li>${icon('panel-right')}On a computer it opens as a panel docked to the right edge, not a popup - the rest of the page stays visible behind it, so you can keep an eye on a report while you ask about it. Click anywhere outside the panel, or its close button, to put it away. Budi remembers your last conversation, so reopening it picks up where you left off.</li>
       </ul>
-      <img src="${aiAssistantEmptyImage}" alt="Budi's chat panel just opened, showing its greeting and six suggested starter questions" class="guide-inline-image" />
+      <img src="${aiAssistantTopBarImage}" alt="The top bar with the Budi button, shown next to the search icon, the theme toggle and the account menu" class="guide-inline-image guide-inline-image-narrow" />
+      <img src="${aiAssistantEmptyImage}" alt="Budi's chat panel just opened, ready for a question" class="guide-inline-image guide-inline-image-narrow" />
 
       <h3>What you can ask it</h3>
-      <p>A few suggested questions appear the first time you open it, to show the kind of thing Budi is built for:</p>
+      <p>Ask in everyday words - for example:</p>
       <ul>
         <li>${icon('wallet')}"What is the total approved budget this year?"</li>
-        <li>${icon('chart-column')}"Show Monthly MIS for Health this month"</li>
         <li>${icon('trending-up')}"What have we actually spent so far?"</li>
         <li>${icon('repeat')}"How does Education compare to last year?"</li>
         <li>${icon('percent')}"Which areas have the highest % of budget utilised?"</li>
+        <li>${icon('chart-column')}"Show Monthly MIS for Health this month"</li>
+        <li>${icon('database')}"Is the actuals data up to date?"</li>
         <li>${icon('shield')}"What can I see with my current access?"</li>
       </ul>
-      <p>Beyond lookups, Budi can also search for records, and create or update a limited set of master-data records (like Finance Budget entries or Monthly Adjustments) on request - and if a figure is useful as a spreadsheet, it can export its answer straight to Excel with a download link in its reply.</p>
-      <img src="${aiAssistantConversationImage}" alt="Budi answering 'What is the total approved budget this year?' with a total and a Capital/Operating/Covid Support breakdown (figures blanked out here for illustration)" class="guide-inline-image" />
+      <p>Budi leads with the answer, shows full rupee amounts, and puts anything with several rows into a table. If your question could mean more than one thing (which unit, which month, budget or actual), it asks one short question first instead of guessing. After each answer it suggests a few follow-up questions you can click.</p>
+      <img src="${aiAssistantConversationImage}" alt="Budi answering a question about spend against budget by expense head, with a table of budget, actual and utilization (all figures masked in this screenshot)" class="guide-inline-image guide-inline-image-narrow" />
+
+      <h3>Charts and reports</h3>
+      <p>Budi can't draw a chart inside the chat. If you're a System Manager or Finance MIS Admin and ask for a chart, graph or report, it builds a real report page in the app (budget vs actual or utilization, by Unit, Operating Unit or expense head) and replies with a link to open it. For everyone else it gives a text chart plus a table instead.</p>
 
       <h3>Good to know</h3>
       <ul>
-        <li>${icon('shield')}Budi only ever sees and changes what <strong>your own account</strong> is allowed to - it never gives you a shortcut around your normal access. Ask it "What can I see with my current access?" if you're ever unsure what that covers.</li>
+        <li>${icon('shield')}Budi only ever sees what <strong>your own account</strong> is allowed to - it never gives you a shortcut around your normal access. If a figure looks smaller than you expect, ask "What can I see with my current access?".</li>
+        <li>${icon('eye')}Budi is read-only. It looks things up; it never creates, changes or deletes records. To change data, use the app's own pages.</li>
         <li>${icon('triangle-alert')}Like any AI assistant, Budi can make mistakes - treat it as a fast starting point, and verify any important figure against the actual report before relying on it.</li>
-        <li>${icon('trash-2')}The trash icon in the panel's header clears your current conversation and starts fresh; it only appears once you've sent at least one message.</li>
+        <li>${icon('plus')}Use the <strong>+</strong> in the panel's header to start a fresh conversation, and the history icon next to it to go back to an earlier one.</li>
       </ul>
     `,
   },
