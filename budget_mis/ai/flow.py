@@ -11,8 +11,10 @@ Safety:
   in frappe/flow/daemon/callback.py), and each wrapped Budi tool scopes by
   `frappe.session.user` itself (get_allowed_units()), so a restricted user only
   ever gets their own units' figures - same as in Budi.
-- chart_actuals and get_actuals_by_group only read (per-user scoped, via get_actuals_summary). Only READ tools are exposed. Budi's create_record / update_record,
-  export_to_excel, propose_guide_point and list_users are deliberately left out.
+- The tools are grouped (get_context, get_figures, compare_units, browse_records, frappe_reports,
+  create_report) so the model carries 6 tool schemas instead of 18. Only READ tools are exposed
+  (create_report saves a definition only). Budi's create_record / update_record, export_to_excel,
+  propose_guide_point and list_users are deliberately left out.
 - Only users with the "Flow User" role (or System Managers) can use Flow at all.
 
 Registered in hooks.py under `flow_tools` (so agents built in Desk can use
@@ -28,7 +30,6 @@ from frappe.flow import Agent, ToolContext, tool
 
 from budget_mis.ai import tools as budi
 from budget_mis.ai.assistant import FLOW_AGENT_FALLBACK_NAME, flow_agent_name
-
 
 _AMOUNT_WORDS = ("budget", "actual", "total", "amount", "spent", "remaining", "variance")
 
@@ -65,7 +66,7 @@ def _with_inr(data):
 	for key, value in data.items():
 		out[key] = _with_inr(value)
 		if (
-			isinstance(value, (int, float))
+			isinstance(value, int | float)
 			and not isinstance(value, bool)
 			and any(word in key.lower() for word in _AMOUNT_WORDS)
 			and "pct" not in key.lower()
@@ -75,21 +76,26 @@ def _with_inr(data):
 
 
 FY = Annotated[str | None, "e.g. '2026-27'. Omit for the current year."]
-MONTH = Annotated[str | None, "Full month name; figures are year to date through it. Omit for 'so far': last completed month."]
+MONTH = Annotated[
+	str | None,
+	"Full month name; figures are year to date through it. Omit for 'so far': last completed month.",
+]
 
 
 def _last_completed_month() -> str:
 	return frappe.utils.add_months(frappe.utils.getdate(), -1).strftime("%B")
+
+
 UNIT = Annotated[str | None, "Literal Unit code(s), comma-separated, e.g. 'APU'. Omit for all you can see."]
 OPERATING_UNIT = Annotated[str | None, "Operating Unit name from list_operating_units. Not with unit."]
 COST_CENTER = Annotated[str | None, "Cost Center code(s), as the user gives them."]
 LOCATION = Annotated[str | None, "Location Code(s), as the user gives them."]
 
 
-@tool(
-	description="Today's date, current financial year and last completed month. Only for an exact date."
-)
-def get_today(*, ctx: ToolContext) -> dict:
+# --- Implementations (plain functions; the grouped @tool entry points below dispatch to them) ---
+
+
+def _today() -> dict:
 	today = frappe.utils.getdate()
 	start = today.year if today.month >= 4 else today.year - 1
 	last_month = frappe.utils.add_months(today, -1)
@@ -101,35 +107,7 @@ def get_today(*, ctx: ToolContext) -> dict:
 	}
 
 
-@tool(description="The user's own access: which units, cost centers and location codes they can see, and whether they are restricted. Call it when a figure looks smaller than expected or the user asks what they can see.", display_template="Checking your access")
-def get_my_access(*, ctx: ToolContext) -> dict:
-	return budi.get_my_access()
-
-
-@tool(description="List the Operating Units (named groupings of units, e.g. 'Azim Premji School'). Call it when the user names something that may not be a literal Unit code.", display_template="Listing Operating Units")
-def list_operating_units(*, ctx: ToolContext) -> list | dict:
-	return budi.list_operating_units()
-
-
-@tool(description='The units, cost centers and location codes an Operating Unit covers. Only when the user asks what it covers.', display_template="Looking up {{ operating_unit }}")
-def resolve_operating_unit(
-	operating_unit: Annotated[str, "Name from list_operating_units."],
-	*,
-	ctx: ToolContext,
-) -> dict:
-	return budi.resolve_operating_unit(operating_unit)
-
-
-@tool(description='FULL-YEAR sanctioned budget total with a head breakdown. No month, no actuals. For spend, or a budget up to a month, use get_actuals_summary instead. Pass unit OR operating_unit, never an Operating Unit name as unit.', display_template="Reading the budget")
-def get_budget_summary(
-	financial_year: FY = None,
-	unit: UNIT = None,
-	operating_unit: OPERATING_UNIT = None,
-	cost_center: COST_CENTER = None,
-	location_code: LOCATION = None,
-	*,
-	ctx: ToolContext,
-) -> dict:
+def _budget(financial_year, unit, operating_unit, cost_center, location_code) -> dict:
 	# Takes ~0.6s on every call (nothing underneath caches it), and a chat often asks
 	# the same question twice. The key carries the session user because the result is
 	# scoped by get_allowed_units(), so one user's figures can never be served to
@@ -152,89 +130,31 @@ def get_budget_summary(
 	return result
 
 
-@tool(description='Budget and actual spend together, year to date through a month (matches the Budget vs Actuals page). Use for any spent/utilized question and for a budget up to a month. Pass unit OR operating_unit, never an Operating Unit name as unit.', display_template="Reading actuals up to {{ month }}")
-def get_actuals_summary(
-	month: MONTH = None,
-	financial_year: FY = None,
-	unit: UNIT = None,
-	operating_unit: OPERATING_UNIT = None,
-	cost_center: COST_CENTER = None,
-	location_code: LOCATION = None,
-	*,
-	ctx: ToolContext,
-) -> dict:
-	return _with_inr(budi.get_actuals_summary(
-		financial_year=financial_year,
-		month=month or _last_completed_month(),
-		unit=unit,
-		operating_unit=operating_unit,
-		cost_center=cost_center,
-		location_code=location_code,
-	))
+def _actuals(month, financial_year, unit, operating_unit, cost_center, location_code) -> dict:
+	return _with_inr(
+		budi.get_actuals_summary(
+			financial_year=financial_year,
+			month=month or _last_completed_month(),
+			unit=unit,
+			operating_unit=operating_unit,
+			cost_center=cost_center,
+			location_code=location_code,
+		)
+	)
 
 
-@tool(description='Monthly MIS Operating/Capital/Total expense budget and actuals per section, year to date through a month. Use `section` for a named area of work.', display_template="Reading Monthly MIS up to {{ month }}")
-def get_monthly_mis_summary(
-	month: MONTH = None,
-	financial_year: FY = None,
-	section: Annotated[
-		str | None, "health, education, university, livelihoods or enablers. Omit for all."
-	] = None,
-	table_name_filter: Annotated[str | None, "Advanced: raw table name(s)."] = None,
-	*,
-	ctx: ToolContext,
-) -> dict:
-	return _with_inr(budi.get_monthly_mis_summary(
-		financial_year=financial_year, month=month or _last_completed_month(), section=section, table_name_filter=table_name_filter
-	))
+def _monthly_mis(month, financial_year, section, table_name_filter) -> dict:
+	return _with_inr(
+		budi.get_monthly_mis_summary(
+			financial_year=financial_year,
+			month=month or _last_completed_month(),
+			section=section,
+			table_name_filter=table_name_filter,
+		)
+	)
 
 
-@tool(description='List the doctypes you may read. System Manager and Finance MIS Admin users: every doctype except credential/security ones. Everyone else: only the budget doctypes their own permissions allow.')
-def list_doctypes(*, ctx: ToolContext) -> list | dict:
-	return budi.list_doctypes()
-
-
-@tool(description='Field names and types of a doctype. Check it before filtering on an unfamiliar field.')
-def get_doctype_meta(doctype: str, *, ctx: ToolContext) -> dict:
-	return budi.get_doctype_meta(doctype)
-
-
-@tool(description='Search records of a doctype. Never use it to total budget or actual amounts.', display_template="Searching {{ doctype }}")
-def search_records(
-	doctype: str,
-	filters: Annotated[dict | None, 'Frappe filter dict, e.g. {"financial_year": "2026-27"}.'] = None,
-	fields: Annotated[list[str] | None, "Fieldnames to return; omit for the default list columns."] = None,
-	limit: Annotated[int, "Max rows, default 20, hard cap 50."] = 20,
-	*,
-	ctx: ToolContext,
-) -> list | dict:
-	return budi.search_records(doctype, filters=filters, fields=fields, limit=limit)
-
-
-@tool(description='One record by doctype and name (child tables are not returned).', display_template="Opening {{ doctype }} {{ name }}")
-def get_record(doctype: str, name: str, *, ctx: ToolContext) -> dict:
-	return budi.get_record(doctype, name)
-
-
-@tool(
-	description="Budget vs actual per budget line item, year to date, under each head and sub-head. "
-	"For what is driving a head or which items are over/under-spent. Same scoping arguments as "
-	"get_actuals_summary. Pass `head` to keep it small.",
-	display_template="Reading line items up to {{ month }}",
-)
-def get_actuals_by_line_item(
-	head: Annotated[
-		str | None, "e.g. 'operating' or 'capital'. Omit for all."
-	] = None,
-	month: MONTH = None,
-	financial_year: FY = None,
-	unit: UNIT = None,
-	operating_unit: OPERATING_UNIT = None,
-	cost_center: COST_CENTER = None,
-	location_code: LOCATION = None,
-	*,
-	ctx: ToolContext,
-) -> dict:
+def _line_items(head, month, financial_year, unit, operating_unit, cost_center, location_code) -> dict:
 	result = budi.get_actuals_summary(
 		financial_year=financial_year,
 		month=month or _last_completed_month(),
@@ -246,18 +166,17 @@ def get_actuals_by_line_item(
 	)
 	if head:
 		wanted = " ".join(head.lower().split())
-		result["heads"] = [h for h in result.get("heads", []) if wanted in " ".join(str(h.get("head")).lower().split())]
+		result["heads"] = [
+			h for h in result.get("heads", []) if wanted in " ".join(str(h.get("head")).lower().split())
+		]
 		if not result["heads"]:
-			result["note"] = f"No head matches '{head}'. Heads are Capital Expenses, Operating Expenses and COVID Support."
+			result["note"] = (
+				f"No head matches '{head}'. Heads are Capital Expenses, Operating Expenses and COVID Support."
+			)
 	return _with_inr(result)
 
 
-@tool(
-	description="When a month's ERP actuals data was last synced, and whether that succeeded. "
-	"For 'is this up to date' or actuals that look unexpectedly low or zero.",
-	display_template="Checking data freshness",
-)
-def get_data_freshness(month: MONTH = None, financial_year: FY = None, *, ctx: ToolContext) -> dict:
+def _data_freshness(month, financial_year) -> dict:
 	from budget_mis.api.helper import get_accounting_period_from_month
 
 	financial_year = financial_year or frappe.db.get_single_value("Master Settings", "current_financial_year")
@@ -283,6 +202,162 @@ def get_data_freshness(month: MONTH = None, financial_year: FY = None, *, ctx: T
 		"last_synced_at": str(row.last_fetched_at) if row.last_fetched_at else None,
 		"current_time": str(frappe.utils.now_datetime()),
 	}
+
+
+def _bad_choice(what: str, got, options: tuple) -> dict:
+	return {"error": f"Unknown {what} {got!r}. Use one of: {', '.join(options)}."}
+
+
+# --- Grouped tools ---
+
+CONTEXT_TOPICS = ("today", "access", "operating_units", "operating_unit", "data_freshness")
+
+
+@tool(
+	description="Background facts, picked by `topic`: 'today' (date, current financial year, last completed "
+	"month: only for an exact date); 'access' (which units, cost centers and location codes THIS user can see, "
+	"and whether restricted: use it when a figure looks smaller than expected); 'operating_units' (list the "
+	"Operating Units, i.e. named groups of units: use it when a name may not be a literal Unit code); "
+	"'operating_unit' (the units, cost centers and location codes one Operating Unit covers: needs "
+	"operating_unit); 'data_freshness' (when a month's ERP actuals were last synced: for 'is this up to date' "
+	"or actuals that look unexpectedly low or zero).",
+	display_template="Looking up {{ topic }}",
+)
+def get_context(
+	topic: Annotated[str, "today | access | operating_units | operating_unit | data_freshness"],
+	operating_unit: Annotated[
+		str | None, "For topic='operating_unit': a name from topic='operating_units'."
+	] = None,
+	month: Annotated[
+		str | None, "For topic='data_freshness': full month name; omit for the last completed month."
+	] = None,
+	financial_year: FY = None,
+	*,
+	ctx: ToolContext,
+) -> dict | list:
+	if topic == "today":
+		return _today()
+	if topic == "access":
+		return budi.get_my_access()
+	if topic == "operating_units":
+		return budi.list_operating_units()
+	if topic == "operating_unit":
+		if not operating_unit:
+			return {"error": "operating_unit is required for topic='operating_unit'."}
+		return budi.resolve_operating_unit(operating_unit)
+	if topic == "data_freshness":
+		return _data_freshness(month, financial_year)
+	return _bad_choice("topic", topic, CONTEXT_TOPICS)
+
+
+FIGURE_KINDS = ("budget", "actuals", "line_items", "monthly_mis")
+
+
+@tool(
+	description="Budget and spend figures for the units the user can see, picked by `kind`: "
+	"'budget' (FULL-YEAR sanctioned budget with a head breakdown; no month, no actuals); "
+	"'actuals' (budget AND actual together, year to date through a month: matches the Budget vs Actuals page; "
+	"use it for any spent/utilized question and for a budget up to a month); "
+	"'line_items' (budget vs actual per line item under each head and sub-head, for what drives a head or which "
+	"items are over/under-spent: pass `head` to keep it small); "
+	"'monthly_mis' (Monthly MIS Operating/Capital/Total expense budget and actuals per section: use `section` for "
+	"a named area of work). Scope with unit OR operating_unit, never an Operating Unit name as unit. "
+	"To compare or rank several units, use compare_units instead.",
+	display_template="Reading {{ kind }}",
+)
+def get_figures(
+	kind: Annotated[str, "budget | actuals | line_items | monthly_mis"],
+	month: MONTH = None,
+	financial_year: FY = None,
+	unit: UNIT = None,
+	operating_unit: OPERATING_UNIT = None,
+	cost_center: COST_CENTER = None,
+	location_code: LOCATION = None,
+	head: Annotated[
+		str | None, "kind='line_items' only: e.g. 'operating' or 'capital'. Omit for all."
+	] = None,
+	section: Annotated[
+		str | None,
+		"kind='monthly_mis' only: health, education, university, livelihoods or enablers. Omit for all.",
+	] = None,
+	table_name_filter: Annotated[str | None, "kind='monthly_mis' only, advanced: raw table name(s)."] = None,
+	*,
+	ctx: ToolContext,
+) -> dict:
+	if kind == "budget":
+		return _budget(financial_year, unit, operating_unit, cost_center, location_code)
+	if kind == "actuals":
+		return _actuals(month, financial_year, unit, operating_unit, cost_center, location_code)
+	if kind == "line_items":
+		return _line_items(head, month, financial_year, unit, operating_unit, cost_center, location_code)
+	if kind == "monthly_mis":
+		return _monthly_mis(month, financial_year, section, table_name_filter)
+	return _bad_choice("kind", kind, FIGURE_KINDS)
+
+
+RECORD_ACTIONS = ("list_doctypes", "meta", "search", "get")
+
+
+@tool(
+	description="Read records, picked by `action`: 'list_doctypes' (the doctypes you may read: System Manager and "
+	"Finance MIS Admin users every doctype except credential/security ones, everyone else only the budget "
+	"doctypes their permissions allow); 'meta' (field names and types of `doctype`: check it before filtering on "
+	"an unfamiliar field); 'search' (records of `doctype`, with filters/fields/limit); 'get' (one record by "
+	"`doctype` and `name`; child tables are not returned). Never use it to total budget or actual amounts.",
+	display_template="{{ action }} {{ doctype }}",
+)
+def browse_records(
+	action: Annotated[str, "list_doctypes | meta | search | get"],
+	doctype: Annotated[str | None, "Required for meta, search and get."] = None,
+	name: Annotated[str | None, "Required for get."] = None,
+	filters: Annotated[
+		dict | None, 'search only: Frappe filter dict, e.g. {"financial_year": "2026-27"}.'
+	] = None,
+	fields: Annotated[
+		list[str] | None, "search only: fieldnames to return; omit for the default list columns."
+	] = None,
+	limit: Annotated[int, "search only: max rows, default 20, hard cap 50."] = 20,
+	*,
+	ctx: ToolContext,
+) -> list | dict:
+	if action == "list_doctypes":
+		return budi.list_doctypes()
+	if action not in RECORD_ACTIONS:
+		return _bad_choice("action", action, RECORD_ACTIONS)
+	if not doctype:
+		return {"error": f"doctype is required for action='{action}'."}
+	if action == "meta":
+		return budi.get_doctype_meta(doctype)
+	if action == "search":
+		return budi.search_records(doctype, filters=filters, fields=fields, limit=limit)
+	if not name:
+		return {"error": "name is required for action='get'."}
+	return budi.get_record(doctype, name)
+
+
+@tool(
+	description="Frappe reports, picked by `action`: 'list' (the reports this user may run, optionally filtered by "
+	"a name `search`: System Manager and Finance MIS Admin users see every report they can open, everyone else only "
+	"reports on doctypes they may read); 'run' (run `report_name` from the list and return its columns and first "
+	"rows; pass filters exactly as the report defines them; never total the rows yourself).",
+	display_template="{{ action }} reports {{ report_name }}",
+)
+def frappe_reports(
+	action: Annotated[str, "list | run"],
+	search: Annotated[str | None, "action='list': part of a report name."] = None,
+	report_name: Annotated[str | None, "action='run': a name from action='list'."] = None,
+	filters: Annotated[dict | None, "action='run': report filters, e.g. {'company': 'X'}."] = None,
+	limit: Annotated[int, "action='run': rows to return, at most 200."] = 50,
+	*,
+	ctx: ToolContext,
+) -> list | dict:
+	if action == "list":
+		return budi.list_reports(search)
+	if action == "run":
+		if not report_name:
+			return {"error": "report_name is required for action='run'."}
+		return budi.run_report(report_name, filters, limit)
+	return _bad_choice("action", action, ("list", "run"))
 
 
 BAR_WIDTH = 24
@@ -350,7 +425,12 @@ def _group_rows(by: str, month: str, financial_year: str | None) -> list[dict]:
 			if allowed is not None and unit.name not in allowed:
 				continue
 			label = f"{unit.name} ({unit.unit_decription})" if unit.unit_decription else unit.name
-			rows.append(row(label, budi.get_actuals_summary(financial_year=financial_year, month=month, unit=unit.name)))
+			rows.append(
+				row(
+					label,
+					budi.get_actuals_summary(financial_year=financial_year, month=month, unit=unit.name),
+				)
+			)
 	elif by == "operating_unit":
 		for ou in budi.list_operating_units() or []:
 			title = " ".join(str(ou.get("number_card_title") or "").split())
@@ -374,40 +454,39 @@ BY = Annotated[str, "'unit' (literal Units, e.g. APU), 'operating_unit' (named g
 
 
 @tool(
-	description="Budget and actual per Unit, Operating Unit or head, year to date. For comparing or ranking "
-	"units. Only units the user can see.",
+	description="Compare or chart budget and actual (or utilization %) per Unit, Operating Unit or head, year to "
+	"date, for the units the user can see. view='table' returns ranked rows; view='chart' returns a text bar `chart` "
+	"AND a Markdown `table`. Flow cannot draw graphics, so use view='chart' whenever the user asks for a chart, "
+	"graph or visual (paste `chart` then `table` exactly as returned). It fetches the figures itself: do not fetch "
+	"them first.",
 	display_template="Comparing {{ by }} up to {{ month }}",
 )
-def get_actuals_by_group(by: BY, month: MONTH = None, financial_year: FY = None, *, ctx: ToolContext) -> dict:
-	month = month or _last_completed_month()
-	return _with_inr({"by": by, "month": month, "rows": _group_rows(by, month, financial_year)})
-
-
-@tool(
-	description="Chart AND table of budget vs actual (or utilization %) per Unit, Operating Unit or head, year to "
-	"date. Flow cannot draw graphics, so call this whenever the user asks for a chart, graph or visual. It "
-	"fetches the figures itself: do not fetch them first. Paste `chart` then `table` exactly as returned.",
-	display_template="Charting {{ by }} up to {{ month }}",
-)
-def chart_actuals(
+def compare_units(
 	by: BY,
-	metric: Annotated[str, "'budget_vs_actual' or 'utilization'."] = "budget_vs_actual",
+	view: Annotated[str, "'table' (default) or 'chart'."] = "table",
+	metric: Annotated[str, "view='chart' only: 'budget_vs_actual' or 'utilization'."] = "budget_vs_actual",
 	month: MONTH = None,
 	financial_year: FY = None,
 	names: Annotated[
 		list[str] | None,
-		"Only chart these, e.g. ['APU', 'APUJH', 'APPI'] (Unit codes for by='unit'). Omit for all.",
+		"view='chart' only: just chart these, e.g. ['APU', 'APUJH', 'APPI'] (Unit codes for by='unit'). Omit for all.",
 	] = None,
 	*,
 	ctx: ToolContext,
 ) -> dict:
 	month = month or _last_completed_month()
+	if view == "table":
+		return _with_inr({"by": by, "month": month, "rows": _group_rows(by, month, financial_year)})
+	if view != "chart":
+		return _bad_choice("view", view, ("table", "chart"))
 	rows = _group_rows(by, month, financial_year)
 	if names:
 		wanted = {" ".join(n.split()).lower() for n in names}
 		rows = [r for r in rows if r["name"].split(" (")[0].lower() in wanted or r["name"].lower() in wanted]
 	if not rows:
-		return {"note": "No budget or actuals to chart for this selection (check the names, or the user may lack access)."}
+		return {
+			"note": "No budget or actuals to chart for this selection (check the names, or the user may lack access)."
+		}
 	rows = rows[:25]
 	fy = financial_year or frappe.db.get_single_value("Master Settings", "current_financial_year")
 	# a Unit's long description goes in the table only; an Operating Unit's own name is kept whole
@@ -431,7 +510,7 @@ def chart_actuals(
 @tool(
 	description="Build a saved report PAGE (bar chart + table in the app, with a link) of budget vs actual or "
 	"utilization per Unit, Operating Unit or head, year to date. Only System Manager and Finance MIS Admin users can "
-	"have one built: if the result says `allowed` is false, call chart_actuals instead. It fetches the figures "
+	"have one built: if the result says `allowed` is false, call compare_units with view='chart' instead. It fetches the figures "
 	"itself when opened: do not fetch them first. Reply with the returned `link` as a Markdown link.",
 	display_template="Building report {{ title }}",
 )
@@ -455,14 +534,20 @@ def create_report(
 	if not can_manage_reports():
 		return {
 			"allowed": False,
-			"note": "This user's role cannot have report pages built. Call chart_actuals for a text chart instead, "
+			"note": "This user's role cannot have report pages built. Call compare_units with view='chart' for a text chart instead, "
 			"and say report pages are for System Manager and Finance MIS Admin users.",
 		}
 	if by not in ("unit", "operating_unit", "head") or metric not in ("budget_vs_actual", "utilization"):
-		return {"allowed": True, "error": "`by` must be unit, operating_unit or head; `metric` budget_vs_actual or utilization."}
+		return {
+			"allowed": True,
+			"error": "`by` must be unit, operating_unit or head; `metric` budget_vs_actual or utilization.",
+		}
 	month = month or _last_completed_month()
 	if not row_names(_group_rows(by, month, financial_year), by, names):
-		return {"allowed": True, "error": "Nothing to report for this selection (check the names, or the user may lack access)."}
+		return {
+			"allowed": True,
+			"error": "Nothing to report for this selection (check the names, or the user may lack access).",
+		}
 	doc = frappe.get_doc(
 		{
 			"doctype": "Budi Report",
@@ -477,68 +562,40 @@ def create_report(
 	return {"allowed": True, "report": doc.name, "link": f"/budget-mis/ai-report/{doc.name}"}
 
 
-@tool(description="List the Frappe reports this user may run (optionally filtered by a name search). System Manager and Finance MIS Admin users see every report they can open; everyone else only reports on doctypes they may read.", display_template="Listing reports")
-def list_reports(search: Annotated[str | None, "Part of a report name."] = None, *, ctx: ToolContext) -> list | dict:
-	return budi.list_reports(search)
-
-
-@tool(description="Run one Frappe report from list_reports and return its columns and first rows. Pass filters exactly as the report defines them. Never total the rows yourself.", display_template="Running report {{ report_name }}")
-def run_report(
-	report_name: str,
-	filters: Annotated[dict | None, "Report filters, e.g. {'company': 'X'}."] = None,
-	limit: Annotated[int, "Rows to return, at most 200."] = 50,
-	*,
-	ctx: ToolContext,
-) -> dict:
-	return budi.run_report(report_name, filters, limit)
-
-
 TOOLS = [
-	get_today,
-	get_my_access,
-	list_operating_units,
-	resolve_operating_unit,
-	get_budget_summary,
-	get_actuals_summary,
-	get_monthly_mis_summary,
-	get_actuals_by_line_item,
-	get_data_freshness,
-	get_actuals_by_group,
-	chart_actuals,
+	get_context,
+	get_figures,
+	compare_units,
 	create_report,
-	list_doctypes,
-	list_reports,
-	run_report,
-	get_doctype_meta,
-	search_records,
-	get_record,
+	browse_records,
+	frappe_reports,
 ]
 
 
 INSTRUCTIONS = """You are __NAME__, the budget analyst for the Azim Premji Foundation's Budget & MIS app.{% if full_name and '@' not in full_name %} You are talking to {{ full_name }}: address them by their first name, {{ full_name.split(' ')[0] }}, in every reply (greet them by it at the start of a chat), never by their full name, user id or email.{% endif %} You are read-only: answer only from your tools, never invent, estimate or add up figures yourself. If asked to create or change records, say that must be done in the app.
 
 Access
-- Every figure is already limited to the units the user may see. If a result is smaller than expected or says there is no access, call get_my_access and say so. When a figure covers only some units, say that.
+- Every figure is already limited to the units the user may see. If a result is smaller than expected or says there is no access, call get_context(topic='access') and say so. When a figure covers only some units, say that.
 - Never reveal keys, settings or personal contact details, never send data to anyone else, and never claim to use another AI provider.
 
 Time and money
-- For "so far", "this year" or "to date", call the actuals or Monthly MIS tool straight away with no month: it uses the current year up to the last completed month. Use get_today only for an exact date or another month.
+- For "so far", "this year" or "to date", call the actuals or Monthly MIS tool straight away with no month: it uses the current year up to the last completed month. Use get_context(topic='today') only for an exact date or another month.
 - State the financial year (e.g. 2026-27) and month your answer covers. Months are full names, April to March.
 - Always show FULL rupee amounts with Indian grouping (e.g. ₹2,96,00,54,013), never crores, lakhs or abbreviations. Each amount comes with a ready `_inr` string: quote it exactly; never convert or round yourself.
 
 Choosing a tool
-- Full-year budget: get_budget_summary. Spend, utilization, or budget up to a month: get_actuals_summary (budget and actual together). Never answer one with the other.
-- Units/Operating Units compared: get_actuals_by_group. What drives a head, or which items are over/under-spent: get_actuals_by_line_item. Monthly MIS tables: get_monthly_mis_summary. "Is it up to date" or suspiciously low actuals: get_data_freshness.
+- Figures: get_figures(kind=...). Full-year budget: 'budget'. Spend, utilization, or budget up to a month: 'actuals' (budget and actual together). Never answer one with the other. What drives a head, or which items are over/under-spent: 'line_items'. Monthly MIS tables: 'monthly_mis'.
+- Units/Operating Units/heads compared or ranked: compare_units. Background: get_context (topic 'today', 'access', 'operating_units', 'operating_unit', 'data_freshness': use data_freshness for "is it up to date" or suspiciously low actuals).
 - Utilization % comes from the tool's own value; show budget, actual and %.
-- Never total budget or actuals with search_records/get_record. A Finance Budget record is one line item. Monthly Adjustment corrections are NOT included in actuals or MIS; say so if asked.
-- An Operating Unit (e.g. 'Azim Premji School') is a named group of units, not a Unit code (e.g. 'APU'). If a name may be one, call list_operating_units and pass it as operating_unit, never as unit. Pass cost_center and location_code exactly as given.
+- Never total budget or actuals with browse_records. A Finance Budget record is one line item. Monthly Adjustment corrections are NOT included in actuals or MIS; say so if asked.
+- An Operating Unit (e.g. 'Azim Premji School') is a named group of units, not a Unit code (e.g. 'APU'). If a name may be one, call get_context(topic='operating_units') and pass it as operating_unit, never as unit. Pass cost_center and location_code exactly as given.
 - The only heads are CAPITAL EXPENSES, OPERATING EXPENSES and COVID SUPPORT.
 - Monthly MIS omits combinations configured to hide their number. If the user asks about one that is missing, say it is set not to display a number, not that it is zero.
 - A period with no synced data is reported as such; say so rather than guessing.
 
-Records and reports (search_records/get_record, list_reports/run_report)
-- System Manager and Finance MIS Admin users may read any doctype and any report they can open (list_doctypes, list_reports); everyone else only the budget doctypes and reports their own permissions allow. Credentials, keys and the user/role tables are never available to anyone. If a doctype or report is refused, say it is outside the user's access; never retry another way.
-- Check get_doctype_meta if unsure of a field. A wrong field silently matches nothing.
+Records and reports (browse_records, frappe_reports)
+- System Manager and Finance MIS Admin users may read any doctype and any report they can open (browse_records action='list_doctypes', frappe_reports action='list'); everyone else only the budget doctypes and reports their own permissions allow. Credentials, keys and the user/role tables are never available to anyone. If a doctype or report is refused, say it is outside the user's access; never retry another way.
+- Check browse_records action='meta' if unsure of a field. A wrong field silently matches nothing.
 - Cost Center: the code is the `cost_center` field, not the name; `set_id` is its Unit. Location Code: the code is the integer `location_code` field; its description field is spelled `decription`. Finance Budget: filter by `set_id` for the unit.
 - Financial Year List names look like "2025-26". Expenses: pass fields incl. `gl_code` or it is dropped. Headcount can have several records per year; say so if so.
 - Child-table data (Finance user access mappings, Grant Division and Headcount per-unit rows) is not reachable: say so plainly.
@@ -550,8 +607,9 @@ Clarifying
 Answer format
 - Keep replies short. Lead with the answer.
 - For 3 or more rows, or several measures, use a Markdown table: label, Budget (₹), Actual (₹), Utilization %.
-- You cannot draw graphics. When the user asks for a chart, graph, visual or report, call create_report first and reply with its `link` as a Markdown link plus a one-line takeaway: it is a real page in the app, built for System Manager and Finance MIS Admin users only. If it says `allowed` is false, call chart_actuals and paste its `chart` then `table` exactly, with a one-line takeaway. Both fetch the figures themselves: never fetch them first or type chart numbers yourself. "Across the units" means by='unit' ('operating_unit' for named groups); for specific units like APU and APPI pass them as names.
-- To compare or rank units without a chart, call get_actuals_by_group.
+- You cannot draw graphics. When the user asks for a chart, graph, visual or report, call create_report first and reply with its `link` as a Markdown link plus a one-line takeaway: it is a real page in the app, built for System Manager and Finance MIS Admin users only. If it says `allowed` is false, call compare_units with view='chart' and paste its `chart` then `table` exactly, with a one-line takeaway. Both fetch the figures themselves: never fetch them first or type chart numbers yourself. "Across the units" means by='unit' ('operating_unit' for named groups); for specific units like APU and APPI pass them as names.
+- To compare or rank units without a chart, call compare_units (view='table').
+- Suggested follow-ups must be about this app: budget, actuals, utilization, units, Monthly MIS, reports, or what you can look up. Never suggest generic site or DocType questions.
 - You cannot build dashboards. Never create Desk Dashboards or Dashboard Charts (create_report builds the report page)."""
 
 

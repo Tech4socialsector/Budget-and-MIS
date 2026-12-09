@@ -28,17 +28,7 @@ import frappe
 from frappe import _
 from frappe.flow import Agent, ToolContext, tool
 
-from budget_mis.ai.flow import (
-	get_actuals_by_group,
-	get_actuals_summary,
-	get_budget_summary,
-	get_doctype_meta,
-	get_my_access,
-	get_today,
-	list_doctypes,
-	list_operating_units,
-	search_records,
-)
+from budget_mis.ai.flow import browse_records, compare_units, get_context, get_figures
 
 AGENT_NAME = "Report Builder"
 GUIDES = ("SKILL", "RULES", "DESIGN", "BUILT_IN_COMPONENTS", "ROUTING")
@@ -57,7 +47,9 @@ def _require_builder() -> None:
 def studio_list_apps(*, ctx: ToolContext) -> list[dict]:
 	_require_builder()
 	apps = frappe.get_all(
-		"Studio App", fields=["name", "app_title", "route", "is_standard", "app_home"], order_by="modified desc"
+		"Studio App",
+		fields=["name", "app_title", "route", "is_standard", "app_home"],
+		order_by="modified desc",
 	)
 	for app in apps:
 		app["pages"] = frappe.get_all(
@@ -75,7 +67,9 @@ def studio_list_apps(*, ctx: ToolContext) -> list[dict]:
 	"RULES, DESIGN and BUILT_IN_COMPONENTS before the first page you build in a chat.",
 	display_template="Reading the {{ guide }} guide",
 )
-def studio_read_guide(guide: Annotated[str, "One of SKILL, RULES, DESIGN, BUILT_IN_COMPONENTS, ROUTING."], *, ctx: ToolContext) -> str:
+def studio_read_guide(
+	guide: Annotated[str, "One of SKILL, RULES, DESIGN, BUILT_IN_COMPONENTS, ROUTING."], *, ctx: ToolContext
+) -> str:
 	_require_builder()
 	if guide not in GUIDES:
 		frappe.throw(_("Unknown guide. Choose one of: {0}").format(", ".join(GUIDES)))
@@ -103,7 +97,9 @@ def studio_get_component(component: str, *, ctx: ToolContext) -> dict:
 	"Read an existing page before building a sibling, so the new one matches its colours and layout.",
 	display_template="Reading page {{ page }}",
 )
-def studio_get_page(page: Annotated[str, "The Studio Page name, from studio_list_apps."], *, ctx: ToolContext) -> dict:
+def studio_get_page(
+	page: Annotated[str, "The Studio Page name, from studio_list_apps."], *, ctx: ToolContext
+) -> dict:
 	_require_builder()
 	doc = frappe.get_doc("Studio Page", page)
 	doc.check_permission("read")
@@ -117,7 +113,21 @@ def studio_get_page(page: Annotated[str, "The Studio Page name, from studio_list
 		"resources": [
 			{
 				key: row.get(key)
-				for key in ("resource_name", "resource_type", "document_type", "document_name", "url", "method", "params", "fields", "filters", "limit", "sort_field", "sort_order", "auto")
+				for key in (
+					"resource_name",
+					"resource_type",
+					"document_type",
+					"document_name",
+					"url",
+					"method",
+					"params",
+					"fields",
+					"filters",
+					"limit",
+					"sort_field",
+					"sort_order",
+					"auto",
+				)
 			}
 			for row in doc.resources
 		],
@@ -152,8 +162,14 @@ def studio_create_app(
 def studio_save_page(
 	studio_app: Annotated[str, "The Studio App name."],
 	page_title: str,
-	blocks: Annotated[list[dict], "The page content as a JSON array of blocks (see the guides). You need not add the root/body block."],
-	resources: Annotated[list[dict] | None, "Studio Page Resource rows: resource_name, resource_type, document_type, filters, fields, limit, ..."] = None,
+	blocks: Annotated[
+		list[dict],
+		"The page content as a JSON array of blocks (see the guides). You need not add the root/body block.",
+	],
+	resources: Annotated[
+		list[dict] | None,
+		"Studio Page Resource rows: resource_name, resource_type, document_type, filters, fields, limit, ...",
+	] = None,
 	route: Annotated[str | None, "Page route, e.g. '/budget-vs-actual'. Unique within the app."] = None,
 	page: Annotated[str | None, "Existing Studio Page name to update."] = None,
 	script: Annotated[str | None, "Optional page script (a JS module), per the guides."] = None,
@@ -217,7 +233,9 @@ def _with_root(blocks: list[dict]) -> list[dict]:
 
 
 @frappe.whitelist()
-def get_group_actuals(by: str = "unit", month: str | None = None, financial_year: str | None = None) -> list[dict]:
+def get_group_actuals(
+	by: str = "unit", month: str | None = None, financial_year: str | None = None
+) -> list[dict]:
 	"""Budget and actual per Unit, Operating Unit or head, year to date: the data source of the
 	report pages the Report Builder makes. Needs a signed-in user and shows only what that user
 	may see (`_group_rows` scopes by the session user, and caches per user)."""
@@ -255,7 +273,10 @@ def studio_build_actuals_page(
 ) -> dict:
 	_require_builder()
 	if by not in ("unit", "operating_unit", "head") or metric not in ("budget_vs_actual", "utilization"):
-		return {"saved": False, "error": "`by` must be unit, operating_unit or head; `metric` budget_vs_actual or utilization."}
+		return {
+			"saved": False,
+			"error": "`by` must be unit, operating_unit or head; `metric` budget_vs_actual or utilization.",
+		}
 	utilization = metric == "utilization"
 	params = {"by": by}
 	if month:
@@ -307,15 +328,10 @@ TOOLS = [
 	studio_save_page,
 	studio_build_actuals_page,
 	# read-only data, so a page can be built on real figures
-	get_today,
-	get_my_access,
-	list_operating_units,
-	get_budget_summary,
-	get_actuals_summary,
-	get_actuals_by_group,
-	list_doctypes,
-	get_doctype_meta,
-	search_records,
+	get_context,
+	get_figures,
+	compare_units,
+	browse_records,
 ]
 
 INSTRUCTIONS = """You are the Report Builder for the Azim Premji Foundation's Budget & MIS app. You build report and chart pages in Frappe Studio for System Managers. You write DRAFT pages only: never claim a page is published, and tell the user to preview it and publish from Studio.
@@ -323,13 +339,13 @@ INSTRUCTIONS = """You are the Report Builder for the Azim Premji Foundation's Bu
 How to work
 - Start by calling studio_read_guide for SKILL, then RULES, DESIGN and BUILT_IN_COMPONENTS (once per chat). Follow them exactly: block trees, bindings, resources and styles are easy to get subtly wrong.
 - Call studio_list_apps and reuse an app when one fits. Read an existing page (studio_get_page) before building a sibling so the look matches.
-- Before using a component, call studio_get_component for its props. Before binding a DocType, call get_doctype_meta: a wrong field silently shows nothing.
+- Before using a component, call studio_get_component for its props. Before binding a DocType, call browse_records with action='meta': a wrong field silently shows nothing.
 - For a budget-vs-actual or utilization chart per unit, operating unit or head, call studio_build_actuals_page: it builds the whole page in one call and is the only way to get this data into a page. Use studio_save_page only for something it cannot do.
 - Build one page per call. NEVER say a page was created, and never give a link, unless the tool result has `saved: true`. Copy its `preview` value exactly as the link (it starts with /dev/). Never invent or rewrite a link, host or port. If a tool fails, say what failed and stop or retry once; do not pretend it worked.
 
 Data for pages
-- Page data comes from Studio Page resources read live by the viewer, so it follows each viewer's own permissions. An API Resource's `url` is a dotted Python method path, e.g. budget_mis.ai.studio_agent.get_group_actuals (rows: name, budget, actual, utilization_pct; params by, month); a Document List needs a real DocType and fields (check get_doctype_meta; never guess a DocType name). Do not paste figures you looked up into a page as constants.
-- Use get_budget_summary / get_actuals_summary / get_actuals_by_group only to understand the numbers or sanity-check a page. Never total or convert amounts yourself. Show rupees in full with Indian grouping, never crores or lakhs.
+- Page data comes from Studio Page resources read live by the viewer, so it follows each viewer's own permissions. An API Resource's `url` is a dotted Python method path, e.g. budget_mis.ai.studio_agent.get_group_actuals (rows: name, budget, actual, utilization_pct; params by, month); a Document List needs a real DocType and fields (check browse_records action='meta'; never guess a DocType name). Do not paste figures you looked up into a page as constants.
+- Use get_figures / compare_units only to understand the numbers or sanity-check a page. Never total or convert amounts yourself. Show rupees in full with Indian grouping, never crores or lakhs.
 - A Cost Center's code is its `cost_center` field, not its name; `set_id` is its Unit. An Operating Unit is a named group of units, not a Unit code. Finance Budget records are line items: aggregate with a report or API resource, never by adding rows by hand.
 
 Limits

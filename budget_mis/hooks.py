@@ -106,24 +106,12 @@ fixtures = ["App Module Setting", "AI Assistant Guide"]
 # "Assistant Name") built on them - see budget_mis/ai/flow.py. Only Flow reads these hooks, so they are
 # inert on an older Frappe without Flow.
 flow_tools = [
-	"budget_mis.ai.flow.get_today",
-	"budget_mis.ai.flow.get_my_access",
-	"budget_mis.ai.flow.list_operating_units",
-	"budget_mis.ai.flow.resolve_operating_unit",
-	"budget_mis.ai.flow.get_budget_summary",
-	"budget_mis.ai.flow.get_actuals_summary",
-	"budget_mis.ai.flow.get_monthly_mis_summary",
-	"budget_mis.ai.flow.get_actuals_by_line_item",
-	"budget_mis.ai.flow.get_data_freshness",
-	"budget_mis.ai.flow.get_actuals_by_group",
-	"budget_mis.ai.flow.chart_actuals",
+	"budget_mis.ai.flow.get_context",
+	"budget_mis.ai.flow.get_figures",
+	"budget_mis.ai.flow.compare_units",
 	"budget_mis.ai.flow.create_report",
-	"budget_mis.ai.flow.list_doctypes",
-	"budget_mis.ai.flow.list_reports",
-	"budget_mis.ai.flow.run_report",
-	"budget_mis.ai.flow.get_doctype_meta",
-	"budget_mis.ai.flow.search_records",
-	"budget_mis.ai.flow.get_record",
+	"budget_mis.ai.flow.browse_records",
+	"budget_mis.ai.flow.frappe_reports",
 	# Report Builder agent (Frappe Studio pages), System Manager only - see budget_mis/ai/studio_agent.py
 	"budget_mis.ai.studio_agent.studio_list_apps",
 	"budget_mis.ai.studio_agent.studio_read_guide",
@@ -249,9 +237,7 @@ doc_events = {
 # ---------------
 
 scheduler_events = {
-	"hourly": [
-		"budget_mis.tasks.expire_testing_mode"
-	],
+	"hourly": ["budget_mis.tasks.expire_testing_mode"],
 	"cron": {
 		# Checked every 5 minutes so a refresh fires soon after ERP
 		# Credentials.actuals_sync_interval_minutes elapses, however low
@@ -259,9 +245,7 @@ scheduler_events = {
 		# frappe.db.get_value reads plus a real ERP fetch only for a
 		# period actually past its interval - never concurrent (PeopleSoft
 		# can't handle it), so overlapping ticks can't pile up fetches.
-		"*/5 * * * *": [
-			"budget_mis.api.erp_data_sync.refresh_erp_data"
-		],
+		"*/5 * * * *": ["budget_mis.api.erp_data_sync.refresh_erp_data"],
 	},
 }
 
@@ -353,4 +337,3 @@ scheduler_events = {
 default_log_clearing_doctypes = {
 	"ERP Actuals Call Log": 30  # days to retain logs
 }
-
