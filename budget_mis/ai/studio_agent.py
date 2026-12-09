@@ -47,7 +47,9 @@ def _require_builder() -> None:
 def studio_list_apps(*, ctx: ToolContext) -> list[dict]:
 	_require_builder()
 	apps = frappe.get_all(
-		"Studio App", fields=["name", "app_title", "route", "is_standard", "app_home"], order_by="modified desc"
+		"Studio App",
+		fields=["name", "app_title", "route", "is_standard", "app_home"],
+		order_by="modified desc",
 	)
 	for app in apps:
 		app["pages"] = frappe.get_all(
@@ -65,7 +67,9 @@ def studio_list_apps(*, ctx: ToolContext) -> list[dict]:
 	"RULES, DESIGN and BUILT_IN_COMPONENTS before the first page you build in a chat.",
 	display_template="Reading the {{ guide }} guide",
 )
-def studio_read_guide(guide: Annotated[str, "One of SKILL, RULES, DESIGN, BUILT_IN_COMPONENTS, ROUTING."], *, ctx: ToolContext) -> str:
+def studio_read_guide(
+	guide: Annotated[str, "One of SKILL, RULES, DESIGN, BUILT_IN_COMPONENTS, ROUTING."], *, ctx: ToolContext
+) -> str:
 	_require_builder()
 	if guide not in GUIDES:
 		frappe.throw(_("Unknown guide. Choose one of: {0}").format(", ".join(GUIDES)))
@@ -93,7 +97,9 @@ def studio_get_component(component: str, *, ctx: ToolContext) -> dict:
 	"Read an existing page before building a sibling, so the new one matches its colours and layout.",
 	display_template="Reading page {{ page }}",
 )
-def studio_get_page(page: Annotated[str, "The Studio Page name, from studio_list_apps."], *, ctx: ToolContext) -> dict:
+def studio_get_page(
+	page: Annotated[str, "The Studio Page name, from studio_list_apps."], *, ctx: ToolContext
+) -> dict:
 	_require_builder()
 	doc = frappe.get_doc("Studio Page", page)
 	doc.check_permission("read")
@@ -107,7 +113,21 @@ def studio_get_page(page: Annotated[str, "The Studio Page name, from studio_list
 		"resources": [
 			{
 				key: row.get(key)
-				for key in ("resource_name", "resource_type", "document_type", "document_name", "url", "method", "params", "fields", "filters", "limit", "sort_field", "sort_order", "auto")
+				for key in (
+					"resource_name",
+					"resource_type",
+					"document_type",
+					"document_name",
+					"url",
+					"method",
+					"params",
+					"fields",
+					"filters",
+					"limit",
+					"sort_field",
+					"sort_order",
+					"auto",
+				)
 			}
 			for row in doc.resources
 		],
@@ -142,8 +162,14 @@ def studio_create_app(
 def studio_save_page(
 	studio_app: Annotated[str, "The Studio App name."],
 	page_title: str,
-	blocks: Annotated[list[dict], "The page content as a JSON array of blocks (see the guides). You need not add the root/body block."],
-	resources: Annotated[list[dict] | None, "Studio Page Resource rows: resource_name, resource_type, document_type, filters, fields, limit, ..."] = None,
+	blocks: Annotated[
+		list[dict],
+		"The page content as a JSON array of blocks (see the guides). You need not add the root/body block.",
+	],
+	resources: Annotated[
+		list[dict] | None,
+		"Studio Page Resource rows: resource_name, resource_type, document_type, filters, fields, limit, ...",
+	] = None,
 	route: Annotated[str | None, "Page route, e.g. '/budget-vs-actual'. Unique within the app."] = None,
 	page: Annotated[str | None, "Existing Studio Page name to update."] = None,
 	script: Annotated[str | None, "Optional page script (a JS module), per the guides."] = None,
@@ -207,7 +233,9 @@ def _with_root(blocks: list[dict]) -> list[dict]:
 
 
 @frappe.whitelist()
-def get_group_actuals(by: str = "unit", month: str | None = None, financial_year: str | None = None) -> list[dict]:
+def get_group_actuals(
+	by: str = "unit", month: str | None = None, financial_year: str | None = None
+) -> list[dict]:
 	"""Budget and actual per Unit, Operating Unit or head, year to date: the data source of the
 	report pages the Report Builder makes. Needs a signed-in user and shows only what that user
 	may see (`_group_rows` scopes by the session user, and caches per user)."""
@@ -245,7 +273,10 @@ def studio_build_actuals_page(
 ) -> dict:
 	_require_builder()
 	if by not in ("unit", "operating_unit", "head") or metric not in ("budget_vs_actual", "utilization"):
-		return {"saved": False, "error": "`by` must be unit, operating_unit or head; `metric` budget_vs_actual or utilization."}
+		return {
+			"saved": False,
+			"error": "`by` must be unit, operating_unit or head; `metric` budget_vs_actual or utilization.",
+		}
 	utilization = metric == "utilization"
 	params = {"by": by}
 	if month:

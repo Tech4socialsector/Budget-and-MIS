@@ -31,7 +31,6 @@ from frappe.flow import Agent, ToolContext, tool
 from budget_mis.ai import tools as budi
 from budget_mis.ai.assistant import FLOW_AGENT_FALLBACK_NAME, flow_agent_name
 
-
 _AMOUNT_WORDS = ("budget", "actual", "total", "amount", "spent", "remaining", "variance")
 
 
@@ -67,7 +66,7 @@ def _with_inr(data):
 	for key, value in data.items():
 		out[key] = _with_inr(value)
 		if (
-			isinstance(value, (int, float))
+			isinstance(value, int | float)
 			and not isinstance(value, bool)
 			and any(word in key.lower() for word in _AMOUNT_WORDS)
 			and "pct" not in key.lower()
@@ -77,16 +76,20 @@ def _with_inr(data):
 
 
 FY = Annotated[str | None, "e.g. '2026-27'. Omit for the current year."]
-MONTH = Annotated[str | None, "Full month name; figures are year to date through it. Omit for 'so far': last completed month."]
+MONTH = Annotated[
+	str | None,
+	"Full month name; figures are year to date through it. Omit for 'so far': last completed month.",
+]
 
 
 def _last_completed_month() -> str:
 	return frappe.utils.add_months(frappe.utils.getdate(), -1).strftime("%B")
+
+
 UNIT = Annotated[str | None, "Literal Unit code(s), comma-separated, e.g. 'APU'. Omit for all you can see."]
 OPERATING_UNIT = Annotated[str | None, "Operating Unit name from list_operating_units. Not with unit."]
 COST_CENTER = Annotated[str | None, "Cost Center code(s), as the user gives them."]
 LOCATION = Annotated[str | None, "Location Code(s), as the user gives them."]
-
 
 
 # --- Implementations (plain functions; the grouped @tool entry points below dispatch to them) ---
@@ -163,9 +166,13 @@ def _line_items(head, month, financial_year, unit, operating_unit, cost_center, 
 	)
 	if head:
 		wanted = " ".join(head.lower().split())
-		result["heads"] = [h for h in result.get("heads", []) if wanted in " ".join(str(h.get("head")).lower().split())]
+		result["heads"] = [
+			h for h in result.get("heads", []) if wanted in " ".join(str(h.get("head")).lower().split())
+		]
 		if not result["heads"]:
-			result["note"] = f"No head matches '{head}'. Heads are Capital Expenses, Operating Expenses and COVID Support."
+			result["note"] = (
+				f"No head matches '{head}'. Heads are Capital Expenses, Operating Expenses and COVID Support."
+			)
 	return _with_inr(result)
 
 
@@ -218,8 +225,12 @@ CONTEXT_TOPICS = ("today", "access", "operating_units", "operating_unit", "data_
 )
 def get_context(
 	topic: Annotated[str, "today | access | operating_units | operating_unit | data_freshness"],
-	operating_unit: Annotated[str | None, "For topic='operating_unit': a name from topic='operating_units'."] = None,
-	month: Annotated[str | None, "For topic='data_freshness': full month name; omit for the last completed month."] = None,
+	operating_unit: Annotated[
+		str | None, "For topic='operating_unit': a name from topic='operating_units'."
+	] = None,
+	month: Annotated[
+		str | None, "For topic='data_freshness': full month name; omit for the last completed month."
+	] = None,
 	financial_year: FY = None,
 	*,
 	ctx: ToolContext,
@@ -262,9 +273,12 @@ def get_figures(
 	operating_unit: OPERATING_UNIT = None,
 	cost_center: COST_CENTER = None,
 	location_code: LOCATION = None,
-	head: Annotated[str | None, "kind='line_items' only: e.g. 'operating' or 'capital'. Omit for all."] = None,
+	head: Annotated[
+		str | None, "kind='line_items' only: e.g. 'operating' or 'capital'. Omit for all."
+	] = None,
 	section: Annotated[
-		str | None, "kind='monthly_mis' only: health, education, university, livelihoods or enablers. Omit for all."
+		str | None,
+		"kind='monthly_mis' only: health, education, university, livelihoods or enablers. Omit for all.",
 	] = None,
 	table_name_filter: Annotated[str | None, "kind='monthly_mis' only, advanced: raw table name(s)."] = None,
 	*,
@@ -296,8 +310,12 @@ def browse_records(
 	action: Annotated[str, "list_doctypes | meta | search | get"],
 	doctype: Annotated[str | None, "Required for meta, search and get."] = None,
 	name: Annotated[str | None, "Required for get."] = None,
-	filters: Annotated[dict | None, 'search only: Frappe filter dict, e.g. {"financial_year": "2026-27"}.'] = None,
-	fields: Annotated[list[str] | None, "search only: fieldnames to return; omit for the default list columns."] = None,
+	filters: Annotated[
+		dict | None, 'search only: Frappe filter dict, e.g. {"financial_year": "2026-27"}.'
+	] = None,
+	fields: Annotated[
+		list[str] | None, "search only: fieldnames to return; omit for the default list columns."
+	] = None,
 	limit: Annotated[int, "search only: max rows, default 20, hard cap 50."] = 20,
 	*,
 	ctx: ToolContext,
@@ -407,7 +425,12 @@ def _group_rows(by: str, month: str, financial_year: str | None) -> list[dict]:
 			if allowed is not None and unit.name not in allowed:
 				continue
 			label = f"{unit.name} ({unit.unit_decription})" if unit.unit_decription else unit.name
-			rows.append(row(label, budi.get_actuals_summary(financial_year=financial_year, month=month, unit=unit.name)))
+			rows.append(
+				row(
+					label,
+					budi.get_actuals_summary(financial_year=financial_year, month=month, unit=unit.name),
+				)
+			)
 	elif by == "operating_unit":
 		for ou in budi.list_operating_units() or []:
 			title = " ".join(str(ou.get("number_card_title") or "").split())
@@ -428,7 +451,6 @@ def _group_rows(by: str, month: str, financial_year: str | None) -> list[dict]:
 
 
 BY = Annotated[str, "'unit' (literal Units, e.g. APU), 'operating_unit' (named groups of units) or 'head'."]
-
 
 
 @tool(
@@ -462,7 +484,9 @@ def compare_units(
 		wanted = {" ".join(n.split()).lower() for n in names}
 		rows = [r for r in rows if r["name"].split(" (")[0].lower() in wanted or r["name"].lower() in wanted]
 	if not rows:
-		return {"note": "No budget or actuals to chart for this selection (check the names, or the user may lack access)."}
+		return {
+			"note": "No budget or actuals to chart for this selection (check the names, or the user may lack access)."
+		}
 	rows = rows[:25]
 	fy = financial_year or frappe.db.get_single_value("Master Settings", "current_financial_year")
 	# a Unit's long description goes in the table only; an Operating Unit's own name is kept whole
@@ -514,10 +538,16 @@ def create_report(
 			"and say report pages are for System Manager and Finance MIS Admin users.",
 		}
 	if by not in ("unit", "operating_unit", "head") or metric not in ("budget_vs_actual", "utilization"):
-		return {"allowed": True, "error": "`by` must be unit, operating_unit or head; `metric` budget_vs_actual or utilization."}
+		return {
+			"allowed": True,
+			"error": "`by` must be unit, operating_unit or head; `metric` budget_vs_actual or utilization.",
+		}
 	month = month or _last_completed_month()
 	if not row_names(_group_rows(by, month, financial_year), by, names):
-		return {"allowed": True, "error": "Nothing to report for this selection (check the names, or the user may lack access)."}
+		return {
+			"allowed": True,
+			"error": "Nothing to report for this selection (check the names, or the user may lack access).",
+		}
 	doc = frappe.get_doc(
 		{
 			"doctype": "Budi Report",
@@ -530,7 +560,6 @@ def create_report(
 		}
 	).insert()
 	return {"allowed": True, "report": doc.name, "link": f"/budget-mis/ai-report/{doc.name}"}
-
 
 
 TOOLS = [
@@ -660,4 +689,3 @@ def sync_agent_name(doc, method=None):
 			adopt_previous_agent()
 	except Exception:
 		frappe.log_error(title="Flow agent rename on Assistant Name change failed")
-

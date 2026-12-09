@@ -237,9 +237,7 @@ doc_events = {
 # ---------------
 
 scheduler_events = {
-	"hourly": [
-		"budget_mis.tasks.expire_testing_mode"
-	],
+	"hourly": ["budget_mis.tasks.expire_testing_mode"],
 	"cron": {
 		# Checked every 5 minutes so a refresh fires soon after ERP
 		# Credentials.actuals_sync_interval_minutes elapses, however low
@@ -247,9 +245,7 @@ scheduler_events = {
 		# frappe.db.get_value reads plus a real ERP fetch only for a
 		# period actually past its interval - never concurrent (PeopleSoft
 		# can't handle it), so overlapping ticks can't pile up fetches.
-		"*/5 * * * *": [
-			"budget_mis.api.erp_data_sync.refresh_erp_data"
-		],
+		"*/5 * * * *": ["budget_mis.api.erp_data_sync.refresh_erp_data"],
 	},
 }
 
@@ -341,4 +337,3 @@ scheduler_events = {
 default_log_clearing_doctypes = {
 	"ERP Actuals Call Log": 30  # days to retain logs
 }
-

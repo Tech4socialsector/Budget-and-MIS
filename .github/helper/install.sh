@@ -16,16 +16,19 @@ bench get-app budget_mis "${GITHUB_WORKSPACE}"
 
 echo "Setting Up Sites & Database..."
 
+# Newer mariadb clients insist on TLS, which the CI service container does not offer.
+MARIADB=(mariadb --host 127.0.0.1 --port 3306 -u root -p123 --skip-ssl)
+
 mkdir ~/frappe-bench/sites/budget.test
 cp "${GITHUB_WORKSPACE}/.github/helper/site_config.json" ~/frappe-bench/sites/budget.test/site_config.json
 
-mariadb --host 127.0.0.1 --port 3306 -u root -p123 -e "SET GLOBAL character_set_server = 'utf8mb4'";
-mariadb --host 127.0.0.1 --port 3306 -u root -p123 -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'";
+"${MARIADB[@]}" -e "SET GLOBAL character_set_server = 'utf8mb4'";
+"${MARIADB[@]}" -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'";
 
-mariadb --host 127.0.0.1 --port 3306 -u root -p123 -e "CREATE DATABASE test_budget_mis";
-mariadb --host 127.0.0.1 --port 3306 -u root -p123 -e "CREATE USER 'test_budget_mis'@'localhost' IDENTIFIED BY 'test_budget_mis'";
-mariadb --host 127.0.0.1 --port 3306 -u root -p123 -e "GRANT ALL PRIVILEGES ON \`test_budget_mis\`.* TO 'test_budget_mis'@'localhost'";
-mariadb --host 127.0.0.1 --port 3306 -u root -p123 -e "FLUSH PRIVILEGES";
+"${MARIADB[@]}" -e "CREATE DATABASE test_budget_mis";
+"${MARIADB[@]}" -e "CREATE USER 'test_budget_mis'@'localhost' IDENTIFIED BY 'test_budget_mis'";
+"${MARIADB[@]}" -e "GRANT ALL PRIVILEGES ON \`test_budget_mis\`.* TO 'test_budget_mis'@'localhost'";
+"${MARIADB[@]}" -e "FLUSH PRIVILEGES";
 
 echo "Setting Up Procfile..."
 
