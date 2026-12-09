@@ -106,7 +106,7 @@ import { clearFrontendCache } from '@/data/clearCache'
 import { openProfileSettings } from '@/data/profileModal'
 import { appConfigResource } from '@/data/appConfig'
 import { useGravatarUrl } from '@/utils/gravatar'
-import { flowAvailable, flowName, openFlow } from '@/data/flow'
+import { flowAvailable, openFlow } from '@/data/flow'
 
 const route = useRoute()
 const showProfile = ref(false)
@@ -135,7 +135,7 @@ const isStandalone =
 
 const profileItems = computed(() =>
   [
-    { label: `${flowName.value} (Flow)`, icon: 'sparkles', onClick: openFlow, hidden: !flowAvailable.value },
+    { label: "Flow", icon: 'sparkles', onClick: openFlow, hidden: !flowAvailable.value },
     { label: 'Profile Settings', icon: 'user', onClick: openProfileSettings },
     { label: 'Go to Desk', icon: 'layout-grid', onClick: () => window.open('/app', '_self'), hidden: isStandalone },
     { label: 'Reload', icon: 'rotate-cw', onClick: () => window.location.reload() },

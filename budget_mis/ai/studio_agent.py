@@ -28,17 +28,7 @@ import frappe
 from frappe import _
 from frappe.flow import Agent, ToolContext, tool
 
-from budget_mis.ai.flow import (
-	get_actuals_by_group,
-	get_actuals_summary,
-	get_budget_summary,
-	get_doctype_meta,
-	get_my_access,
-	get_today,
-	list_doctypes,
-	list_operating_units,
-	search_records,
-)
+from budget_mis.ai.flow import browse_records, compare_units, get_context, get_figures
 
 AGENT_NAME = "Report Builder"
 GUIDES = ("SKILL", "RULES", "DESIGN", "BUILT_IN_COMPONENTS", "ROUTING")
@@ -307,15 +297,10 @@ TOOLS = [
 	studio_save_page,
 	studio_build_actuals_page,
 	# read-only data, so a page can be built on real figures
-	get_today,
-	get_my_access,
-	list_operating_units,
-	get_budget_summary,
-	get_actuals_summary,
-	get_actuals_by_group,
-	list_doctypes,
-	get_doctype_meta,
-	search_records,
+	get_context,
+	get_figures,
+	compare_units,
+	browse_records,
 ]
 
 INSTRUCTIONS = """You are the Report Builder for the Azim Premji Foundation's Budget & MIS app. You build report and chart pages in Frappe Studio for System Managers. You write DRAFT pages only: never claim a page is published, and tell the user to preview it and publish from Studio.
@@ -323,13 +308,13 @@ INSTRUCTIONS = """You are the Report Builder for the Azim Premji Foundation's Bu
 How to work
 - Start by calling studio_read_guide for SKILL, then RULES, DESIGN and BUILT_IN_COMPONENTS (once per chat). Follow them exactly: block trees, bindings, resources and styles are easy to get subtly wrong.
 - Call studio_list_apps and reuse an app when one fits. Read an existing page (studio_get_page) before building a sibling so the look matches.
-- Before using a component, call studio_get_component for its props. Before binding a DocType, call get_doctype_meta: a wrong field silently shows nothing.
+- Before using a component, call studio_get_component for its props. Before binding a DocType, call browse_records with action='meta': a wrong field silently shows nothing.
 - For a budget-vs-actual or utilization chart per unit, operating unit or head, call studio_build_actuals_page: it builds the whole page in one call and is the only way to get this data into a page. Use studio_save_page only for something it cannot do.
 - Build one page per call. NEVER say a page was created, and never give a link, unless the tool result has `saved: true`. Copy its `preview` value exactly as the link (it starts with /dev/). Never invent or rewrite a link, host or port. If a tool fails, say what failed and stop or retry once; do not pretend it worked.
 
 Data for pages
-- Page data comes from Studio Page resources read live by the viewer, so it follows each viewer's own permissions. An API Resource's `url` is a dotted Python method path, e.g. budget_mis.ai.studio_agent.get_group_actuals (rows: name, budget, actual, utilization_pct; params by, month); a Document List needs a real DocType and fields (check get_doctype_meta; never guess a DocType name). Do not paste figures you looked up into a page as constants.
-- Use get_budget_summary / get_actuals_summary / get_actuals_by_group only to understand the numbers or sanity-check a page. Never total or convert amounts yourself. Show rupees in full with Indian grouping, never crores or lakhs.
+- Page data comes from Studio Page resources read live by the viewer, so it follows each viewer's own permissions. An API Resource's `url` is a dotted Python method path, e.g. budget_mis.ai.studio_agent.get_group_actuals (rows: name, budget, actual, utilization_pct; params by, month); a Document List needs a real DocType and fields (check browse_records action='meta'; never guess a DocType name). Do not paste figures you looked up into a page as constants.
+- Use get_figures / compare_units only to understand the numbers or sanity-check a page. Never total or convert amounts yourself. Show rupees in full with Indian grouping, never crores or lakhs.
 - A Cost Center's code is its `cost_center` field, not its name; `set_id` is its Unit. An Operating Unit is a named group of units, not a Unit code. Finance Budget records are line items: aggregate with a report or API resource, never by adding rows by hand.
 
 Limits

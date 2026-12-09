@@ -60,10 +60,10 @@
         aria-label="Switch theme"
         @click="toggleTheme"
       />
-      <!-- Frappe Flow: opens Flow's chat panel on the agent named after the Assistant Name.
+      <!-- Frappe Flow: opens Flow's own chat panel.
       Only shown when Frappe loaded Flow's launcher for this user (see
       data/flow.js). Ctrl/Cmd+I toggles the same panel. -->
-      <AppTooltip v-if="flowAvailable" :text="`${flowName} (Flow) · Ctrl+I`">
+      <AppTooltip v-if="flowAvailable" text="Flow · Ctrl+I">
         <button
           type="button"
           class="flex items-center gap-1.5 rounded-full border border-outline-gray-2 bg-surface-gray-1 py-1 pl-1.5 pr-2.5 text-ink-gray-8 duration-150 ease-in-out hover:border-outline-gray-3 hover:bg-surface-gray-2"
@@ -73,7 +73,7 @@
           <span class="flex h-6 w-6 items-center justify-center rounded-full bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900">
             <LucideIcon name="sparkles" class="h-3.5 w-3.5" />
           </span>
-          <span class="text-sm font-medium">{{ flowName }}</span>
+          <span class="text-sm font-medium">Flow</span>
         </button>
       </AppTooltip>
       <!-- AI assistant shortcut, only when the admin has enabled it. -->
@@ -238,7 +238,7 @@ import { assistantConfigResource, toggleAssistant } from '@/data/aiAssistant'
 import { profileModalOpen, openProfileSettings } from '@/data/profileModal'
 import { useGravatarUrl } from '@/utils/gravatar'
 import { appConfigResource } from '@/data/appConfig'
-import { flowAvailable, flowName, openFlow } from '@/data/flow'
+import { flowAvailable, openFlow } from '@/data/flow'
 
 const route = useRoute()
 const router = useRouter()
