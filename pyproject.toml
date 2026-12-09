@@ -9,7 +9,7 @@ readme = "README.md"
 dynamic = ["version"]
 
 dependencies = [
-    "xmltodict==0.13.0",
+    "xmltodict==1.0.6",
     "XlsxWriter==3.2.0",
     "cryptography>=42.0.0",
     "python-pptx>=1.0.0"
