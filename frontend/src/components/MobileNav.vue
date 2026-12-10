@@ -164,7 +164,7 @@ const isStandalone =
 
 const profileItems = computed(() =>
 	[
-		{ label: "Flow", icon: "sparkles", onClick: openFlow, hidden: !flowAvailable.value },
+		{ label: botName.value, icon: "sparkles", onClick: openFlow, hidden: !flowAvailable.value },
 		{ label: "Profile Settings", icon: "user", onClick: openProfileSettings },
 		{
 			label: "Go to Desk",

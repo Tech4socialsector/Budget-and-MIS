@@ -92,19 +92,19 @@
 			<!-- Frappe Flow: opens Flow's own chat panel.
       Only shown when Frappe loaded Flow's launcher for this user (see
       data/flow.js). Ctrl/Cmd+I toggles the same panel. -->
-			<AppTooltip v-if="flowAvailable" text="Flow · Ctrl+I">
+			<AppTooltip v-if="flowAvailable" :text="`${botName} · Ctrl+I`">
 				<button
 					type="button"
-					class="flex items-center gap-1.5 rounded-full border border-outline-gray-2 bg-surface-gray-1 py-1 pl-1.5 pr-2.5 text-ink-gray-8 duration-150 ease-in-out hover:border-outline-gray-3 hover:bg-surface-gray-2"
-					aria-label="Open Flow"
+					class="flow-btn flex items-center gap-1.5 rounded-full border border-outline-gray-2 bg-surface-gray-1 py-1 pl-1.5 pr-2.5 text-ink-gray-8 duration-150 ease-in-out hover:border-outline-gray-3 hover:bg-surface-gray-2"
+					:aria-label="`Open ${botName}`"
 					@click="openFlow"
 				>
 					<span
 						class="flex h-6 w-6 items-center justify-center rounded-full bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900"
 					>
-						<LucideIcon name="sparkles" class="h-3.5 w-3.5" />
+						<LucideIcon name="sparkles" class="flow-sparkle h-3.5 w-3.5" />
 					</span>
-					<span class="text-sm font-medium">Flow</span>
+					<span :key="botName" class="flow-label text-sm font-medium">{{ botName }}</span>
 				</button>
 			</AppTooltip>
 			<!-- AI assistant shortcut, only when the admin has enabled it. -->
@@ -188,6 +188,33 @@
 </template>
 
 <style scoped>
+/* Flow button: gentle entrance, sparkle twinkle, label fades in when the name loads/changes */
+.flow-btn {
+	animation: flow-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.flow-btn:hover .flow-sparkle {
+	animation: flow-twinkle 0.7s ease-in-out;
+}
+.flow-label {
+	display: inline-block;
+	animation: flow-label-in 0.3s ease-out both;
+}
+@keyframes flow-pop {
+	from { opacity: 0; transform: scale(0.85); }
+	to { opacity: 1; transform: scale(1); }
+}
+@keyframes flow-twinkle {
+	0%, 100% { transform: rotate(0) scale(1); }
+	40% { transform: rotate(18deg) scale(1.25); }
+	70% { transform: rotate(-10deg) scale(1.1); }
+}
+@keyframes flow-label-in {
+	from { opacity: 0; transform: translateX(-4px); }
+	to { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+	.flow-btn, .flow-label, .flow-btn:hover .flow-sparkle { animation: none; }
+}
 /* Breadcrumb trail at 14px, matching Janadhikara's header (set here
 rather than via text-base, which index.css tightens for chrome text). */
 .navbar-crumbs {
