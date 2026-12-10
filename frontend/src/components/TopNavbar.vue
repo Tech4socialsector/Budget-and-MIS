@@ -104,7 +104,9 @@
 					>
 						<LucideIcon name="sparkles" class="flow-sparkle h-3.5 w-3.5" />
 					</span>
-					<span :key="botName" class="flow-label text-sm font-medium">{{ botName }}</span>
+					<span :key="botName" class="flow-label text-sm font-medium">{{
+						botName
+					}}</span>
 				</button>
 			</AppTooltip>
 			<!-- AI assistant shortcut, only when the admin has enabled it. -->
@@ -200,20 +202,43 @@
 	animation: flow-label-in 0.3s ease-out both;
 }
 @keyframes flow-pop {
-	from { opacity: 0; transform: scale(0.85); }
-	to { opacity: 1; transform: scale(1); }
+	from {
+		opacity: 0;
+		transform: scale(0.85);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
 }
 @keyframes flow-twinkle {
-	0%, 100% { transform: rotate(0) scale(1); }
-	40% { transform: rotate(18deg) scale(1.25); }
-	70% { transform: rotate(-10deg) scale(1.1); }
+	0%,
+	100% {
+		transform: rotate(0) scale(1);
+	}
+	40% {
+		transform: rotate(18deg) scale(1.25);
+	}
+	70% {
+		transform: rotate(-10deg) scale(1.1);
+	}
 }
 @keyframes flow-label-in {
-	from { opacity: 0; transform: translateX(-4px); }
-	to { opacity: 1; transform: translateX(0); }
+	from {
+		opacity: 0;
+		transform: translateX(-4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateX(0);
+	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.flow-btn, .flow-label, .flow-btn:hover .flow-sparkle { animation: none; }
+	.flow-btn,
+	.flow-label,
+	.flow-btn:hover .flow-sparkle {
+		animation: none;
+	}
 }
 /* Breadcrumb trail at 14px, matching Janadhikara's header (set here
 rather than via text-base, which index.css tightens for chrome text). */

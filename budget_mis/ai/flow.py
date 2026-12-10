@@ -160,11 +160,7 @@ def _compact_mis(data: dict) -> dict:
 			if not any(v for k, v in row.items() if k != "label" and isinstance(v, int | float)):
 				continue
 			rows.append(
-				{
-					_MIS_KEYS.get(k, k): v
-					for k, v in row.items()
-					if k.endswith("_inr") or k == "label"
-				}
+				{_MIS_KEYS.get(k, k): v for k, v in row.items() if k.endswith("_inr") or k == "label"}
 			)
 		table["rows"] = rows
 	data["tables"] = [t for t in data.get("tables", []) if t["rows"]]
@@ -313,7 +309,9 @@ def get_actuals_summary(
 def get_monthly_mis_summary(
 	month: MONTH = None,
 	financial_year: FY = None,
-	section: Annotated[str | None, "health, education, university, livelihoods or enablers. Omit for all."] = None,
+	section: Annotated[
+		str | None, "health, education, university, livelihoods or enablers. Omit for all."
+	] = None,
 	table_name_filter: Annotated[str | None, "Advanced: raw table name(s)."] = None,
 	*,
 	ctx: ToolContext,
