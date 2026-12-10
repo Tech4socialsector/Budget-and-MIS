@@ -106,12 +106,24 @@ fixtures = ["App Module Setting", "AI Assistant Guide"]
 # "Assistant Name") built on them - see budget_mis/ai/flow.py. Only Flow reads these hooks, so they are
 # inert on an older Frappe without Flow.
 flow_tools = [
-	"budget_mis.ai.flow.get_context",
-	"budget_mis.ai.flow.get_figures",
-	"budget_mis.ai.flow.compare_units",
+	"budget_mis.ai.flow.get_today",
+	"budget_mis.ai.flow.get_my_access",
+	"budget_mis.ai.flow.list_operating_units",
+	"budget_mis.ai.flow.resolve_operating_unit",
+	"budget_mis.ai.flow.get_budget_summary",
+	"budget_mis.ai.flow.get_actuals_summary",
+	"budget_mis.ai.flow.get_monthly_mis_summary",
+	"budget_mis.ai.flow.get_actuals_by_line_item",
+	"budget_mis.ai.flow.get_data_freshness",
+	"budget_mis.ai.flow.get_actuals_by_group",
+	"budget_mis.ai.flow.chart_actuals",
 	"budget_mis.ai.flow.create_report",
-	"budget_mis.ai.flow.browse_records",
-	"budget_mis.ai.flow.frappe_reports",
+	"budget_mis.ai.flow.list_doctypes",
+	"budget_mis.ai.flow.list_reports",
+	"budget_mis.ai.flow.run_report",
+	"budget_mis.ai.flow.get_doctype_meta",
+	"budget_mis.ai.flow.search_records",
+	"budget_mis.ai.flow.get_record",
 	# Report Builder agent (Frappe Studio pages), System Manager only - see budget_mis/ai/studio_agent.py
 	"budget_mis.ai.studio_agent.studio_list_apps",
 	"budget_mis.ai.studio_agent.studio_read_guide",
@@ -223,6 +235,9 @@ doc_events = {
 	"Expenses": {
 		"on_update": "budget_mis.api.budget_summary.clear_expense_lookup_caches",
 		"on_trash": "budget_mis.api.budget_summary.clear_expense_lookup_caches",
+	},
+	"User": {
+		"after_insert": "budget_mis.ai.flow.grant_flow_user_role",
 	},
 	"Master Settings": {
 		"on_update": "budget_mis.ai.flow.sync_agent_name",
