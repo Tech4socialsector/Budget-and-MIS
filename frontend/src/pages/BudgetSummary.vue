@@ -257,8 +257,13 @@ const financialYearSelection = computed({
 	},
 });
 
+// frappe-ui's MultiSelect search calls value.toLowerCase(), so every option label and
+// value must be a string. Cost Center doc names are numeric (e.g. 1381), which crashed
+// the dropdown on the first typed character.
 function toOptions(list) {
-	return (list || []).filter((o) => o.value).map((o) => ({ label: o.label, value: o.value }));
+	return (list || [])
+		.filter((o) => o.value)
+		.map((o) => ({ label: String(o.label ?? o.value), value: String(o.value) }));
 }
 
 async function loadFinancialYears() {
@@ -381,15 +386,15 @@ async function applyThemeSelection() {
 	suppressUnitWatch = false;
 
 	costCenterOptions.value = [...ccVals.values()].map((c) => ({
-		label: c.label,
-		value: c.value,
+		label: String(c.label ?? c.value),
+		value: String(c.value),
 	}));
 	locationCodeOptions.value = [...locVals.values()].map((l) => ({
-		label: l.label,
-		value: l.value,
+		label: String(l.label ?? l.value),
+		value: String(l.value),
 	}));
-	filters.costCenters = [...ccVals.keys()];
-	filters.locationCodes = [...locVals.keys()];
+	filters.costCenters = [...ccVals.keys()].map(String);
+	filters.locationCodes = [...locVals.keys()].map(String);
 	themeMappingEmpty.value = !unitVals.size && !ccVals.size && !locVals.size;
 	themeMappingLoading.value = false;
 	loadReport();

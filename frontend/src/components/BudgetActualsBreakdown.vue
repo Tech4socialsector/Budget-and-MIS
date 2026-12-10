@@ -534,8 +534,13 @@ const MONTH_OPTIONS = [
 	"March",
 ].map((m) => ({ label: m, value: m }));
 
+// frappe-ui's MultiSelect search calls value.toLowerCase(), so every option label and
+// value must be a string. Cost Center doc names are numeric (e.g. 1381), which crashed
+// the dropdown on the first typed character.
 function toOptions(list) {
-	return (list || []).filter((o) => o.value).map((o) => ({ label: o.label, value: o.value }));
+	return (list || [])
+		.filter((o) => o.value)
+		.map((o) => ({ label: String(o.label ?? o.value), value: String(o.value) }));
 }
 
 const unitOptions = ref([]);
@@ -743,22 +748,24 @@ async function applyThemeSelection() {
 	suppressUnitWatch = false;
 
 	costCenterOptions.value = [...ccVals.values()].map((c) => ({
-		label: c.label,
-		value: c.value,
+		label: String(c.label ?? c.value),
+		value: String(c.value),
 	}));
 	locationCodeOptions.value = [...locVals.values()].map((l) => ({
-		label: l.label,
-		value: l.value,
+		label: String(l.label ?? l.value),
+		value: String(l.value),
 	}));
-	baFilters.costCenters = [...ccVals.keys()];
-	baFilters.locationCodes = [...locVals.keys()];
+	baFilters.costCenters = [...ccVals.keys()].map(String);
+	baFilters.locationCodes = [...locVals.keys()].map(String);
 	ccErpLookup.value = new Map(
 		[...ccVals.values()]
 			.filter((c) => c.erp_cost_center_value)
-			.map((c) => [c.value, c.erp_cost_center_value])
+			.map((c) => [String(c.value), c.erp_cost_center_value])
 	);
 	locErpLookup.value = new Map(
-		[...locVals.values()].filter((l) => l.erp_loc_value).map((l) => [l.value, l.erp_loc_value])
+		[...locVals.values()]
+			.filter((l) => l.erp_loc_value)
+			.map((l) => [String(l.value), l.erp_loc_value])
 	);
 	// Actuals-only rows (reference_for="Actual") carry no doc-name `value` at
 	// all - ccVals/locVals (keyed by value) can never hold them, so they're
@@ -814,12 +821,12 @@ watch(
 		ccErpLookup.value = new Map(
 			(cc?.data || [])
 				.filter((c) => c.value && c.erp_cost_center_value)
-				.map((c) => [c.value, c.erp_cost_center_value])
+				.map((c) => [String(c.value), c.erp_cost_center_value])
 		);
 		locErpLookup.value = new Map(
 			(loc?.data || [])
 				.filter((l) => l.value && l.erp_loc_value)
-				.map((l) => [l.value, l.erp_loc_value])
+				.map((l) => [String(l.value), l.erp_loc_value])
 		);
 		// Picking a Unit only populates the Cost Center/Location Code dropdown
 		// OPTIONS for that unit - it deliberately does NOT pre-select all of
