@@ -53,6 +53,7 @@ same convention the template itself was written with.
 
 import frappe
 import openpyxl
+from frappe import _
 from frappe.utils import get_datetime_str, get_fullname, now_datetime
 
 from budget_mis.utils import (
@@ -107,7 +108,7 @@ def _read_rows(file_url):
 	# parsed/echoed back in the preview.
 	file_doc.check_permission("read")
 	if not (file_doc.file_name or "").lower().endswith((".xlsx", ".xlsm")):
-		frappe.throw("Only .xlsx budget import files are supported.")
+		frappe.throw(_("Only .xlsx budget import files are supported."))
 	content = file_doc.get_content()
 
 	import io
@@ -319,7 +320,7 @@ def _existing_finance_budget_keys(valid_rows):
 
 
 @frappe.whitelist()
-def preview_budget_import(file_url):
+def preview_budget_import(file_url: str):
 	"""Parses and validates only - makes no changes. Returns a summary the
 	frontend shows the user before they confirm."""
 	user = frappe.session.user
@@ -438,7 +439,7 @@ def _send_import_confirmation_email(
 
 
 @frappe.whitelist()
-def commit_budget_import(file_url):
+def commit_budget_import(file_url: str):
 	"""Re-parses file_url (never trusts a client-held copy of previously
 	-previewed rows) and writes Finance Budget / Finance Budget Amounts.
 	One Finance Budget parent per (unit, cost_center, location_code,

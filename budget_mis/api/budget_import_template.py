@@ -67,8 +67,8 @@ def has_import_template_linked(user=None):
 	return bool(import_template_id)
 
 
-@frappe.whitelist()
-def start_budget_template_generation(entity_data=None):
+@frappe.whitelist(methods=["POST"])
+def start_budget_template_generation(entity_data: str | dict | list | None = None):
 	user = frappe.session.user
 
 	# Clear any previous generation's cache entry synchronously, before
@@ -143,6 +143,7 @@ def generate_budget_template(user=None, entity_data=None):
 
 	# ── Create Excel ──────────────────────────────────────
 	tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".xlsx")
+	tmp.close()  # delete=False keeps the file; xlsxwriter reopens it by name
 
 	workbook = xlsxwriter.Workbook(tmp.name)
 	worksheet = workbook.add_worksheet("Finance Budget Import")
@@ -262,7 +263,7 @@ def generate_budget_template(user=None, entity_data=None):
 
 
 @frappe.whitelist()
-def download_generated_template(user=None):
+def download_generated_template(user: str | None = None):
 	# Must accept and use the SAME `user` the frontend passes as a query
 	# param (confirmed: frontend/src/data/budgetImportTemplate.js always
 	# sends ?user=<targetEmail>) - not just frappe.session.user, which is
