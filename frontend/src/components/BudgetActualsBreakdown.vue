@@ -95,25 +95,32 @@
 							class="w-full"
 						/>
 					</div>
-				</div>
-				<div class="flex justify-end">
-					<Button
-						variant="solid"
-						theme="gray"
-						:loading="actualsLoading"
-						:disabled="themeMappingLoading"
-						@click="loadActuals"
+					<!-- Get Report + Cr/full-number toggle sit in the same grid row, right
+          after the last filter field: button first, toggle pushed to the end. -->
+					<div class="flex items-end sm:col-span-1">
+						<Button
+							variant="solid"
+							theme="gray"
+							:loading="actualsLoading"
+							:disabled="themeMappingLoading"
+							@click="loadActuals"
+						>
+							<template #prefix
+								><FeatherIcon name="search" class="h-4 w-4"
+							/></template>
+							Get Report
+						</Button>
+					</div>
+					<div
+						v-if="actualsHeads.length"
+						class="flex items-end justify-end pb-1.5 sm:col-span-2 sm:col-start-2 lg:col-span-2 lg:col-start-4"
 					>
-						<template #prefix><FeatherIcon name="search" class="h-4 w-4" /></template>
-						Get Report
-					</Button>
+						<Switch
+							v-model="showFullNumbers"
+							:label="showFullNumbers ? 'Show in Cr' : 'Show full numbers'"
+						/>
+					</div>
 				</div>
-			</div>
-			<div v-if="actualsHeads.length" class="flex justify-end">
-				<Switch
-					v-model="showFullNumbers"
-					:label="showFullNumbers ? 'Show in Cr' : 'Show full numbers'"
-				/>
 			</div>
 		</div>
 
@@ -136,12 +143,13 @@
       read as the same card family, not a visibly smaller tier. -->
 			<div class="flex flex-col gap-2.5">
 				<div
-					class="text-[0.6875rem] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500"
+					class="flex items-center gap-3 text-[0.6875rem] font-bold uppercase tracking-wider text-gray-900 after:h-px after:flex-1 after:bg-gray-200 dark:text-gray-100 dark:after:bg-gray-800"
 				>
 					Grand Total
 				</div>
 				<BudgetActualDonutCard
 					large
+					class="max-w-[24rem]"
 					clickable
 					label="Budget vs Actuals"
 					icon="bar-chart-2"
@@ -160,11 +168,11 @@
 
 			<div class="flex flex-col gap-2.5">
 				<div
-					class="text-[0.6875rem] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500"
+					class="flex items-center gap-3 text-[0.6875rem] font-bold uppercase tracking-wider text-gray-900 after:h-px after:flex-1 after:bg-gray-200 dark:text-gray-100 dark:after:bg-gray-800"
 				>
 					Expense Heads
 				</div>
-				<div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+				<div class="bac-grid grid gap-2.5" :style="cardGridStyle">
 					<template v-for="(head, i) in actualsHeads" :key="head.name">
 						<BudgetActualDonutCard
 							v-if="treeTotal(head, nodeBudget) || treeTotal(head, nodeActual)"
@@ -184,21 +192,17 @@
 			<template v-for="(head, i) in actualsHeads" :key="'subs-' + head.name">
 				<div v-if="nonZeroActualsSubHeads(head).length" class="flex flex-col gap-2.5">
 					<div
-						class="text-[0.6875rem] font-bold uppercase tracking-wider"
-						:style="{ color: accentColor(i) }"
+						class="flex items-center gap-3 text-[0.6875rem] font-bold uppercase tracking-wider text-gray-900 after:h-px after:flex-1 after:bg-gray-200 dark:text-gray-100 dark:after:bg-gray-800"
 					>
-						<span class="text-gray-400 opacity-60 dark:text-gray-500"
-							>Sub Heads —</span
-						>
-						{{ head.name }}
+						<span>Sub Heads — {{ head.name }}</span>
 					</div>
-					<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+					<div class="bac-grid grid gap-2.5" :style="cardGridStyle">
 						<BudgetActualDonutCard
 							v-for="sub in nonZeroActualsSubHeads(head)"
 							:key="sub.name"
 							clickable
 							:label="sub.name"
-							:icon="headIcon(head.name)"
+							:icon="headIcon(sub.name)"
 							:budget="treeTotal(sub, nodeBudget)"
 							:actual="treeTotal(sub, nodeActual)"
 							:format-amount="formatAmount"
@@ -499,6 +503,7 @@ import BudgetDrilldownModal from "@/components/BudgetDrilldownModal.vue";
 import { call } from "@/data/decrypt";
 import { downloadXlsx } from "@/data/foundationConsolidatedData";
 import { accentColor, headIcon, formatCr, formatINR } from "@/data/budgetTotals";
+import { toastReportLoaded, toastReportError } from "@/utils/reportToast";
 import {
 	nodeActual,
 	nodeBudget,
@@ -884,6 +889,15 @@ const actualsErrorMessage = computed(
 const actualsHeads = ref([]);
 const showFullNumbers = ref(false);
 
+// Card columns are sized from the content: full numbers (₹38,69,50,47,078)
+// need wider cards than "Cr" values, so the grid auto-fits as many cards per
+// row as that min width allows instead of a fixed column count.
+const cardGridStyle = computed(() => ({
+	gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${
+		showFullNumbers.value ? 24 : 22
+	}rem), 1fr))`,
+}));
+
 function formatAmount(n) {
 	return showFullNumbers.value ? formatINR(n) : formatCr(n);
 }
@@ -917,9 +931,11 @@ async function loadActuals() {
 			theme_names: themeSelectionNames.value.join(",") || undefined,
 		});
 		actualsHeads.value = result || [];
+		toastReportLoaded("Budget vs Actuals", actualsHeads.value.length);
 	} catch (e) {
 		actualsError.value = e;
 		actualsHeads.value = [];
+		toastReportError("Budget vs Actuals", e);
 	} finally {
 		actualsLoading.value = false;
 	}

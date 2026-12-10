@@ -281,6 +281,7 @@ import ReportSkeleton from "@/components/ReportSkeleton.vue";
 import { setPageTitle } from "@/data/pageTitle";
 import { call } from "@/data/decrypt";
 import { exportErpActualsExcel } from "@/data/erpActualsExport";
+import { toastReportLoaded, toastReportError } from "@/utils/reportToast";
 
 setPageTitle("ERP Actuals");
 
@@ -406,6 +407,7 @@ async function fetchData() {
 		hasFetched.value = true;
 		if (message?.status === "success") {
 			setRows(message.data || []);
+			toastReportLoaded("ERP Actuals", (message.data || []).length);
 			lastQuery.value = {
 				fiscalYear: message.fiscal_year ?? fiscalYear,
 				accountingPeriod: message.accounting_period ?? accountingPeriod,
@@ -418,6 +420,7 @@ async function fetchData() {
 		if (token !== requestToken) return;
 		error.value =
 			e?.messages?.[0] || e?.message || "Request failed. Check the Error Log for details.";
+		toastReportError("ERP Actuals", error.value);
 		hasFetched.value = true;
 		response.value = null;
 		setRows([]);

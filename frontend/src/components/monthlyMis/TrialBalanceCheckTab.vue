@@ -424,6 +424,7 @@ const AdjustmentDrilldownModal = defineAsyncComponent(() =>
 import { call } from "@/data/decrypt";
 import { formatCrDash } from "@/data/foundationConsolidatedData";
 import { getCachedTrialBalance, setCachedTrialBalance } from "@/data/trialBalanceCache";
+import { toastReportLoaded, toastReportError } from "@/utils/reportToast";
 
 const props = defineProps({
 	financialYear: { type: String, default: "" },
@@ -650,11 +651,15 @@ async function fetchData() {
 		});
 		if (token !== requestToken) return;
 		applyMessage(message);
-		if (message?.status === "success") setCachedTrialBalance(fy, month, message);
+		if (message?.status === "success") {
+			setCachedTrialBalance(fy, month, message);
+			toastReportLoaded("Trial Balance Check");
+		}
 	} catch (e) {
 		if (token !== requestToken) return;
 		error.value =
 			e?.messages?.[0] || e?.message || "Request failed. Check the Error Log for details.";
+		toastReportError("Trial Balance Check", error.value);
 		hasFetched.value = true;
 		response.value = null;
 		setTable(null);

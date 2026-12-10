@@ -311,6 +311,7 @@ import {
 	buildDrilldownNode,
 } from "@/data/monthlyMisData";
 import { getCachedMonthlyMisPage, setCachedMonthlyMisPage } from "@/data/monthlyMisCache";
+import { toastReportLoaded, toastReportError } from "@/utils/reportToast";
 
 // Single source of table groups for get_monthly_mis_break_up - covers both
 // the Monthly MIS Capex & Opex table (previously its own get_unit_wise_plan
@@ -611,9 +612,11 @@ async function loadAll(force) {
 		);
 		applyPageResult(result);
 		setCachedMonthlyMisPage(fy, month, result);
+		toastReportLoaded("Monthly MIS");
 	} catch (e) {
 		if (gen !== requestGen) return;
 		error.value = e;
+		toastReportError("Monthly MIS", e);
 		curData.value = [];
 		prevData.value = [];
 		breakupData.value = {};

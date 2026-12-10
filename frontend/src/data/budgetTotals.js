@@ -49,12 +49,35 @@ export function accentColor(i, muted = false) {
 // anything else, rather than failing on a head the template introduces later.
 const HEAD_ICONS = {
 	"CAPITAL EXPENSES": "briefcase",
-	"OPERATING EXPENSES": "activity",
-	"COVID SUPPORT": "heart",
+	"OPERATING EXPENSES": "settings",
+	"COVID SUPPORT": "shield",
 };
 
+// Keyword fallback (checked in order) so sub heads and any head the template
+// introduces later still get a meaningful icon instead of a generic folder.
+const ICON_KEYWORDS = [
+	[/capital/, "briefcase"],
+	[/covid/, "shield"],
+	[/medical|health/, "heart"],
+	[/people|salar|staff|human|hr\b|personnel|employee/, "users"],
+	[/student|scholar/, "award"],
+	[/travel|transport|vehicle/, "map-pin"],
+	[/program|project/, "clipboard"],
+	[/grant|donat/, "gift"],
+	[/infra|building|construct|civil|campus|rent|facilit/, "home"],
+	[/equipment|asset|furniture|machin/, "tool"],
+	[/software|technology|computer|\bit\b|digital/, "monitor"],
+	[/training|learning|library|book/, "book-open"],
+	[/other/, "layers"],
+	[/operating/, "settings"],
+];
+
 export function headIcon(name) {
-	return HEAD_ICONS[(name || "").trim().toUpperCase()] || "folder";
+	const key = (name || "").trim().toUpperCase();
+	if (HEAD_ICONS[key]) return HEAD_ICONS[key];
+	const lower = key.toLowerCase();
+	const hit = ICON_KEYWORDS.find(([re]) => re.test(lower));
+	return hit ? hit[1] : "folder";
 }
 
 export function quarterSum(arr) {

@@ -194,6 +194,7 @@ import BudgetSummaryTable from "@/components/BudgetSummaryTable.vue";
 import { setPageTitle } from "@/data/pageTitle";
 import { call } from "@/data/decrypt";
 import { downloadXlsx } from "@/data/foundationConsolidatedData";
+import { toastReportLoaded, toastReportError } from "@/utils/reportToast";
 
 onMounted(() => setPageTitle("Budget Summary"));
 
@@ -428,9 +429,11 @@ async function loadReport() {
 			location_code: filters.locationCodes.join(",") || undefined,
 		});
 		expenseHeads.value = result || [];
+		toastReportLoaded("Budget Summary", expenseHeads.value.length);
 	} catch (e) {
 		reportError.value = e;
 		expenseHeads.value = [];
+		toastReportError("Budget Summary", e);
 	} finally {
 		reportLoading.value = false;
 	}

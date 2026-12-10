@@ -190,6 +190,7 @@ import AppLayout from "@/layouts/AppLayout.vue";
 import ReportSkeleton from "@/components/ReportSkeleton.vue";
 import { setPageTitle } from "@/data/pageTitle";
 import { call } from "@/data/decrypt";
+import { toastReportLoaded, toastReportError } from "@/utils/reportToast";
 
 onMounted(() => {
 	setPageTitle("Combination Reconciliation");
@@ -317,6 +318,7 @@ async function runCheck() {
 		}
 
 		rows.value = message.data || [];
+		toastReportLoaded("Combination check", rows.value.length);
 		lastQuery.financialYear = fy;
 		lastQuery.month = month;
 		hasChecked.value = true;
@@ -324,6 +326,7 @@ async function runCheck() {
 		if (token !== requestToken) return;
 		error.value =
 			e?.messages?.[0] || e?.message || "Request failed. Check the Error Log for details.";
+		toastReportError("Combination check", error.value);
 	} finally {
 		if (token === requestToken) {
 			loading.value = false;
