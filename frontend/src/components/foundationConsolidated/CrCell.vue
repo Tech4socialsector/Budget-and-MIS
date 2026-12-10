@@ -32,31 +32,46 @@
   every other page, which is unaffected by this.
 -->
 <template>
-  <span v-if="noTooltip" class="tabular-nums">{{ display }}</span>
-  <AppTooltip v-else placement="top" :delay="150">
-    <span class="cursor-help border-b border-dotted border-gray-400 tabular-nums">{{ display }}</span>
-    <template #content>
-      <div class="text-[0.8125rem] font-semibold">{{ tooltipMain }}</div>
-      <div v-if="context" class="mt-0.5 text-[0.6875rem] font-normal text-gray-300">{{ context }}</div>
-    </template>
-  </AppTooltip>
+	<span v-if="noTooltip" class="tabular-nums">{{ display }}</span>
+	<AppTooltip v-else placement="top" :delay="150">
+		<span class="cursor-help border-b border-dotted border-gray-400 tabular-nums">{{
+			display
+		}}</span>
+		<template #content>
+			<div class="text-xs font-semibold">{{ tooltipMain }}</div>
+			<div v-if="context" class="mt-0.5 text-xs font-normal text-gray-300">
+				{{ context }}
+			</div>
+		</template>
+	</AppTooltip>
 </template>
 
 <script setup>
-import { computed, inject } from 'vue'
-import AppTooltip from '@/components/AppTooltip.vue'
-import { formatCrDash, formatFullRupees, formatCrTooltip, formatINR } from '@/data/foundationConsolidatedData'
+import { computed, inject } from "vue";
+import AppTooltip from "@/components/AppTooltip.vue";
+import {
+	formatCrDash,
+	formatFullRupees,
+	formatCrTooltip,
+	formatINR,
+} from "@/data/foundationConsolidatedData";
 
 const props = defineProps({
-  value: { type: Number, default: 0 },
-  mode: { type: String, default: 'cr' }, // 'cr' | 'inr'
-  context: { type: String, default: '' },
-})
+	value: { type: Number, default: 0 },
+	mode: { type: String, default: "cr" }, // 'cr' | 'inr'
+	context: { type: String, default: "" },
+});
 
-const pageShowFullNumbers = inject('misShowFullNumbers', null)
-const effectiveMode = computed(() => (pageShowFullNumbers ? (pageShowFullNumbers.value ? 'inr' : 'cr') : props.mode))
-const noTooltip = inject('misNoTooltip', false)
+const pageShowFullNumbers = inject("misShowFullNumbers", null);
+const effectiveMode = computed(() =>
+	pageShowFullNumbers ? (pageShowFullNumbers.value ? "inr" : "cr") : props.mode
+);
+const noTooltip = inject("misNoTooltip", false);
 
-const display = computed(() => (effectiveMode.value === 'inr' ? formatINR(props.value) : formatCrDash(props.value)))
-const tooltipMain = computed(() => (effectiveMode.value === 'inr' ? formatCrTooltip(props.value) : formatFullRupees(props.value)))
+const display = computed(() =>
+	effectiveMode.value === "inr" ? formatINR(props.value) : formatCrDash(props.value)
+);
+const tooltipMain = computed(() =>
+	effectiveMode.value === "inr" ? formatCrTooltip(props.value) : formatFullRupees(props.value)
+);
 </script>
