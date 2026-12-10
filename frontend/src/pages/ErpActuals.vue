@@ -281,6 +281,7 @@ import ReportSkeleton from "@/components/ReportSkeleton.vue";
 import { setPageTitle } from "@/data/pageTitle";
 import { call } from "@/data/decrypt";
 import { exportErpActualsExcel } from "@/data/erpActualsExport";
+import { toastReportLoaded, toastReportError } from "@/utils/reportToast";
 
 setPageTitle("ERP Actuals");
 
