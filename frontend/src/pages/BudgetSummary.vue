@@ -33,7 +33,7 @@
 						/>
 						<p
 							v-if="themeMappingEmpty"
-							class="mt-1 text-[0.6875rem] text-amber-600 dark:text-amber-400"
+							class="mt-1 text-xs text-amber-600 dark:text-amber-400"
 						>
 							No units/cost centers are set up for this Operating Unit yet - showing
 							all data instead.

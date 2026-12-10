@@ -84,7 +84,7 @@
 
 			<div
 				v-else-if="!hasFetched"
-				class="rounded-lg border border-gray-200 bg-white p-16 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
+				class="rounded-lg border border-gray-200 bg-white p-8 text-center text-sm text-gray-500 sm:p-16 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
 			>
 				Select an API, Financial Year and Month, then click Fetch.
 			</div>
@@ -129,12 +129,12 @@
 
 				<div
 					v-if="!allRows.length"
-					class="rounded-lg border border-gray-200 bg-white p-16 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
+					class="rounded-lg border border-gray-200 bg-white p-8 text-center text-sm text-gray-500 sm:p-16 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
 				>
 					No rows returned.
 				</div>
 				<template v-else>
-					<div class="flex items-center justify-between gap-4">
+					<div class="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
 						<div class="text-xs text-gray-500 dark:text-gray-400">
 							Showing {{ pagedRangeLabel }} of {{ visibleRows.length }} filtered rows
 							({{ allRows.length }} total)
@@ -237,7 +237,7 @@
 
 					<div
 						v-if="totalPages > 1"
-						class="flex items-center justify-between gap-4 text-xs text-gray-500 dark:text-gray-400"
+						class="flex flex-wrap items-center justify-between gap-2 sm:gap-4 text-xs text-gray-500 dark:text-gray-400"
 					>
 						<div>Page {{ currentPage }} of {{ totalPages }}</div>
 						<div class="flex items-center gap-2">
@@ -281,7 +281,6 @@ import ReportSkeleton from "@/components/ReportSkeleton.vue";
 import { setPageTitle } from "@/data/pageTitle";
 import { call } from "@/data/decrypt";
 import { exportErpActualsExcel } from "@/data/erpActualsExport";
-import { toastReportLoaded, toastReportError } from "@/utils/reportToast";
 
 setPageTitle("ERP Actuals");
 

@@ -24,6 +24,32 @@ html {
   below is the older viewport-width clamp, used only if that script
   didn't run. */
   font-size: var(--root-px, clamp(14px, calc(10.667px + 0.2778vw), 16px));
+  -webkit-tap-highlight-color: transparent;
+}
+/* No pull-to-refresh / rubber-band chaining out of the app shell (scroll
+happens in inner containers). */
+html,
+body {
+  overscroll-behavior: none;
+}
+/* Removes the double-tap-zoom delay on controls without disabling pinch zoom. */
+a,
+button,
+[role='button'],
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}
+/* iOS Safari zooms the page on focus of any input under 16px; the app's
+13px body scale stays on desktop, only touch devices get 16px. */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 /* frappe-ui's Tailwind plugin compiles .text-xs (and its own separate
@@ -41,7 +67,7 @@ everything else. */
   font-size: 0.75rem;
 }
 .text-p-2xs {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
 }
 .text-p-xs {
   font-size: 0.75rem;
@@ -50,7 +76,7 @@ everything else. */
   font-size: 0.8125rem;
 }
 .text-p-base {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
 /* App-wide density tightening - frappe-ui's own components (Select,
@@ -317,6 +343,7 @@ div.absolute.inset-x-0.bottom-6:has(> .selection-bar) {
      Windows with MS Office: Gill Sans MT), otherwise the closest
      humanist sans-serif in the list. */
   font-family: 'Gill Sans', 'Gill Sans MT', 'Gill Sans Nova', Calibri, 'Trebuchet MS', sans-serif;
+  font-weight: 500;
   border-bottom: 1px solid #e2e6ea;
   border-left: 1px solid #e2e6ea;
   white-space: nowrap;
@@ -357,8 +384,10 @@ div.absolute.inset-x-0.bottom-6:has(> .selection-bar) {
 [data-theme='dark'] .fc-row-head {
   background-color: rgb(37 60 92 / 0.4);
 }
-.fc-row-head:hover {
-  filter: brightness(0.97);
+@media (hover: hover) and (pointer: fine) {
+  .fc-row-head:hover {
+    filter: brightness(0.97);
+  }
 }
 
 /* Sub-head-level rows: light blue tint, lighter than .fc-row-head's
@@ -372,8 +401,10 @@ div.absolute.inset-x-0.bottom-6:has(> .selection-bar) {
 [data-theme='dark'] .fc-row-sub {
   background-color: rgb(37 60 92 / 0.2);
 }
-.fc-row-sub:hover {
-  filter: brightness(0.97);
+@media (hover: hover) and (pointer: fine) {
+  .fc-row-sub:hover {
+    filter: brightness(0.97);
+  }
 }
 /* A little breathing room where a parent row's sub-items begin - the FIRST
    sub-row right after a non-sub row gets extra top padding on its cells
@@ -416,10 +447,12 @@ tr:not(.fc-row-sub) + .fc-row-sub .fc-td {
 .fc-subtotal-row {
   background-color: #dceafd;
   color: #1e5fa8;
+  font-weight: 700;
 }
 .ppt-total-row .fc-td,
 .fc-subtotal-row .fc-td {
   color: #1e5fa8;
+  font-weight: 700;
 }
 :root:not([data-theme='light']) .ppt-total-row,
 [data-theme='dark'] .ppt-total-row,
@@ -576,4 +609,13 @@ tr:not(.fc-row-sub) + .fc-row-sub .fc-td {
 }
 .tb-check-table thead .fc-th-tb-sub {
   text-align: center;
+}
+
+/* Type scale (rem, scales with --root-px):
+   caption 12px  .text-xs / p-2xs / p-xs  - badges, helper text, micro labels
+   body    13px  .text-sm / base / p-sm / p-base, tables, cards, inputs
+   subhead 16px  .text-lg                 - section/card headings
+   heading 20px  .text-xl   title 24px  .text-2xl (Tailwind defaults) */
+.text-lg {
+  font-size: 1rem;
 }

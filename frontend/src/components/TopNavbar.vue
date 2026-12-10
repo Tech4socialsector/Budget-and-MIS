@@ -88,7 +88,9 @@
 				"
 				aria-label="Switch theme"
 				@click="toggleTheme"
-			/>
+			>
+				<LucideIcon :name="currentTheme === 'dark' ? 'moon' : 'sun'" class="h-4 w-4" />
+			</Button>
 			<!-- Frappe Flow: opens Flow's own chat panel.
       Only shown when Frappe loaded Flow's launcher for this user (see
       data/flow.js). Ctrl/Cmd+I toggles the same panel. -->
@@ -154,7 +156,7 @@
 								{{ session.user }}
 							</p>
 							<span
-								class="mt-1 inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[0.6875rem] font-medium"
+								class="mt-1 inline-flex items-center gap-1 rounded-full px-1.5 py-px text-xs font-medium"
 								:class="
 									isAdmin
 										? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300'
@@ -194,8 +196,10 @@
 .flow-btn {
 	animation: flow-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
-.flow-btn:hover .flow-sparkle {
-	animation: flow-twinkle 0.7s ease-in-out;
+@media (hover: hover) and (pointer: fine) {
+	.flow-btn:hover .flow-sparkle {
+		animation: flow-twinkle 0.7s ease-in-out;
+	}
 }
 .flow-label {
 	display: inline-block;
@@ -243,7 +247,7 @@
 /* Breadcrumb trail at 14px, matching Janadhikara's header (set here
 rather than via text-base, which index.css tightens for chrome text). */
 .navbar-crumbs {
-	font-size: 0.875rem;
+	font-size: 0.8125rem;
 	line-height: 1.25rem;
 }
 
@@ -265,7 +269,7 @@ reading as too thin/small next to the "Budi" AI-assistant label at the same
 visual position on an adjacent page. Sized explicitly instead of riding
 whatever the shared text-sm/text-base step happens to be. */
 .account-name {
-	font-size: 0.875rem;
+	font-size: 0.8125rem;
 	font-weight: 600;
 	line-height: 1.25rem;
 }
@@ -275,7 +279,7 @@ whatever the shared text-sm/text-base step happens to be. */
 }
 
 .navbar-brand-title {
-	font-size: 0.875rem;
+	font-size: 0.8125rem;
 }
 
 /* A breathing ring around the badge circle PLUS a gentle pulse on the

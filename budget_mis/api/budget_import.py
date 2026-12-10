@@ -53,19 +53,29 @@ same convention the template itself was written with.
 
 import frappe
 import openpyxl
-
-from frappe.utils import get_fullname, now_datetime, get_datetime_str
+from frappe import _
+from frappe.utils import get_datetime_str, get_fullname, now_datetime
 
 from budget_mis.utils import (
-	is_finance_admin,
-	get_allowed_units,
 	get_allowed_cost_centers,
 	get_allowed_location_codes,
+	get_allowed_units,
+	is_finance_admin,
 )
 
 MONTH_COLUMNS = [
-	"april", "may", "june", "july", "august", "september",
-	"october", "november", "december", "january", "february", "march",
+	"april",
+	"may",
+	"june",
+	"july",
+	"august",
+	"september",
+	"october",
+	"november",
+	"december",
+	"january",
+	"february",
+	"march",
 ]
 
 # 0-based column indices, matching generate_budget_template's `headers` list.
@@ -93,9 +103,16 @@ COL_MONTH_START = 15  # April .. March = columns 15-26 inclusive
 
 def _read_rows(file_url):
 	file_doc = frappe.get_doc("File", {"file_url": file_url})
+	# get_doc does not check permissions: without this, any logged-in user
+	# could point file_url at someone else's private upload and have it
+	# parsed/echoed back in the preview.
+	file_doc.check_permission("read")
+	if not (file_doc.file_name or "").lower().endswith((".xlsx", ".xlsm")):
+		frappe.throw(_("Only .xlsx budget import files are supported."))
 	content = file_doc.get_content()
 
 	import io
+
 	workbook = openpyxl.load_workbook(io.BytesIO(content), data_only=True)
 	worksheet = workbook.worksheets[0]
 
@@ -119,9 +136,13 @@ def _read_rows(file_url):
 		financial_year = row[COL_FINANCIAL_YEAR] or (group["financial_year"] if group else None)
 		unit_description = row[COL_UNIT_DESCRIPTION] or (group["unit_description"] if group else None)
 		cost_center_erp = row[COL_COST_CENTER_ERP] or (group["cost_center_erp"] if group else None)
-		cost_center_description = row[COL_COST_CENTER_DESCRIPTION] or (group["cost_center_description"] if group else None)
+		cost_center_description = row[COL_COST_CENTER_DESCRIPTION] or (
+			group["cost_center_description"] if group else None
+		)
 		location_code_erp = row[COL_LOCATION_CODE_ERP] or (group["location_code_erp"] if group else None)
-		location_description = row[COL_LOCATION_DESCRIPTION] or (group["location_description"] if group else None)
+		location_description = row[COL_LOCATION_DESCRIPTION] or (
+			group["location_description"] if group else None
+		)
 		state = row[COL_STATE] or (group["state"] if group else None)
 		uploaded_by = row[COL_UPLOADED_BY] or (group["uploaded_by"] if group else None)
 
@@ -152,29 +173,31 @@ def _read_rows(file_url):
 		def _s(value):
 			return str(value).strip() if value not in (None, "") else None
 
-		rows.append({
-			"excel_row": excel_row_num,
-			"unit": _s(unit),
-			"cost_center": _s(cost_center),
-			"location_code": _s(location_code),
-			"financial_year": _s(financial_year),
-			"type_of_expense_id": _s(type_of_expense_id),
-			"months": months,
-			# Parent (Finance Budget) display fields - purely descriptive,
-			# never used for matching/writing (commit_budget_import's own
-			# matching is still by the real doc-name identity fields above).
-			"unit_description": _s(unit_description),
-			"cost_center_erp": _s(cost_center_erp),
-			"cost_center_description": _s(cost_center_description),
-			"location_code_erp": _s(location_code_erp),
-			"location_description": _s(location_description),
-			"state": _s(state),
-			"uploaded_by": _s(uploaded_by),
-			# Child (Finance Budget Amounts) display fields.
-			"head_of_expense": _s(row[COL_HEAD_OF_EXPENSE]),
-			"sub_head_of_expense": _s(row[COL_SUB_HEAD_OF_EXPENSE]),
-			"type_of_expense": _s(row[COL_TYPE_OF_EXPENSE]),
-		})
+		rows.append(
+			{
+				"excel_row": excel_row_num,
+				"unit": _s(unit),
+				"cost_center": _s(cost_center),
+				"location_code": _s(location_code),
+				"financial_year": _s(financial_year),
+				"type_of_expense_id": _s(type_of_expense_id),
+				"months": months,
+				# Parent (Finance Budget) display fields - purely descriptive,
+				# never used for matching/writing (commit_budget_import's own
+				# matching is still by the real doc-name identity fields above).
+				"unit_description": _s(unit_description),
+				"cost_center_erp": _s(cost_center_erp),
+				"cost_center_description": _s(cost_center_description),
+				"location_code_erp": _s(location_code_erp),
+				"location_description": _s(location_description),
+				"state": _s(state),
+				"uploaded_by": _s(uploaded_by),
+				# Child (Finance Budget Amounts) display fields.
+				"head_of_expense": _s(row[COL_HEAD_OF_EXPENSE]),
+				"sub_head_of_expense": _s(row[COL_SUB_HEAD_OF_EXPENSE]),
+				"type_of_expense": _s(row[COL_TYPE_OF_EXPENSE]),
+			}
+		)
 
 	return rows
 
@@ -193,41 +216,72 @@ def _validate_rows(rows, user):
 
 	for row in rows:
 		missing = [
-			f for f in ("unit", "cost_center", "location_code", "financial_year", "type_of_expense_id")
+			f
+			for f in ("unit", "cost_center", "location_code", "financial_year", "type_of_expense_id")
 			if not row.get(f)
 		]
 		if missing:
-			errors.append({"excel_row": row["excel_row"], "message": f"Missing required value(s): {', '.join(missing)}"})
+			errors.append(
+				{"excel_row": row["excel_row"], "message": f"Missing required value(s): {', '.join(missing)}"}
+			)
 			continue
 
 		if None in row["months"].values():
-			errors.append({"excel_row": row["excel_row"], "message": "One or more monthly amounts are not valid numbers"})
+			errors.append(
+				{
+					"excel_row": row["excel_row"],
+					"message": "One or more monthly amounts are not valid numbers",
+				}
+			)
 			continue
 
 		if not frappe.db.exists("Unit", row["unit"]):
 			errors.append({"excel_row": row["excel_row"], "message": f"Unknown Unit: {row['unit']}"})
 			continue
 		if not frappe.db.exists("Cost Center", row["cost_center"]):
-			errors.append({"excel_row": row["excel_row"], "message": f"Unknown Cost Center: {row['cost_center']}"})
+			errors.append(
+				{"excel_row": row["excel_row"], "message": f"Unknown Cost Center: {row['cost_center']}"}
+			)
 			continue
 		if not frappe.db.exists("Location Code", row["location_code"]):
-			errors.append({"excel_row": row["excel_row"], "message": f"Unknown Location Code: {row['location_code']}"})
+			errors.append(
+				{"excel_row": row["excel_row"], "message": f"Unknown Location Code: {row['location_code']}"}
+			)
 			continue
 		if not frappe.db.exists("Financial Year List", row["financial_year"]):
-			errors.append({"excel_row": row["excel_row"], "message": f"Unknown Financial Year: {row['financial_year']}"})
+			errors.append(
+				{"excel_row": row["excel_row"], "message": f"Unknown Financial Year: {row['financial_year']}"}
+			)
 			continue
 		if not frappe.db.exists("Expenses", row["type_of_expense_id"]):
-			errors.append({"excel_row": row["excel_row"], "message": f"Unknown Type of Expense: {row['type_of_expense_id']}"})
+			errors.append(
+				{
+					"excel_row": row["excel_row"],
+					"message": f"Unknown Type of Expense: {row['type_of_expense_id']}",
+				}
+			)
 			continue
 
 		if allowed_units is not None and row["unit"] not in allowed_units:
-			errors.append({"excel_row": row["excel_row"], "message": f"You do not have access to unit {row['unit']}"})
+			errors.append(
+				{"excel_row": row["excel_row"], "message": f"You do not have access to unit {row['unit']}"}
+			)
 			continue
 		if allowed_cost_centers is not None and row["cost_center"] not in allowed_cost_centers:
-			errors.append({"excel_row": row["excel_row"], "message": f"You do not have access to cost center {row['cost_center']}"})
+			errors.append(
+				{
+					"excel_row": row["excel_row"],
+					"message": f"You do not have access to cost center {row['cost_center']}",
+				}
+			)
 			continue
 		if allowed_locations is not None and row["location_code"] not in allowed_locations:
-			errors.append({"excel_row": row["excel_row"], "message": f"You do not have access to location code {row['location_code']}"})
+			errors.append(
+				{
+					"excel_row": row["excel_row"],
+					"message": f"You do not have access to location code {row['location_code']}",
+				}
+			)
 			continue
 
 		valid_rows.append(row)
@@ -266,7 +320,7 @@ def _existing_finance_budget_keys(valid_rows):
 
 
 @frappe.whitelist()
-def preview_budget_import(file_url):
+def preview_budget_import(file_url: str):
 	"""Parses and validates only - makes no changes. Returns a summary the
 	frontend shows the user before they confirm."""
 	user = frappe.session.user
@@ -336,7 +390,9 @@ def _render_groups_table(group_results):
 	)
 
 
-def _send_import_confirmation_email(user, financial_years, created, updated, rows_imported, group_results=None):
+def _send_import_confirmation_email(
+	user, financial_years, created, updated, rows_imported, group_results=None
+):
 	"""Fire-and-forget confirmation email for a just-completed budget import,
 	per Budget Import Email Settings (a singleton, System Manager-configurable
 	in Desk). Never raises - a notification failure must not undo or appear
@@ -383,7 +439,7 @@ def _send_import_confirmation_email(user, financial_years, created, updated, row
 
 
 @frappe.whitelist()
-def commit_budget_import(file_url):
+def commit_budget_import(file_url: str):
 	"""Re-parses file_url (never trusts a client-held copy of previously
 	-previewed rows) and writes Finance Budget / Finance Budget Amounts.
 	One Finance Budget parent per (unit, cost_center, location_code,
@@ -470,14 +526,16 @@ def commit_budget_import(file_url):
 
 		doc.save(ignore_permissions=True)
 
-		group_results.append({
-			"unit": unit,
-			"cost_center": cost_center,
-			"location_code": location_code,
-			"financial_year": financial_year,
-			"import_type": import_type,
-			"finance_budget": doc.name,
-		})
+		group_results.append(
+			{
+				"unit": unit,
+				"cost_center": cost_center,
+				"location_code": location_code,
+				"financial_year": financial_year,
+				"import_type": import_type,
+				"finance_budget": doc.name,
+			}
+		)
 
 	frappe.db.commit()
 
