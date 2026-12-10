@@ -27,7 +27,9 @@
 					{{ subtitle }}
 				</div>
 			</div>
-			<Badge :theme="status.theme" variant="subtle" size="sm" :label="status.label" />
+			<Badge :theme="status.theme" variant="subtle" size="sm" :label="status.label">
+				<template #prefix><FeatherIcon :name="status.icon" class="size-3" /></template>
+			</Badge>
 		</header>
 
 		<div class="flex items-center gap-3">
@@ -131,11 +133,16 @@ const utilPct = computed(() =>
 const remainingPct = computed(() => Math.max(0, 100 - utilPct.value));
 const dash = computed(() => `${(Math.min(100, utilPct.value) / 100) * CIRC} ${CIRC}`);
 
+// Utilisation bands: 80%+ is healthy (green), below 80% is yellow, and
+// anything over 100% is red. Each band carries an icon, not just a colour.
 const status = computed(() => {
-	if (utilPct.value > 100) return { label: "Over budget", theme: "red", color: "#dc2626" };
-	if (utilPct.value > 80) return { label: "At risk", theme: "red", color: "#dc2626" };
-	if (utilPct.value > 60) return { label: "Watch", theme: "orange", color: "#d97706" };
-	return { label: "On track", theme: "green", color: "#16a34a" };
+	if (utilPct.value > 100) {
+		return { label: "Over budget", icon: "alert-triangle", theme: "red", color: "#dc2626" };
+	}
+	if (utilPct.value >= 80) {
+		return { label: "On track", icon: "check-circle", theme: "green", color: "#16a34a" };
+	}
+	return { label: "Under target", icon: "clock", theme: "orange", color: "#d97706" };
 });
 
 const metrics = computed(() => [
