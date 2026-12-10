@@ -66,291 +66,417 @@
   unique to this tab that needed a manual trigger to isolate.
 -->
 <template>
-  <div class="flex flex-col gap-4">
-    <div v-if="loading" class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-      <ReportSkeleton variant="cards" label="Fetching trial balance..." :cols="6" />
-      <div class="px-5 pb-1 text-xs text-gray-500 dark:text-gray-400">Elapsed: {{ elapsedLabel }}</div>
-      <div v-if="elapsedSeconds > 60" class="max-w-md px-5 pb-5 text-xs text-amber-600 dark:text-amber-400">
-        This is still working - live PeopleSoft queries can take up to 3 minutes. Please stay on this page.
-      </div>
-    </div>
+	<div class="flex flex-col gap-4">
+		<div
+			v-if="loading"
+			class="rounded-lg border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
+		>
+			<ReportSkeleton variant="cards" label="Fetching trial balance..." :cols="6" />
+			<div class="px-5 pb-1 text-xs text-gray-500 dark:text-gray-400">
+				Elapsed: {{ elapsedLabel }}
+			</div>
+			<div
+				v-if="elapsedSeconds > 60"
+				class="max-w-md px-5 pb-5 text-xs text-amber-600 dark:text-amber-400"
+			>
+				This is still working - live PeopleSoft queries can take up to 3 minutes. Please
+				stay on this page.
+			</div>
+		</div>
 
-    <div v-else-if="error" class="flex items-center gap-3">
-      <ErrorMessage :message="error" />
-      <button class="text-sm text-fc-blue-mid underline" @click="fetchData">Retry</button>
-    </div>
+		<div v-else-if="error" class="flex items-center gap-3">
+			<ErrorMessage :message="error" />
+			<button class="text-sm text-fc-blue-mid underline" @click="fetchData">Retry</button>
+		</div>
 
-    <div v-else-if="!hasFetched" class="rounded-lg border border-gray-200 bg-white p-16 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
-      Select a Financial Year and Month above to load the trial balance.
-    </div>
+		<div
+			v-else-if="!hasFetched"
+			class="rounded-lg border border-gray-200 bg-white p-16 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
+		>
+			Select a Financial Year and Month above to load the trial balance.
+		</div>
 
-    <ErrorMessage v-else-if="statusFailed" :message="statusFailedMessage" />
+		<ErrorMessage v-else-if="statusFailed" :message="statusFailedMessage" />
 
-    <template v-else>
-      <div v-if="!tableRows.length" class="rounded-lg border border-gray-200 bg-white p-16 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
-        No rows returned.
-      </div>
-      <div v-else class="fc-scroll-wrapper">
-        <!-- Two separate header layouts, one per Operating Expenses state, so
+		<template v-else>
+			<div
+				v-if="!tableRows.length"
+				class="rounded-lg border border-gray-200 bg-white p-16 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
+			>
+				No rows returned.
+			</div>
+			<div v-else class="fc-scroll-wrapper">
+				<!-- Two separate header layouts, one per Operating Expenses state, so
         every rowspan always matches the number of header rows that actually
         exist. Collapsed has 2 header rows (heads, then TB/MIS); expanded has
         3 (heads, sub-heads, TB/MIS). A single shared header whose sub-head
         row was removed by v-if left rowspan=3 cells pointing at a row that
         no longer existed, pushing the TB/MIS cells out past the MIS column.
         Collapsed: 12 columns. Expanded: 26 columns. -->
-        <table class="fc-table tb-check-table w-full min-w-[1200px] text-sm">
-          <thead v-if="opexOpen" key="thead-expanded">
-            <tr class="fc-thead-main">
-              <th rowspan="3" class="fc-th text-left">Unit</th>
-              <th rowspan="2" colspan="2" class="fc-th cursor-pointer select-none text-center" @click="drillIntoHead('capex')">
-                {{ capexHead.label }}
-              </th>
-              <th :colspan="opexHead.columns.length * 2" class="fc-th cursor-pointer select-none text-center" @click="drillIntoHead('opex')">
-                <span @click.stop="opexOpen = false">{{ opexHead.label }} <span class="text-white/70">▲</span></span>
-              </th>
-              <th rowspan="2" colspan="2" class="fc-th text-center">{{ columnLabel('total opex') }}</th>
-              <th rowspan="2" colspan="2" class="fc-th cursor-pointer select-none text-center" @click="drillIntoHead('covid')">
-                {{ covidHead.label }}
-              </th>
-              <th rowspan="2" colspan="2" class="fc-th cursor-pointer select-none text-center" @click="drillIntoConsolidated">
-                {{ columnLabel('grand total') }}
-              </th>
-              <th rowspan="2" colspan="3" class="fc-th text-center">Variance</th>
-            </tr>
-            <tr class="fc-thead-sub">
-              <th
-                v-for="key in opexHead.columns"
-                :key="key"
-                colspan="2"
-                class="fc-th-tb-sub cursor-pointer select-none text-center"
-                @click="drillIntoSubHead(key)"
-              >
-                {{ columnLabel(key) }}
-              </th>
-            </tr>
-            <tr class="fc-thead-sub">
-              <th class="fc-th-sub-row3 text-right">TB</th>
-              <th class="fc-th-sub-row3 text-right">MIS</th>
-              <template v-for="key in opexHead.columns" :key="key">
-                <th class="fc-th-sub-row3 text-right">TB</th>
-                <th class="fc-th-sub-row3 text-right">MIS</th>
-              </template>
-              <th class="fc-th-sub-row3 text-right">TB</th>
-              <th class="fc-th-sub-row3 text-right">MIS</th>
-              <th class="fc-th-sub-row3 text-right">TB</th>
-              <th class="fc-th-sub-row3 text-right">MIS</th>
-              <th class="fc-th-sub-row3 text-right">TB</th>
-              <th class="fc-th-sub-row3 text-right">MIS</th>
-              <th class="fc-th-sub-row3 text-right">Capex</th>
-              <th class="fc-th-sub-row3 text-right">Opex</th>
-              <th class="fc-th-sub-row3 text-right">Total</th>
-            </tr>
-          </thead>
-          <thead v-else key="thead-collapsed">
-            <tr class="fc-thead-main">
-              <th rowspan="2" class="fc-th text-left">Unit</th>
-              <th colspan="2" class="fc-th cursor-pointer select-none text-center" @click="drillIntoHead('capex')">
-                {{ capexHead.label }}
-              </th>
-              <th colspan="2" class="fc-th cursor-pointer select-none text-center" @click="drillIntoHead('opex')">
-                <span @click.stop="opexOpen = true">{{ opexHead.label }} <span class="text-white/70">▼</span></span>
-              </th>
-              <th colspan="2" class="fc-th cursor-pointer select-none text-center" @click="drillIntoHead('covid')">
-                {{ covidHead.label }}
-              </th>
-              <th colspan="2" class="fc-th cursor-pointer select-none text-center" @click="drillIntoConsolidated">
-                {{ columnLabel('grand total') }}
-              </th>
-              <th colspan="3" class="fc-th text-center">Variance</th>
-            </tr>
-            <tr class="fc-thead-sub">
-              <th class="fc-th-sub-row3 text-right">TB</th>
-              <th class="fc-th-sub-row3 text-right">MIS</th>
-              <th class="fc-th-sub-row3 text-right">TB</th>
-              <th class="fc-th-sub-row3 text-right">MIS</th>
-              <th class="fc-th-sub-row3 text-right">TB</th>
-              <th class="fc-th-sub-row3 text-right">MIS</th>
-              <th class="fc-th-sub-row3 text-right">TB</th>
-              <th class="fc-th-sub-row3 text-right">MIS</th>
-              <th class="fc-th-sub-row3 text-right">Capex</th>
-              <th class="fc-th-sub-row3 text-right">Opex</th>
-              <th class="fc-th-sub-row3 text-right">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="(row, i) in tableRows"
-              :key="i"
-              class="cursor-pointer"
-              :class="row.is_total ? 'fc-row-grand' : ''"
-              @click="drillIntoUnit(row)"
-            >
-              <td class="fc-td text-left font-medium">{{ row.unit }}</td>
-              <td class="fc-td text-right">{{ formatAmount(row.values.capex?.tb) }}</td>
-              <td class="fc-td text-right">{{ formatAmount(row.values.capex?.mis) }}</td>
-              <template v-if="opexOpen">
-                <template v-for="key in opexHead.columns" :key="key">
-                  <td class="fc-td text-right">{{ formatAmount(row.values[key]?.tb) }}</td>
-                  <td class="fc-td text-right">{{ formatAmount(row.values[key]?.mis) }}</td>
-                </template>
-              </template>
-              <td class="fc-td text-right">{{ formatAmount(row.values['total opex']?.tb) }}</td>
-              <td class="fc-td text-right">{{ formatAmount(row.values['total opex']?.mis) }}</td>
-              <td class="fc-td text-right">{{ formatAmount(row.values.covid?.tb) }}</td>
-              <td class="fc-td text-right">{{ formatAmount(row.values.covid?.mis) }}</td>
-              <td class="fc-td text-right font-semibold">{{ formatAmount(row.values['grand total']?.tb) }}</td>
-              <td class="fc-td text-right font-semibold">{{ formatAmount(row.values['grand total']?.mis) }}</td>
-              <td class="fc-td text-right">{{ formatAmount(row.values.variance?.capex) }}</td>
-              <td class="fc-td text-right">{{ formatAmount(row.values.variance?.opex) }}</td>
-              <td class="fc-td text-right font-semibold">{{ formatAmount(row.values.variance?.total) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+				<table class="fc-table tb-check-table w-full min-w-[1200px] text-sm">
+					<thead v-if="opexOpen" key="thead-expanded">
+						<tr class="fc-thead-main">
+							<th rowspan="3" class="fc-th text-left">Unit</th>
+							<th
+								rowspan="2"
+								colspan="2"
+								class="fc-th cursor-pointer select-none text-center"
+								@click="drillIntoHead('capex')"
+							>
+								{{ capexHead.label }}
+							</th>
+							<th
+								:colspan="opexHead.columns.length * 2"
+								class="fc-th cursor-pointer select-none text-center"
+								@click="drillIntoHead('opex')"
+							>
+								<span @click.stop="opexOpen = false"
+									>{{ opexHead.label }}
+									<span class="text-white/70">▲</span></span
+								>
+							</th>
+							<th rowspan="2" colspan="2" class="fc-th text-center">
+								{{ columnLabel("total opex") }}
+							</th>
+							<th
+								rowspan="2"
+								colspan="2"
+								class="fc-th cursor-pointer select-none text-center"
+								@click="drillIntoHead('covid')"
+							>
+								{{ covidHead.label }}
+							</th>
+							<th
+								rowspan="2"
+								colspan="2"
+								class="fc-th cursor-pointer select-none text-center"
+								@click="drillIntoConsolidated"
+							>
+								{{ columnLabel("grand total") }}
+							</th>
+							<th rowspan="2" colspan="3" class="fc-th text-center">Variance</th>
+						</tr>
+						<tr class="fc-thead-sub">
+							<th
+								v-for="key in opexHead.columns"
+								:key="key"
+								colspan="2"
+								class="fc-th-tb-sub cursor-pointer select-none text-center"
+								@click="drillIntoSubHead(key)"
+							>
+								{{ columnLabel(key) }}
+							</th>
+						</tr>
+						<tr class="fc-thead-sub">
+							<th class="fc-th-sub-row3 text-right">TB</th>
+							<th class="fc-th-sub-row3 text-right">MIS</th>
+							<template v-for="key in opexHead.columns" :key="key">
+								<th class="fc-th-sub-row3 text-right">TB</th>
+								<th class="fc-th-sub-row3 text-right">MIS</th>
+							</template>
+							<th class="fc-th-sub-row3 text-right">TB</th>
+							<th class="fc-th-sub-row3 text-right">MIS</th>
+							<th class="fc-th-sub-row3 text-right">TB</th>
+							<th class="fc-th-sub-row3 text-right">MIS</th>
+							<th class="fc-th-sub-row3 text-right">TB</th>
+							<th class="fc-th-sub-row3 text-right">MIS</th>
+							<th class="fc-th-sub-row3 text-right">Capex</th>
+							<th class="fc-th-sub-row3 text-right">Opex</th>
+							<th class="fc-th-sub-row3 text-right">Total</th>
+						</tr>
+					</thead>
+					<thead v-else key="thead-collapsed">
+						<tr class="fc-thead-main">
+							<th rowspan="2" class="fc-th text-left">Unit</th>
+							<th
+								colspan="2"
+								class="fc-th cursor-pointer select-none text-center"
+								@click="drillIntoHead('capex')"
+							>
+								{{ capexHead.label }}
+							</th>
+							<th
+								colspan="2"
+								class="fc-th cursor-pointer select-none text-center"
+								@click="drillIntoHead('opex')"
+							>
+								<span @click.stop="opexOpen = true"
+									>{{ opexHead.label }}
+									<span class="text-white/70">▼</span></span
+								>
+							</th>
+							<th
+								colspan="2"
+								class="fc-th cursor-pointer select-none text-center"
+								@click="drillIntoHead('covid')"
+							>
+								{{ covidHead.label }}
+							</th>
+							<th
+								colspan="2"
+								class="fc-th cursor-pointer select-none text-center"
+								@click="drillIntoConsolidated"
+							>
+								{{ columnLabel("grand total") }}
+							</th>
+							<th colspan="3" class="fc-th text-center">Variance</th>
+						</tr>
+						<tr class="fc-thead-sub">
+							<th class="fc-th-sub-row3 text-right">TB</th>
+							<th class="fc-th-sub-row3 text-right">MIS</th>
+							<th class="fc-th-sub-row3 text-right">TB</th>
+							<th class="fc-th-sub-row3 text-right">MIS</th>
+							<th class="fc-th-sub-row3 text-right">TB</th>
+							<th class="fc-th-sub-row3 text-right">MIS</th>
+							<th class="fc-th-sub-row3 text-right">TB</th>
+							<th class="fc-th-sub-row3 text-right">MIS</th>
+							<th class="fc-th-sub-row3 text-right">Capex</th>
+							<th class="fc-th-sub-row3 text-right">Opex</th>
+							<th class="fc-th-sub-row3 text-right">Total</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr
+							v-for="(row, i) in tableRows"
+							:key="i"
+							class="cursor-pointer"
+							:class="row.is_total ? 'fc-row-grand' : ''"
+							@click="drillIntoUnit(row)"
+						>
+							<td class="fc-td text-left font-medium">{{ row.unit }}</td>
+							<td class="fc-td text-right">
+								{{ formatAmount(row.values.capex?.tb) }}
+							</td>
+							<td class="fc-td text-right">
+								{{ formatAmount(row.values.capex?.mis) }}
+							</td>
+							<template v-if="opexOpen">
+								<template v-for="key in opexHead.columns" :key="key">
+									<td class="fc-td text-right">
+										{{ formatAmount(row.values[key]?.tb) }}
+									</td>
+									<td class="fc-td text-right">
+										{{ formatAmount(row.values[key]?.mis) }}
+									</td>
+								</template>
+							</template>
+							<td class="fc-td text-right">
+								{{ formatAmount(row.values["total opex"]?.tb) }}
+							</td>
+							<td class="fc-td text-right">
+								{{ formatAmount(row.values["total opex"]?.mis) }}
+							</td>
+							<td class="fc-td text-right">
+								{{ formatAmount(row.values.covid?.tb) }}
+							</td>
+							<td class="fc-td text-right">
+								{{ formatAmount(row.values.covid?.mis) }}
+							</td>
+							<td class="fc-td text-right font-semibold">
+								{{ formatAmount(row.values["grand total"]?.tb) }}
+							</td>
+							<td class="fc-td text-right font-semibold">
+								{{ formatAmount(row.values["grand total"]?.mis) }}
+							</td>
+							<td class="fc-td text-right">
+								{{ formatAmount(row.values.variance?.capex) }}
+							</td>
+							<td class="fc-td text-right">
+								{{ formatAmount(row.values.variance?.opex) }}
+							</td>
+							<td class="fc-td text-right font-semibold">
+								{{ formatAmount(row.values.variance?.total) }}
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
 
-      <!-- Column-header drill-downs (main head/sub-head/Total, consolidated
+			<!-- Column-header drill-downs (main head/sub-head/Total, consolidated
       across every unit) still use the shared BudgetDrilldownModal and its
       Head/Sub-head/Item/GL tree - only a UNIT ROW click now opens the new,
       Trial Balance-specific modal instead (see drillIntoUnit). -->
-      <BudgetDrilldownModal v-model="drilldownOpen" :node="drilldownNode" total-mode="ytd" />
+			<BudgetDrilldownModal v-model="drilldownOpen" :node="drilldownNode" total-mode="ytd" />
 
-      <TrialBalanceDrilldownModal v-model="unitDrilldownOpen" :node="unitDrilldownNode" />
+			<TrialBalanceDrilldownModal v-model="unitDrilldownOpen" :node="unitDrilldownNode" />
 
-      <div class="mt-4">
-        <div class="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Adjustment</div>
-        <ErrorMessage v-if="adjustmentError" :message="adjustmentError" />
-        <div v-else-if="!adjustmentTableRows.length" class="rounded-lg border border-gray-200 bg-white p-10 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
-          No adjustment rows for this period.
-        </div>
-        <div v-else class="fc-scroll-wrapper">
-          <table class="fc-table w-full min-w-[1000px] text-sm">
-            <thead>
-              <tr class="fc-thead-main">
-                <th class="fc-th text-left">Category</th>
-                <th v-for="col in adjustmentColumns" :key="col.key" class="fc-th text-right">
-                  {{ col.label }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="(row, i) in adjustmentTableRows"
-                :key="i"
-                :class="row.is_total ? 'fc-row-grand' : ''"
-              >
-                <td class="fc-td text-left font-medium">{{ row.label }}</td>
-                <td
-                  v-for="col in adjustmentColumns"
-                  :key="col.key"
-                  class="fc-td text-right"
-                  :class="col.key === 'total' ? 'font-semibold' : ''"
-                >
-                  {{ formatAmount(row.values[col.key]) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+			<div class="mt-4">
+				<div class="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
+					Adjustment
+				</div>
+				<ErrorMessage v-if="adjustmentError" :message="adjustmentError" />
+				<div
+					v-else-if="!adjustmentTableRows.length"
+					class="rounded-lg border border-gray-200 bg-white p-10 text-center text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400"
+				>
+					No adjustment rows for this period.
+				</div>
+				<div v-else class="fc-scroll-wrapper">
+					<table class="fc-table w-full min-w-[1000px] text-sm">
+						<thead>
+							<tr class="fc-thead-main">
+								<th class="fc-th text-left">Category</th>
+								<th
+									v-for="col in adjustmentColumns"
+									:key="col.key"
+									class="fc-th text-right"
+								>
+									{{ col.label }}
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr
+								v-for="(row, i) in adjustmentTableRows"
+								:key="i"
+								:class="row.is_total ? 'fc-row-grand' : ''"
+							>
+								<td class="fc-td text-left font-medium">{{ row.label }}</td>
+								<td
+									v-for="col in adjustmentColumns"
+									:key="col.key"
+									class="fc-td text-right"
+									:class="col.key === 'total' ? 'font-semibold' : ''"
+								>
+									{{ formatAmount(row.values[col.key]) }}
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
 
-      <div v-if="!adjustmentError && adjustmentUnitRows.length" class="mt-4">
-        <div class="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">Adjustment by Unit</div>
-        <div class="fc-scroll-wrapper">
-          <table class="fc-table w-full min-w-[1000px] text-sm">
-            <thead>
-              <tr class="fc-thead-main">
-                <th class="fc-th text-left">Unit</th>
-                <th v-for="col in adjustmentColumns" :key="col.key" class="fc-th text-right">
-                  {{ col.label }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="(row, i) in adjustmentUnitRows"
-                :key="i"
-                :class="row.is_total ? 'fc-row-grand' : ''"
-              >
-                <td class="fc-td text-left font-medium">{{ row.label }}</td>
-                <td
-                  v-for="col in adjustmentColumns"
-                  :key="col.key"
-                  class="fc-td text-right"
-                  :class="[
-                    col.key === 'total' ? 'font-semibold' : '',
-                    row.values[col.key] ? 'cursor-pointer hover:underline' : '',
-                  ]"
-                  :title="row.values[col.key] ? 'Click to see the adjustment lines' : ''"
-                  @click="row.values[col.key] && openAdjustmentDrilldown(row, col.key)"
-                >
-                  {{ formatAmount(row.values[col.key]) }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <AdjustmentDrilldownModal
-        v-if="adjustmentDrilldown"
-        v-model="adjustmentDrilldownOpen"
-        :financial-year="financialYear"
-        :month="month"
-        :accounting-period="MONTH_TO_PERIOD[month]"
-        :unit="adjustmentDrilldown.unit"
-        :unit-label="adjustmentDrilldown.label"
-        :method="adjustmentDrilldown.method"
-      />
-    </template>
-  </div>
+			<div v-if="!adjustmentError && adjustmentUnitRows.length" class="mt-4">
+				<div class="mb-2 text-sm font-semibold text-gray-700 dark:text-gray-300">
+					Adjustment by Unit
+				</div>
+				<div class="fc-scroll-wrapper">
+					<table class="fc-table w-full min-w-[1000px] text-sm">
+						<thead>
+							<tr class="fc-thead-main">
+								<th class="fc-th text-left">Unit</th>
+								<th
+									v-for="col in adjustmentColumns"
+									:key="col.key"
+									class="fc-th text-right"
+								>
+									{{ col.label }}
+								</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr
+								v-for="(row, i) in adjustmentUnitRows"
+								:key="i"
+								:class="row.is_total ? 'fc-row-grand' : ''"
+							>
+								<td class="fc-td text-left font-medium">{{ row.label }}</td>
+								<td
+									v-for="col in adjustmentColumns"
+									:key="col.key"
+									class="fc-td text-right"
+									:class="[
+										col.key === 'total' ? 'font-semibold' : '',
+										row.values[col.key]
+											? 'cursor-pointer hover:underline'
+											: '',
+									]"
+									:title="
+										row.values[col.key]
+											? 'Click to see the adjustment lines'
+											: ''
+									"
+									@click="
+										row.values[col.key] &&
+											openAdjustmentDrilldown(row, col.key)
+									"
+								>
+									{{ formatAmount(row.values[col.key]) }}
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</div>
+			<AdjustmentDrilldownModal
+				v-if="adjustmentDrilldown"
+				v-model="adjustmentDrilldownOpen"
+				:financial-year="financialYear"
+				:month="month"
+				:accounting-period="MONTH_TO_PERIOD[month]"
+				:unit="adjustmentDrilldown.unit"
+				:unit-label="adjustmentDrilldown.label"
+				:method="adjustmentDrilldown.method"
+			/>
+		</template>
+	</div>
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent, inject, onBeforeUnmount, ref, watch } from 'vue'
-import { ErrorMessage } from 'frappe-ui'
-import ReportSkeleton from '@/components/ReportSkeleton.vue'
-import BudgetDrilldownModal from '@/components/BudgetDrilldownModal.vue'
-import TrialBalanceDrilldownModal from './TrialBalanceDrilldownModal.vue'
-const AdjustmentDrilldownModal = defineAsyncComponent(() => import('./AdjustmentDrilldownModal.vue'))
-import { call } from '@/data/decrypt'
-import { formatCrDash } from '@/data/foundationConsolidatedData'
-import { getCachedTrialBalance, setCachedTrialBalance } from '@/data/trialBalanceCache'
+import { computed, defineAsyncComponent, inject, onBeforeUnmount, ref, watch } from "vue";
+import { ErrorMessage } from "frappe-ui";
+import ReportSkeleton from "@/components/ReportSkeleton.vue";
+import BudgetDrilldownModal from "@/components/BudgetDrilldownModal.vue";
+import TrialBalanceDrilldownModal from "./TrialBalanceDrilldownModal.vue";
+const AdjustmentDrilldownModal = defineAsyncComponent(() =>
+	import("./AdjustmentDrilldownModal.vue")
+);
+import { call } from "@/data/decrypt";
+import { formatCrDash } from "@/data/foundationConsolidatedData";
+import { getCachedTrialBalance, setCachedTrialBalance } from "@/data/trialBalanceCache";
+import { toastReportLoaded, toastReportError } from "@/utils/reportToast";
 
 const props = defineProps({
-  financialYear: { type: String, default: '' },
-  month: { type: String, default: '' },
-})
+	financialYear: { type: String, default: "" },
+	month: { type: String, default: "" },
+});
 
 // April = accounting period 1 ... March = 12 - matches
 // budget_mis.api.helper.get_accounting_period_from_month.
 const MONTH_TO_PERIOD = {
-  April: 1, May: 2, June: 3, July: 4, August: 5, September: 6,
-  October: 7, November: 8, December: 9, January: 10, February: 11, March: 12,
-}
+	April: 1,
+	May: 2,
+	June: 3,
+	July: 4,
+	August: 5,
+	September: 6,
+	October: 7,
+	November: 8,
+	December: 9,
+	January: 10,
+	February: 11,
+	March: 12,
+};
 
-const loading = ref(false)
-const error = ref(null)
-const response = ref(null)
-const hasFetched = ref(false)
-const elapsedSeconds = ref(0)
-let elapsedTimer = null
-let requestToken = 0
+const loading = ref(false);
+const error = ref(null);
+const response = ref(null);
+const hasFetched = ref(false);
+const elapsedSeconds = ref(0);
+let elapsedTimer = null;
+let requestToken = 0;
 
 const elapsedLabel = computed(() => {
-  const s = elapsedSeconds.value
-  const m = Math.floor(s / 60)
-  const r = s % 60
-  return m > 0 ? `${m}m ${r}s` : `${r}s`
-})
+	const s = elapsedSeconds.value;
+	const m = Math.floor(s / 60);
+	const r = s % 60;
+	return m > 0 ? `${m}m ${r}s` : `${r}s`;
+});
 
 function startElapsedTimer() {
-  elapsedSeconds.value = 0
-  stopElapsedTimer()
-  elapsedTimer = setInterval(() => { elapsedSeconds.value += 1 }, 1000)
+	elapsedSeconds.value = 0;
+	stopElapsedTimer();
+	elapsedTimer = setInterval(() => {
+		elapsedSeconds.value += 1;
+	}, 1000);
 }
 function stopElapsedTimer() {
-  if (elapsedTimer) { clearInterval(elapsedTimer); elapsedTimer = null }
+	if (elapsedTimer) {
+		clearInterval(elapsedTimer);
+		elapsedTimer = null;
+	}
 }
-onBeforeUnmount(stopElapsedTimer)
+onBeforeUnmount(stopElapsedTimer);
 
 // table = {columns: [{key, label}, ...], main_heads: [{key, label,
 // columns: [...]}], rows: [{unit, values: {categoryKey: amount|null}, tree:
@@ -359,21 +485,42 @@ onBeforeUnmount(stopElapsedTimer)
 // budget_mis.api.trial_balance.build_trial_balance_table - one row per
 // Unit, `tree` is that unit's own full head/sub-head/type-of-expense/GL
 // drill-down.
-const table = ref({ columns: [], main_heads: [], rows: [], consolidated_tree: [] })
-const columns = computed(() => table.value?.columns || [])
-const tableRows = computed(() => table.value?.rows || [])
-const mainHeads = computed(() => table.value?.main_heads || [])
-const consolidatedTree = computed(() => table.value?.consolidated_tree || [])
-const capexHead = computed(() => mainHeads.value.find((h) => h.key === 'capex') || { label: 'Capital Expenses', head_names: [], columns: ['capex'] })
-const opexHead = computed(() => mainHeads.value.find((h) => h.key === 'opex') || { label: 'Operating Expenses', head_names: [], columns: [] })
-const covidHead = computed(() => mainHeads.value.find((h) => h.key === 'covid') || { label: 'Covid-19', head_names: ['COVID SUPPORT'], columns: ['covid'] })
+const table = ref({ columns: [], main_heads: [], rows: [], consolidated_tree: [] });
+const columns = computed(() => table.value?.columns || []);
+const tableRows = computed(() => table.value?.rows || []);
+const mainHeads = computed(() => table.value?.main_heads || []);
+const consolidatedTree = computed(() => table.value?.consolidated_tree || []);
+const capexHead = computed(
+	() =>
+		mainHeads.value.find((h) => h.key === "capex") || {
+			label: "Capital Expenses",
+			head_names: [],
+			columns: ["capex"],
+		}
+);
+const opexHead = computed(
+	() =>
+		mainHeads.value.find((h) => h.key === "opex") || {
+			label: "Operating Expenses",
+			head_names: [],
+			columns: [],
+		}
+);
+const covidHead = computed(
+	() =>
+		mainHeads.value.find((h) => h.key === "covid") || {
+			label: "Covid-19",
+			head_names: ["COVID SUPPORT"],
+			columns: ["covid"],
+		}
+);
 
 function columnLabel(key) {
-  return columns.value.find((c) => c.key === key)?.label || key
+	return columns.value.find((c) => c.key === key)?.label || key;
 }
 
 function setTable(t) {
-  table.value = t || { columns: [], main_heads: [], rows: [], consolidated_tree: [] }
+	table.value = t || { columns: [], main_heads: [], rows: [], consolidated_tree: [] };
 }
 
 // Operating Expenses' 6 sub-heads collapse/expand as one group (unlike
@@ -381,7 +528,7 @@ function setTable(t) {
 // expandable group here, so a single boolean is enough) - same
 // rowspan<->colspan header toggle pattern. Defaults collapsed when the tab
 // loads (Operating Expenses as one TB/MIS pair); click its header to expand.
-const opexOpen = ref(false)
+const opexOpen = ref(false);
 
 // Drill-down: clicking a unit's row opens its own 4-level tree
 // (head_of_expense -> sub_head_of_expense -> type_of_expense -> gl_code,
@@ -390,13 +537,13 @@ const opexOpen = ref(false)
 // hasLineItems()/children() logic (which reads node.sub_heads first) shows
 // the heads as the first level, matching how every other report's table
 // rows feed the same shared modal (see SummaryInrTab.vue's drillIntoRow).
-const drilldownOpen = ref(false)
-const drilldownNode = ref(null)
+const drilldownOpen = ref(false);
+const drilldownNode = ref(null);
 
 function openDrilldown(name, subHeads) {
-  if (!subHeads?.length) return
-  drilldownNode.value = { name, sub_heads: subHeads }
-  drilldownOpen.value = true
+	if (!subHeads?.length) return;
+	drilldownNode.value = { name, sub_heads: subHeads };
+	drilldownOpen.value = true;
 }
 
 // Unit row click: opens the Trial Balance-specific modal (GL Codes /
@@ -404,16 +551,16 @@ function openDrilldown(name, subHeads) {
 // Head/Sub-head/Item tree - row.gl_code_table/row.cost_center_breakdown
 // are both built server-side by budget_mis.api.trial_balance
 // (_build_gl_code_table/_build_cost_center_breakdown).
-const unitDrilldownOpen = ref(false)
-const unitDrilldownNode = ref(null)
+const unitDrilldownOpen = ref(false);
+const unitDrilldownNode = ref(null);
 function drillIntoUnit(row) {
-  unitDrilldownNode.value = {
-    name: row.unit,
-    ytd: row.values?.['grand total']?.tb || 0,
-    gl_code_table: row.gl_code_table || [],
-    cost_center_breakdown: row.cost_center_breakdown || [],
-  }
-  unitDrilldownOpen.value = true
+	unitDrilldownNode.value = {
+		name: row.unit,
+		ytd: row.values?.["grand total"]?.tb || 0,
+		gl_code_table: row.gl_code_table || [],
+		cost_center_breakdown: row.cost_center_breakdown || [],
+	};
+	unitDrilldownOpen.value = true;
 }
 
 // Column-header drill-downs - consolidated across every unit (a column
@@ -426,26 +573,28 @@ function drillIntoUnit(row) {
 // items); the "Total" column shows the untouched full Head -> Sub Head ->
 // Item -> GL tree, same depth as a unit row's own drill-down.
 function drillIntoHead(headKey) {
-  const head = { capex: capexHead.value, opex: opexHead.value, covid: covidHead.value }[headKey]
-  const matchingHeadNodes = consolidatedTree.value.filter((h) => head.head_names?.includes(h.name))
-  const subHeads = matchingHeadNodes.flatMap((h) => h.sub_heads || [])
-  openDrilldown(head.label, subHeads)
+	const head = { capex: capexHead.value, opex: opexHead.value, covid: covidHead.value }[headKey];
+	const matchingHeadNodes = consolidatedTree.value.filter((h) =>
+		head.head_names?.includes(h.name)
+	);
+	const subHeads = matchingHeadNodes.flatMap((h) => h.sub_heads || []);
+	openDrilldown(head.label, subHeads);
 }
 
 function drillIntoSubHead(categoryKey) {
-  const col = columns.value.find((c) => c.key === categoryKey)
-  if (!col?.sub_head_name) return
-  for (const head of consolidatedTree.value) {
-    const subHead = head.sub_heads?.find((s) => s.name === col.sub_head_name)
-    if (subHead) {
-      openDrilldown(col.label, subHead.items || [])
-      return
-    }
-  }
+	const col = columns.value.find((c) => c.key === categoryKey);
+	if (!col?.sub_head_name) return;
+	for (const head of consolidatedTree.value) {
+		const subHead = head.sub_heads?.find((s) => s.name === col.sub_head_name);
+		if (subHead) {
+			openDrilldown(col.label, subHead.items || []);
+			return;
+		}
+	}
 }
 
 function drillIntoConsolidated() {
-  openDrilldown('Total (all units)', consolidatedTree.value)
+	openDrilldown("Total (all units)", consolidatedTree.value);
 }
 
 // Plain Western-style comma grouping (3,743,250,000), not en-IN lakh/crore
@@ -453,68 +602,73 @@ function drillIntoConsolidated() {
 // Cr / full-number toggle: the same "Show full numbers" switch Monthly MIS
 // uses (provided by MonthlyMis.vue), so both tabs always show the same
 // format. Cr mode matches Monthly MIS's own tables (crores, 2 decimals).
-const showFullNumbers = inject('misShowFullNumbers', ref(false))
+const showFullNumbers = inject("misShowFullNumbers", ref(false));
 
 function formatAmount(v) {
-  if (v === null || v === undefined || v === 0) return '-'
-  if (!showFullNumbers.value) {
-    // A real but tiny amount (under 0.005 Cr) would round to "-0"/"0" -
-    // show 0.00 so it still reads as non-zero, unlike a true zero's "-".
-    if (Math.abs(v) < 50000) return '0.00'
-    return formatCrDash(v)
-  }
-  return Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })
+	if (v === null || v === undefined || v === 0) return "-";
+	if (!showFullNumbers.value) {
+		// A real but tiny amount (under 0.005 Cr) would round to "-0"/"0" -
+		// show 0.00 so it still reads as non-zero, unlike a true zero's "-".
+		if (Math.abs(v) < 50000) return "0.00";
+		return formatCrDash(v);
+	}
+	return Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 });
 }
 
 function applyMessage(message) {
-  response.value = message
-  hasFetched.value = true
-  setTable(message?.status === 'success' ? message.table : null)
+	response.value = message;
+	hasFetched.value = true;
+	setTable(message?.status === "success" ? message.table : null);
 }
 
 async function fetchData() {
-  const fy = props.financialYear
-  const month = props.month
-  if (!fy || !month) return
+	const fy = props.financialYear;
+	const month = props.month;
+	if (!fy || !month) return;
 
-  // Switching away from and back to this tab remounts the component (see
-  // this file's own header comment) and re-triggers the immediate watch()
-  // below for the SAME fy/month that's already loaded - skip the real
-  // (1-3 minute) network round trip in that case and apply the cached
-  // result instantly instead, same as monthlyMisCache.js's own reasoning.
-  const cached = getCachedTrialBalance(fy, month)
-  if (cached) {
-    applyMessage(cached)
-    return
-  }
+	// Switching away from and back to this tab remounts the component (see
+	// this file's own header comment) and re-triggers the immediate watch()
+	// below for the SAME fy/month that's already loaded - skip the real
+	// (1-3 minute) network round trip in that case and apply the cached
+	// result instantly instead, same as monthlyMisCache.js's own reasoning.
+	const cached = getCachedTrialBalance(fy, month);
+	if (cached) {
+		applyMessage(cached);
+		return;
+	}
 
-  const fiscalYear = parseInt(fy.split('-')[0], 10)
-  const accountingPeriod = MONTH_TO_PERIOD[month]
-  const token = ++requestToken
+	const fiscalYear = parseInt(fy.split("-")[0], 10);
+	const accountingPeriod = MONTH_TO_PERIOD[month];
+	const token = ++requestToken;
 
-  loading.value = true
-  error.value = null
-  startElapsedTimer()
-  try {
-    const message = await call('budget_mis.api.trial_balance.get_trial_balance_from_erp', {
-      fiscal_year: fiscalYear,
-      accounting_period: accountingPeriod,
-    })
-    if (token !== requestToken) return
-    applyMessage(message)
-    if (message?.status === 'success') setCachedTrialBalance(fy, month, message)
-  } catch (e) {
-    if (token !== requestToken) return
-    error.value = e?.messages?.[0] || e?.message || 'Request failed. Check the Error Log for details.'
-    hasFetched.value = true
-    response.value = null
-    setTable(null)
-  } finally {
-    if (token === requestToken) {
-      loading.value = false
-      stopElapsedTimer()
-    }
-  }
+	loading.value = true;
+	error.value = null;
+	startElapsedTimer();
+	try {
+		const message = await call("budget_mis.api.trial_balance.get_trial_balance_from_erp", {
+			fiscal_year: fiscalYear,
+			accounting_period: accountingPeriod,
+		});
+		if (token !== requestToken) return;
+		applyMessage(message);
+		if (message?.status === "success") {
+			setCachedTrialBalance(fy, month, message);
+			toastReportLoaded("Trial Balance Check");
+		}
+	} catch (e) {
+		if (token !== requestToken) return;
+		error.value =
+			e?.messages?.[0] || e?.message || "Request failed. Check the Error Log for details.";
+		toastReportError("Trial Balance Check", error.value);
+		hasFetched.value = true;
+		response.value = null;
+		setTable(null);
+	} finally {
+		if (token === requestToken) {
+			loading.value = false;
+			stopElapsedTimer();
+		}
+	}
 }
 
 // Adjustment Breakup - a second, independent table shown below the main
@@ -526,53 +680,64 @@ async function fetchData() {
 // (Monthly Adjustment docs, not ERP Data) - no shared loading/caching
 // complexity needed here since this is already a fast plain DB read, not a
 // live PeopleSoft round trip.
-const adjustmentResponse = ref(null)
-const adjustmentError = ref(null)
-const adjustmentColumns = computed(() => adjustmentResponse.value?.columns || [])
-const adjustmentTableRows = computed(() => adjustmentResponse.value?.rows || [])
-const adjustmentUnitRows = computed(() => adjustmentResponse.value?.unit_rows || [])
+const adjustmentResponse = ref(null);
+const adjustmentError = ref(null);
+const adjustmentColumns = computed(() => adjustmentResponse.value?.columns || []);
+const adjustmentTableRows = computed(() => adjustmentResponse.value?.rows || []);
+const adjustmentUnitRows = computed(() => adjustmentResponse.value?.unit_rows || []);
 
 // Clicking a cell of the "Adjustment by Unit" table opens the lines behind it.
-const adjustmentDrilldown = ref(null)
-const adjustmentDrilldownOpen = ref(false)
+const adjustmentDrilldown = ref(null);
+const adjustmentDrilldownOpen = ref(false);
 function openAdjustmentDrilldown(row, methodKey) {
-  adjustmentDrilldown.value = { unit: row.unit, label: row.label, method: methodKey }
-  adjustmentDrilldownOpen.value = true
+	adjustmentDrilldown.value = { unit: row.unit, label: row.label, method: methodKey };
+	adjustmentDrilldownOpen.value = true;
 }
 
 async function fetchAdjustmentBreakup() {
-  const fy = props.financialYear
-  const month = props.month
-  if (!fy || !month) return
+	const fy = props.financialYear;
+	const month = props.month;
+	if (!fy || !month) return;
 
-  const accountingPeriod = MONTH_TO_PERIOD[month]
-  adjustmentError.value = null
-  try {
-    const message = await call('budget_mis.api.trial_balance.get_adjustment_breakup', {
-      financial_year: fy,
-      month: accountingPeriod,
-    })
-    adjustmentResponse.value = message?.status === 'success' ? message : null
-    if (message?.status !== 'success') {
-      adjustmentError.value = message?.error || 'Request failed.'
-    }
-  } catch (e) {
-    adjustmentResponse.value = null
-    adjustmentError.value = e?.messages?.[0] || e?.message || 'Request failed. Check the Error Log for details.'
-  }
+	const accountingPeriod = MONTH_TO_PERIOD[month];
+	adjustmentError.value = null;
+	try {
+		const message = await call("budget_mis.api.trial_balance.get_adjustment_breakup", {
+			financial_year: fy,
+			month: accountingPeriod,
+		});
+		adjustmentResponse.value = message?.status === "success" ? message : null;
+		if (message?.status !== "success") {
+			adjustmentError.value = message?.error || "Request failed.";
+		}
+	} catch (e) {
+		adjustmentResponse.value = null;
+		adjustmentError.value =
+			e?.messages?.[0] || e?.message || "Request failed. Check the Error Log for details.";
+	}
 }
 
-watch(() => [props.financialYear, props.month], () => fetchAdjustmentBreakup(), { immediate: true })
+watch(
+	() => [props.financialYear, props.month],
+	() => fetchAdjustmentBreakup(),
+	{ immediate: true }
+);
 
-const statusFailed = computed(() => hasFetched.value && response.value && response.value.status !== 'success')
+const statusFailed = computed(
+	() => hasFetched.value && response.value && response.value.status !== "success"
+);
 const statusFailedMessage = computed(() => {
-  const status = `Status: ${response.value?.status || 'failed'}`
-  return response.value?.error ? `${status} — ${response.value.error}` : status
-})
+	const status = `Status: ${response.value?.status || "failed"}`;
+	return response.value?.error ? `${status} — ${response.value.error}` : status;
+});
 
 // Auto-fetch on the shared Financial Year/Month (props, owned by
 // MonthlyMis.vue) changing - immediate so this tab loads data as soon as
 // it's first shown too, same as watch(() => [filters.financialYear,
 // filters.month], ...) drives MonthlyMis.vue's own tables.
-watch(() => [props.financialYear, props.month], () => fetchData(), { immediate: true })
+watch(
+	() => [props.financialYear, props.month],
+	() => fetchData(),
+	{ immediate: true }
+);
 </script>
