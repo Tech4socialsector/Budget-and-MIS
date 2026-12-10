@@ -167,6 +167,29 @@ In `trial_balance.py`, `CATEGORY_COLUMNS` / `_HEAD_TO_CATEGORY` /
   - Medical Expenses and Other Operating Expenses are folded into
     Operating Expenses as sub-heads.
 
+### 12. Every budget total must come from the same row-matching rule
+
+Budget Summary (`api/budget_summary.py`) used to drop `Finance Budget
+Amounts` rows whose `type_of_expense_id` was empty, while Budget vs Actual
+(`budget_actuals_combined.py`) matches by expense NAME and counts them, so
+the full-year APU budget differed by about ₹19.9 Cr between the two (and
+Budi's `get_budget_summary` vs `get_actuals_summary(month="march")`).
+Budget Summary now resolves a missing id by name. If you add another budget
+aggregation, check it against both: full-year total == YTD-through-March.
+
+### 13. `frappe.get_doc("File", ...)` does not check permissions
+
+`budget_import._read_rows` takes a client-supplied `file_url`. Without
+`file_doc.check_permission("read")`, any logged-in user could have another
+user's private upload parsed and echoed back in the preview. Check
+permission (and the extension) before reading any `File` named by a request.
+
+### 14. Enqueue per-user jobs with a `job_id` and `deduplicate=True`
+
+`start_budget_template_generation` queues a 30-minute job on the `long`
+queue. Without `job_id=f"budget_template_{user}", deduplicate=True`, a
+double-click queues a second job that races the first on the same cache key.
+
 ## Frontend
 
 - **`AppLayout.vue` loads on every page.** Load modals and panels with
@@ -279,3 +302,19 @@ and scope explicitly.
 - Budi shows FULL rupee amounts (Indian grouping), never crores: the Flow tools add a ready `<key>_inr` string (`flow._with_inr`), and the older panel's `DATA_HANDLING_RULES` say the same. Don't reintroduce `_cr` strings.
 - `create_report` (ai/flow.py) / `api/budi_reports.py` / `pages/BudiReport.vue`: a report stores only its definition; figures are computed per VIEWER through `flow._group_rows` (scoped by `get_allowed_units()`, cache key carries the user). The role (System Manager / Finance MIS Admin, i.e. `is_finance_admin()`) is checked in the tool and on direct HTTP calls, not just by the page (trap #5).
 - Budi's doctype/report reach is role-based (`ai/tools.py` `is_admin_tier`, `SECRET_DOCTYPES`): admin tier reads any non-secret doctype with `ignore_permissions=True` (READ only; writes stay on `ALLOWED_DOCTYPES`), everyone else is limited to budget_mis doctypes they have Frappe read permission on. Add any new credential-bearing doctype to `SECRET_DOCTYPES`.
+
+## Mobile and type scale
+
+- **Type scale** (rem, so it follows `--root-px`): caption 12px (`text-xs`,
+  `text-p-*xs`), body 13px (`text-sm`/`text-base`, tables, cards, inputs),
+  subhead 16px (`text-lg`), heading 20px, title 24px. Don't add one-off
+  `text-[0.6875rem]`-style sizes. Inputs are raised to 16px only under
+  `(pointer: coarse)` to stop iOS zooming on focus.
+- **Never write `h-screen h-dvh` together.** Tailwind emits `.h-screen`
+  after `.h-dvh`, so `h-screen` wins. Use `h-dvh` alone.
+- Tailwind runs with `future.hoverOnlyWhenSupported`, so `hover:` classes
+  don't stick after a tap. Plain-CSS `:hover` rules must be wrapped in
+  `@media (hover: hover) and (pointer: fine)`.
+- **CI** pins actions to their latest major (`gh release view --repo
+  <owner>/<repo>`). Pass `github.event.*` values to `run:` steps through
+  `env:`, never inline `${{ }}`.

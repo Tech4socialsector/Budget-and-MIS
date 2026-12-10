@@ -36,8 +36,9 @@ accidentally also prevented, so this keeps that boundary deliberately
 instead of dropping it along with the bug.
 """
 
-import frappe
 import tempfile
+
+import frappe
 import xlsxwriter
 from frappe.utils import nowdate
 
@@ -66,9 +67,8 @@ def has_import_template_linked(user=None):
 	return bool(import_template_id)
 
 
-@frappe.whitelist()
-def start_budget_template_generation(entity_data=None):
-
+@frappe.whitelist(methods=["POST"])
+def start_budget_template_generation(entity_data: str | dict | list | None = None):
 	user = frappe.session.user
 
 	# Clear any previous generation's cache entry synchronously, before
@@ -88,15 +88,19 @@ def start_budget_template_generation(entity_data=None):
 		"budget_mis.api.budget_import_template.generate_budget_template",
 		queue="long",
 		timeout=1800,
+		# One generation per user at a time: a double-click (or a retry while
+		# the first is still running) would otherwise queue a second 30-min
+		# job for the same user, racing on the same cache key.
+		job_id=f"budget_template_{user}",
+		deduplicate=True,
 		user=user,
-		entity_data=entity_data
+		entity_data=entity_data,
 	)
 
 	return {"status": "started"}
 
 
 def generate_budget_template(user=None, entity_data=None):
-
 	user = user or frappe.session.user
 
 	# ── Parse entity_data ─────────────────────────────────
@@ -107,11 +111,7 @@ def generate_budget_template(user=None, entity_data=None):
 		entity_data = [entity_data]
 
 	# ── Fetch Finance User Access ─────────────────────────
-	doc_name = frappe.db.get_value(
-		"Finance user access",
-		{"user": user},
-		"name"
-	)
+	doc_name = frappe.db.get_value("Finance user access", {"user": user}, "name")
 
 	access_doc = frappe.get_doc("Finance user access", doc_name) if doc_name else None
 
@@ -121,17 +121,11 @@ def generate_budget_template(user=None, entity_data=None):
 	allow_edit = access_doc.allow_edit_template or 0
 
 	# ── Import Template ───────────────────────────────────
-	import_template = frappe.get_doc(
-		"Import Templates",
-		access_doc.import_template_id
-	)
+	import_template = frappe.get_doc("Import Templates", access_doc.import_template_id)
 
 	template_items = import_template.import_template_item_list
 
-	financial_year = frappe.db.get_single_value(
-		"Master Settings",
-		"current_financial_year"
-	)
+	financial_year = frappe.db.get_single_value("Master Settings", "current_financial_year")
 
 	# ── Decide mappings source ─────────────────────────────
 	if entity_data:
@@ -149,8 +143,9 @@ def generate_budget_template(user=None, entity_data=None):
 
 	# ── Create Excel ──────────────────────────────────────
 	tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".xlsx")
+	tmp.close()  # delete=False keeps the file; xlsxwriter reopens it by name
 
-	workbook  = xlsxwriter.Workbook(tmp.name)
+	workbook = xlsxwriter.Workbook(tmp.name)
 	worksheet = workbook.add_worksheet("Finance Budget Import")
 
 	header_format = workbook.add_format({"bold": True, "locked": True})
@@ -194,7 +189,7 @@ def generate_budget_template(user=None, entity_data=None):
 		"Quarter 2 Total Amount (Budget Amounts)",
 		"Quarter 3 Total Amount (Budget Amounts)",
 		"Quarter 4 Total Amount (Budget Amounts)",
-		"Year Total Amount (Budget Amounts)"
+		"Year Total Amount (Budget Amounts)",
 	]
 
 	col_widths = [len(h) for h in headers]
@@ -207,40 +202,35 @@ def generate_budget_template(user=None, entity_data=None):
 	row_index = 1
 
 	for mapping in mappings:
-
 		first_row = True
 
 		for item in template_items:
-
 			if first_row:
 				parent_values = [
 					get_field("unit", "unit", mapping),
 					get_field("unit_description", "unit_description", mapping),
-
 					# ✅ FIXED COST CENTER
 					get_field("cost_center_id", "cost_center", mapping),
 					get_field("cost_center", "cost_center_erp", mapping),
-
 					get_field("cost_center_description", "cost_center_description", mapping),
-
 					# ✅ FIXED LOCATION
 					get_field("location_code_id", "location_code", mapping),
 					get_field("location_code", "location_code_erp", mapping),
-
 					get_field("location_description", "location_description", mapping),
 					get_field("state", "state", mapping),
 					financial_year,
-					user
+					user,
 				]
 				first_row = False
 			else:
 				parent_values = [""] * 11
 
-			row = parent_values + [
+			row = [
+				*parent_values,
 				item.type_of_expense_id,
 				item.head_of_expense,
 				item.sub_head_of_expense,
-				item.type_of_expense
+				item.type_of_expense,
 			]
 
 			for col, val in enumerate(row):
@@ -269,15 +259,11 @@ def generate_budget_template(user=None, entity_data=None):
 
 	workbook.close()
 
-	frappe.cache().set_value(
-		f"budget_template_{user}",
-		tmp.name,
-		expires_in_sec=3600
-	)
+	frappe.cache().set_value(f"budget_template_{user}", tmp.name, expires_in_sec=3600)
 
 
 @frappe.whitelist()
-def download_generated_template(user=None):
+def download_generated_template(user: str | None = None):
 	# Must accept and use the SAME `user` the frontend passes as a query
 	# param (confirmed: frontend/src/data/budgetImportTemplate.js always
 	# sends ?user=<targetEmail>) - not just frappe.session.user, which is
@@ -309,6 +295,6 @@ def download_generated_template(user=None):
 		return {"status": "processing"}
 
 	with open(path, "rb") as f:
-		frappe.response["filename"]    = f"Budget_mis_Import_{nowdate()}.xlsx"
+		frappe.response["filename"] = f"Budget_mis_Import_{nowdate()}.xlsx"
 		frappe.response["filecontent"] = f.read()
-		frappe.response["type"]        = "download"
+		frappe.response["type"] = "download"

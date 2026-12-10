@@ -722,6 +722,8 @@ def adopt_previous_agent():
 		new.enabled = 1
 		new.model = old.model
 		new.set("roles", [{"role": row.role} for row in old.roles])
+		# Server-side Flow setup: copies the previous agent's own
+		# model/roles onto the new one; not triggered by a caller's input.
 		new.save(ignore_permissions=True)
 	for other in others:
 		if other.enabled:
