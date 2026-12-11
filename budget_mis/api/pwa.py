@@ -17,7 +17,8 @@ from PIL import Image
 PWA_ICON_SIZES = [64, 192, 512]
 
 
-@frappe.whitelist(allow_guest=True)
+# Reviewed: public by design (manifest/icon are fetched before sign-in); returns only branding.
+@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 def get_pwa_manifest():
 	settings = frappe.get_single("Master Settings")
 	app_name = settings.app_title or "Budget MIS"
@@ -68,7 +69,8 @@ def _app_logo_cache_key(app_logo):
 	return frappe.utils.sha256_hash(app_logo or "default")[:12]
 
 
-@frappe.whitelist(allow_guest=True)
+# Reviewed: public by design (manifest/icon are fetched before sign-in); returns only branding.
+@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 def get_pwa_icon(size: str | int | None = "512", maskable: str | int | bool | None = None):
 	"""Resize Master Settings.app_logo into a square PNG at the requested
 	size for the PWA manifest (see get_pwa_manifest) - phones expect

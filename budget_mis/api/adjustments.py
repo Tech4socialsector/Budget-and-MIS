@@ -1,6 +1,7 @@
 from collections import defaultdict
 
 import frappe
+from frappe import _
 
 from budget_mis.api.response_crypto import is_direct_http_call
 from budget_mis.utils import get_allowed_units, guest_api
@@ -41,7 +42,7 @@ def get_adjustments_month_wise(financial_year: str | int | None = None, month: s
 			if not (1 <= month <= 12):
 				frappe.throw("Month must be between 1 and 12")
 		except (ValueError, TypeError):
-			frappe.throw("Invalid month format. Must be integer 1–12")  # noqa: RUF001
+			frappe.throw(_("Invalid month format. Must be integer 1–12"))  # noqa: RUF001
 
 	filters = {}
 	if financial_year:
@@ -137,7 +138,7 @@ def get_monthly_adjustments(financial_year: str | int | None = None, month: str 
 			if not (1 <= month <= 12):
 				frappe.throw("Month must be between 1 and 12")
 		except (ValueError, TypeError):
-			frappe.throw("Invalid month format. Must be integer 1–12")  # noqa: RUF001
+			frappe.throw(_("Invalid month format. Must be integer 1–12"))  # noqa: RUF001
 
 	filters = {}
 	if financial_year:

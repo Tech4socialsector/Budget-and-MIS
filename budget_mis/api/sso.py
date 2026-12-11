@@ -23,7 +23,8 @@ def _safe_redirect_path(redirect_to):
 	return value
 
 
-@frappe.whitelist(allow_guest=True)
+# Reviewed: public by design (login page); returns only public OAuth redirect URLs, redirect_to is sanitised.
+@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 def get_sso_providers(redirect_to: str | None = None):
 	redirect_to = _safe_redirect_path(redirect_to)
 	providers = frappe.get_all(

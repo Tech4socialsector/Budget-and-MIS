@@ -65,7 +65,7 @@ def get_response_key() -> str:
 	plain (never inside an envelope). Delivered per session, not shipped in any JS bundle.
 	This is obfuscation of the Network tab, not access control - require_login() is."""
 	if frappe.session.user == "Guest":
-		frappe.throw(_("Authentication required."), frappe.PermissionError, title="Not Permitted")
+		frappe.throw(_("Authentication required."), frappe.PermissionError, title=_("Not Permitted"))
 	frappe.local.response.setdefault("http_status_code", 200)
 	frappe.local.response_headers["Cache-Control"] = "no-store"
 	return _get_key().hex()
@@ -73,7 +73,7 @@ def get_response_key() -> str:
 
 def require_login():
 	if frappe.session.user == "Guest":
-		frappe.throw(_("Authentication required."), frappe.PermissionError, title="Not Permitted")
+		frappe.throw(_("Authentication required."), frappe.PermissionError, title=_("Not Permitted"))
 
 
 def _default(obj):

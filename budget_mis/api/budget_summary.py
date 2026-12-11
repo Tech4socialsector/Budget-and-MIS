@@ -1,6 +1,7 @@
 import re
 
 import frappe
+from frappe import _
 
 from budget_mis.api.helper import normalize, to_number
 from budget_mis.api.response_crypto import is_direct_http_call, require_login
@@ -669,7 +670,7 @@ def _write_budget_sheet(wb, sheet_title, data, financial_year, first_sheet=False
 		i = 0
 
 		while num > 0:
-			for _ in range(num // val[i]):
+			for _i in range(num // val[i]):
 				roman += syb[i]
 				num -= val[i]
 			i += 1
@@ -996,7 +997,9 @@ def export_phase_sheet_excel(
 	resolved_units = _resolve_export_units(units)
 	if resolved_units == []:
 		frappe.throw(
-			"You do not have access to any budget units.", frappe.PermissionError, title="Not Permitted"
+			_("You do not have access to any budget units."),
+			frappe.PermissionError,
+			title=_("Not Permitted"),
 		)
 
 	wb = Workbook()
