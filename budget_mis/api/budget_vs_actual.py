@@ -22,7 +22,7 @@ def _to_list(value):
 		return None
 	if isinstance(value, str):
 		return [v.strip() for v in value.split(",") if v.strip()]
-	if isinstance(value, (list, tuple)):
+	if isinstance(value, list | tuple):
 		return [str(v).strip() for v in value if v]
 	return None
 

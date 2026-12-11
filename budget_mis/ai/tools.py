@@ -325,7 +325,7 @@ def _clean_csv(value):
 	org-wide data for a restricted user."""
 	if value is None:
 		return None
-	items = value if isinstance(value, (list, tuple, set)) else str(value).split(",")
+	items = value if isinstance(value, list | tuple | set) else str(value).split(",")
 	cleaned = [str(i).strip() for i in items if str(i).strip()]
 	return ",".join(cleaned) or None
 
@@ -1038,9 +1038,9 @@ def export_to_excel(title, columns, rows):
 	import openpyxl
 	from frappe.utils.file_manager import save_file
 
-	if not columns or not isinstance(columns, (list, tuple)):
+	if not columns or not isinstance(columns, list | tuple):
 		frappe.throw(_("columns must be a non-empty list of column header strings."))
-	if not isinstance(rows, (list, tuple)):
+	if not isinstance(rows, list | tuple):
 		frappe.throw(_("rows must be a list of row value lists."))
 	if len(rows) > MAX_EXPORT_ROWS:
 		frappe.throw(_("Too many rows to export ({0}) - ask a narrower question first.").format(len(rows)))
@@ -1050,7 +1050,7 @@ def export_to_excel(title, columns, rows):
 	ws.title = "".join(ch for ch in str(title or "Export") if ch not in "\\/*?:[]'")[:31].strip() or "Export"
 	ws.append([str(c) for c in columns])
 	for row in rows:
-		ws.append(list(row) if isinstance(row, (list, tuple)) else [row])
+		ws.append(list(row) if isinstance(row, list | tuple) else [row])
 	for i, _col in enumerate(columns, start=1):
 		ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = 22
 

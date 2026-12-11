@@ -176,7 +176,7 @@ def export_monthly_mis(
 
 	if "cur" in _fetch_errors or "prev" in _fetch_errors:
 		err = _fetch_errors.get("cur") or _fetch_errors.get("prev")
-		if isinstance(err, (requests.exceptions.Timeout, requests.exceptions.ConnectionError)):
+		if isinstance(err, requests.exceptions.Timeout | requests.exceptions.ConnectionError):
 			frappe.log_error("ERP Timeout", "Request timed out")
 			frappe.throw("The ERP system did not respond in time. Please try again in a few minutes.")
 		raise err
@@ -406,11 +406,11 @@ def export_monthly_mis(
 		cell.fill = _fill(bg)
 		cell.font = _font(bold=bold, color=fg, size=size, italic=italic)
 		cell.alignment = _align(
-			h if h != "auto" else ("right" if isinstance(val, (int, float)) and val is not None else "left"),
+			h if h != "auto" else ("right" if isinstance(val, int | float) and val is not None else "left"),
 			"center",
 		)
 		cell.border = _border(C_WHITE if bg in (C_BLUE, C_ORANGE) else C_BLACK)
-		if isinstance(val, (int, float)) and not isinstance(val, bool):
+		if isinstance(val, int | float) and not isinstance(val, bool):
 			if is_pct:
 				cell.number_format = "#,##0.0"
 			else:
@@ -501,7 +501,7 @@ def export_monthly_mis(
 		ws.cell(row=r, column=c).alignment = _align("left", "center")
 		for i, v in enumerate([rnd(cb), rnd(ca), pct_val(ca, cb), rnd(pb), rnd(pa), pct_val(pa, pb)]):
 			ws.cell(row=r, column=c + 1 + i).value = v
-			if isinstance(v, (int, float)) and not isinstance(v, bool):
+			if isinstance(v, int | float) and not isinstance(v, bool):
 				is_pct = i in (2, 5)
 				ws.cell(row=r, column=c + 1 + i).number_format = (
 					"#,##0.0" if is_pct else (INR_FULL_FORMAT if show_full_numbers else "#,##0.0")

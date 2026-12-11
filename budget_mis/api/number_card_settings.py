@@ -267,7 +267,7 @@ def _get_combination_table_settings_raw_by_doc(table_name_filter=None):
 		# Supports:
 		# "Table A,Table B"
 		# ["Table A", "Table B"]
-		if isinstance(value, (list, tuple)):
+		if isinstance(value, list | tuple):
 			return [str(v).strip() for v in value if v]
 
 		return [v.strip() for v in str(value).split(",") if v.strip()]
