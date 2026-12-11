@@ -129,14 +129,16 @@
 					</div>
 
 					<div class="fc-scroll-wrapper">
-						<table class="fc-table w-full min-w-[1400px] text-sm">
+						<table class="fc-table w-full min-w-[1700px] text-sm">
 							<thead>
 								<tr class="fc-thead-main">
 									<th class="fc-th text-left">Unit</th>
 									<th class="fc-th text-left">Cost Center (ERP)</th>
 									<th class="fc-th text-left">Cost Center Description</th>
+									<th class="fc-th text-left">Cost Center Check</th>
 									<th class="fc-th text-left">Location Code (ERP)</th>
 									<th class="fc-th text-left">Location Code Description</th>
+									<th class="fc-th text-left">Location Code Check</th>
 									<th class="fc-th text-left">GL Code</th>
 									<th class="fc-th text-left">GL Code Description</th>
 									<th class="fc-th text-left">GL Code Check</th>
@@ -154,9 +156,29 @@
 									<td class="fc-td text-left">
 										{{ row.cost_center_description }}
 									</td>
+									<td class="fc-td text-left">
+										<span
+											:class="
+												row.cost_center_check === 'Mapped'
+													? 'text-green-700 dark:text-green-400'
+													: 'text-red-700 dark:text-red-400'
+											"
+											>{{ row.cost_center_check }}</span
+										>
+									</td>
 									<td class="fc-td text-left">{{ row.location_code_erp }}</td>
 									<td class="fc-td text-left">
 										{{ row.location_code_description }}
+									</td>
+									<td class="fc-td text-left">
+										<span
+											:class="
+												row.location_code_check === 'Mapped'
+													? 'text-green-700 dark:text-green-400'
+													: 'text-red-700 dark:text-red-400'
+											"
+											>{{ row.location_code_check }}</span
+										>
 									</td>
 									<td class="fc-td text-left">{{ row.gl_code }}</td>
 									<td class="fc-td text-left">{{ row.gl_description }}</td>

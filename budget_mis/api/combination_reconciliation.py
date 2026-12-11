@@ -35,10 +35,10 @@ already encodes.
 
 import frappe
 
-from budget_mis.utils import guest_api
-from budget_mis.api.response_crypto import is_direct_http_call
-from budget_mis.api.number_card_settings import resolve_grouped_units
 from budget_mis.api.erp_data import get_actuals_data
+from budget_mis.api.number_card_settings import resolve_grouped_units
+from budget_mis.api.response_crypto import is_direct_http_call
+from budget_mis.utils import guest_api
 
 
 def _description_lookups(units, need_location=True):
@@ -198,7 +198,7 @@ def find_unmapped_combinations(fiscal_year, accounting_period):
 		gl_code = str(row.get("account") or "").strip()
 		# One row per (unit, cost center, location, GL code) so the page can
 		# show which GL codes are posting to each unmapped combination.
-		key4 = key3 + (gl_code,)
+		key4 = (*key3, gl_code)
 		if key4 not in unmapped:
 			unmapped[key4] = {
 				"unit": unit,
@@ -227,14 +227,32 @@ def find_unmapped_combinations(fiscal_year, accounting_period):
 		if r.gl_code_map
 	}
 
+	# Cost Center / Location Code Check: every row here is unmapped as a full
+	# combination, so these show WHICH part is missing. "Mapped" = that
+	# cost center (or location code) is on at least one card for the unit,
+	# so the gap is only the specific pairing; "Unmapped" = the code itself
+	# isn't on any card for that unit.
+	mapped_cc_pairs = set(mapped_2) | {(u, c) for (u, c, _l) in mapped_3}
+	mapped_loc_pairs = {(u, l) for (u, _c, l) in mapped_3}
+
 	for row in unmapped.values():
+		row["cost_center_check"] = (
+			"Mapped" if (row["unit"], row["cost_center_erp"]) in mapped_cc_pairs else "Unmapped"
+		)
+		row["location_code_check"] = (
+			"Mapped" if (row["unit"], row["location_code_erp"]) in mapped_loc_pairs else "Unmapped"
+		)
 		row["cost_center_description"] = cc_lookup.get((row["unit"], row["cost_center_erp"]), "")
 		row["location_code_description"] = loc_lookup.get((row["unit"], row["location_code_erp"]), "")
 		row["gl_description"] = gl_descriptions.get(row["gl_code"]) or ""
 		row["gl_code_check"] = "Mapped" if row["gl_code"] in mapped_gl_codes else "Unmapped"
 
-	sort_key = lambda r: (r["unit"], r["cost_center_erp"], r["location_code_erp"], r["gl_code"])
-	combination_count = len({(r["unit"], r["cost_center_erp"], r["location_code_erp"]) for r in unmapped.values()})
+	def sort_key(r):
+		return (r["unit"], r["cost_center_erp"], r["location_code_erp"], r["gl_code"])
+
+	combination_count = len(
+		{(r["unit"], r["cost_center_erp"], r["location_code_erp"]) for r in unmapped.values()}
+	)
 
 	return {
 		"status": "success",
