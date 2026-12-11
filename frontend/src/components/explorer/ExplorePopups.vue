@@ -84,6 +84,15 @@
 										<td class="r"><span class="go">›</span></td>
 									</tr>
 								</tbody>
+								<tfoot>
+									<tr>
+										<td class="b">Total</td>
+										<td v-for="c in metric.cols" :key="c" class="r t-num b">
+											{{ COLS[c][1](metric.total) }}
+										</td>
+										<td />
+									</tr>
+								</tfoot>
 							</table>
 						</div>
 						<p class="xp-note">Click a row to open its record.</p>
@@ -130,6 +139,7 @@ import {
 	FACETS,
 	FACET_KEYS,
 	ORDER,
+	nonStateLast,
 	distinctCount,
 	fmtAmount,
 	groupBy,
@@ -200,7 +210,7 @@ function sortRows(rows, k, sort, key) {
 				? order.indexOf(x.v) - order.indexOf(y.v)
 				: String(x.v).localeCompare(String(y.v))
 		);
-	return rows.sort(key);
+	return nonStateLast(rows.sort(key));
 }
 
 const title = computed(() => {
@@ -250,7 +260,8 @@ const metricWhere = computed(() => {
 	return `${where}${props.financialYear} · ${props.period.label}`;
 });
 // What a figure can be broken down by: anything not fixed that still splits.
-const BY = ["ou", "unit", "state", "loc", "cc", "head", "sub", "type", "month"];
+// Location and cost center come last: they are the longest lists.
+const BY = ["ou", "unit", "state", "head", "sub", "type", "month", "loc", "cc"];
 function setBy(k) {
 	top.value.k = k;
 	top.value.sort = "";
@@ -305,7 +316,10 @@ const metric = computed(() => {
 					return m >= from && m <= thru;
 			  })
 			: rows;
-	return { cols, rows: shown, opts };
+	const total = { v: "Total", hasPrev };
+	for (const f of ["b", "a", "annual", "aYtd", "prev"]) total[f] = sum(shown, f);
+	total.yoy = total.prev ? Math.round(((total.a - total.prev) / total.prev) * 100) : 0;
+	return { cols, rows: shown, opts, total };
 });
 
 // --- a record ------------------------------------------------------------------------
@@ -509,6 +523,11 @@ onBeforeUnmount(() => document.documentElement.classList.remove("xp-open"));
 }
 .xp-tbl th.lead {
 	color: var(--t-accent);
+}
+.xp-tbl tfoot td {
+	font-weight: 650;
+	border-top: 1px solid var(--t-border);
+	border-bottom: 0;
 }
 .xp-tbl td {
 	padding: 0.625rem 0.75rem;

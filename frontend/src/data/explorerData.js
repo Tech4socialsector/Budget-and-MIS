@@ -76,7 +76,13 @@ const tidy = (s) =>
 
 // States are Monthly MIS's (its state tables); the server's last state is
 // the bucket for spend those tables don't split by state.
-export const OTHER_WORK = "Other work";
+export const NON_STATE = "Non State based";
+// After sorting: "Non State based" always comes below every state.
+export const nonStateLast = (rows) => {
+	const i = rows.findIndex((r) => r.v === NON_STATE);
+	if (i >= 0) rows.push(...rows.splice(i, 1));
+	return rows;
+};
 
 export function decode(payload) {
 	const p = payload || {};
@@ -101,7 +107,7 @@ export function decode(payload) {
 		records.push({
 			...en,
 			...it,
-			state: states[s] || OTHER_WORK,
+			state: states[s] || NON_STATE,
 			entry: e,
 			st: s,
 			y,

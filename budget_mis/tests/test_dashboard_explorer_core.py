@@ -1,7 +1,7 @@
 import unittest
 
 from budget_mis.api.dashboard_explorer_core import (
-	OTHER_WORK,
+	NON_STATE,
 	StateFinder,
 	aggregate,
 	build_item_index,
@@ -237,9 +237,9 @@ class TestExplorerCore(unittest.TestCase):
 				"grouped_units": [{"unit": "U2", "locations": ["L-9"], "locations_erp": ["KLB"], **blank}],
 			},
 		]
-		states = StateFinder(state_entries(state_settings))
-		# Hidden cards count, sub-items don't, and the same name is one state.
-		self.assertEqual(states.labels, ["Karnataka", OTHER_WORK])
+		states = StateFinder(state_entries(state_settings, ["Karnataka", "Rajasthan"]))
+		# Hidden cards count, sub-items and non-states don't, and the same name is one state.
+		self.assertEqual(states.labels, ["Karnataka", NON_STATE])
 		self.assertEqual(states.of_budget({"set_id": "U1", "cost_center": "X", "location_code": "L-1"}), 0)
 		self.assertEqual(states.of_budget({"set_id": "U1", "cost_center": "X", "location_code": "L-2"}), 1)
 		self.assertEqual(states.of_actual({"business_unit": "U2", "deptid": "1", "operating_unit": "KLB"}), 0)

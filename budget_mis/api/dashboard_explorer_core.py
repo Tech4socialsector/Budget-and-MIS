@@ -26,8 +26,9 @@ use, so the Explore totals agree with them:
 
 * States are Monthly MIS's: a row's state is the label of the first card in
   Monthly MIS's state tables (STATE_TABLES) whose grouped units match the
-  row, using the same matching rules. Rows no state card matches are
-  OTHER_WORK.
+  row, using the same matching rules, when that label is a State record.
+  Everything else (central work, Core School, cards not named after a
+  state, rows no card matches) is NON_STATE.
 
 One known difference: get_combined_actuals keeps the LAST budget item when
 two budget items share a (sequence_id, name) key; this module adds them.
@@ -59,7 +60,7 @@ STATE_TABLES = (
 	"Education- Azim Premji Schools",
 	"Livelihoods",
 )
-OTHER_WORK = "Other work"
+NON_STATE = "Non State based"
 
 
 def normalize(val):
@@ -140,17 +141,20 @@ def explorer_entries(settings, allowed_units=None):
 	return entries
 
 
-def state_entries(settings):
+def state_entries(settings, known_states=None):
 	"""Entries (as explorer_entries) for the cards of Monthly MIS's state
 	tables, each labelled with its card's name. Sub-items are skipped; hidden
-	cards are kept, since hide_number only blanks a row's display."""
+	cards are kept, since hide_number only blanks a row's display.
+	known_states: State record names; cards named otherwise are left out, so
+	their rows fall to NON_STATE."""
+	known = None if known_states is None else {" ".join(str(s).split()).lower() for s in known_states}
 	out = []
 	for card in settings or []:
 		combos = card.get("combination_settings") or []
 		if not any(not c.get("is_this_sub_item") for c in combos):
 			continue
 		label = " ".join(str(card.get("label") or "").split())
-		if not label:
+		if not label or (known is not None and label.lower() not in known):
 			continue
 		for gu in card.get("grouped_units") or []:
 			out.append(
@@ -168,7 +172,7 @@ def state_entries(settings):
 
 class StateFinder:
 	"""Which Monthly MIS state a budget or actual row falls in.
-	labels: the state names in card order, then OTHER_WORK; of_* return an
+	labels: the state names in card order, then NON_STATE; of_* return an
 	index into labels."""
 
 	def __init__(self, entries):
@@ -181,7 +185,7 @@ class StateFinder:
 				self.labels.append(e["card"])
 			self._by_unit.setdefault(str(e["unit"]), []).append((pos[e["card"]], e))
 		self.other = len(self.labels)
-		self.labels.append(OTHER_WORK)
+		self.labels.append(NON_STATE)
 		self._memo = {}
 
 	def _find(self, kind, key, unit, matches, row):

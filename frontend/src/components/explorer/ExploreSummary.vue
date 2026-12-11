@@ -76,6 +76,18 @@
 							<td class="r"><span class="go">›</span></td>
 						</tr>
 					</tbody>
+					<tfoot>
+						<tr>
+							<td class="b">Total</td>
+							<td v-if="brk.sub" />
+							<td class="r t-num">{{ fmt(kpi.b) }}</td>
+							<td class="r t-num">{{ fmt(kpi.a) }}</td>
+							<td class="r t-num">{{ pct(kpi.util) }}</td>
+							<td class="r t-num">{{ signed(kpi.b - kpi.a) }}</td>
+							<td class="r t-num">100%</td>
+							<td />
+						</tr>
+					</tfoot>
 				</table>
 			</div>
 			<button v-if="brk.rows.length > 15" class="ex-link" @click="brkOpen = !brkOpen">
@@ -194,6 +206,7 @@ import {
 	MONTHS,
 	ORDER,
 	PERSPECTIVES,
+	nonStateLast,
 	fmtAmount,
 	groupBy,
 	passes,
@@ -368,6 +381,7 @@ const brk = computed(() => {
 	});
 	const order = ORDER[k];
 	rows.sort(order ? (x, y) => order.indexOf(x.v) - order.indexOf(y.v) : (x, y) => y.a - x.a);
+	nonStateLast(rows);
 	const mx = Math.max(1, ...rows.map((r) => r.a));
 	rows.forEach((r) => (r.w = Math.round((Math.max(r.a, 0) / mx) * BAR)));
 	return { p, persps, k, sub: subKey, rows };

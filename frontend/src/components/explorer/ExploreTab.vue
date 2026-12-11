@@ -171,7 +171,9 @@
 						</template>
 					</button>
 				</div>
-				<button v-if="anyChosen" class="ex-clear" @click="clearAll">Clear filters</button>
+				<button class="ex-clear" :disabled="!anyChosen" @click="clearAll">
+					Clear all filters
+				</button>
 			</div>
 
 			<div v-if="!current.length" class="t-panel ex-empty">
@@ -244,6 +246,22 @@
 									<td class="r"><span class="go">›</span></td>
 								</tr>
 							</tbody>
+							<tfoot>
+								<tr>
+									<td class="b">Total</td>
+									<td v-if="subKey" />
+									<td class="r t-num">{{ fmt(total.b) }}</td>
+									<td class="r t-num">{{ fmt(total.a) }}</td>
+									<td class="r t-num">
+										{{ total.util == null ? "—" : total.util + "%" }}
+									</td>
+									<td class="r t-num">{{ signed(total.b - total.a) }}</td>
+									<td v-if="next" class="r t-num">
+										{{ distinctCount(current, next) }}
+									</td>
+									<td />
+								</tr>
+							</tfoot>
 						</table>
 					</div>
 					<button
@@ -334,6 +352,7 @@ import {
 	FACET_KEYS,
 	MONTHS,
 	ORDER,
+	nonStateLast,
 	PERSPECTIVES,
 	SEARCH_KEYS,
 	decode,
@@ -534,6 +553,11 @@ const subKey = computed(() => {
 	const sk = SUBLINE[level.value];
 	return sk && !(st.value.sel[sk]?.size === 1) ? sk : null;
 });
+const total = computed(() => {
+	const b = sum(current.value, "b");
+	const a = sum(current.value, "a");
+	return { b, a, util: utilPct(a, b) };
+});
 const results = computed(() => {
 	const k = level.value;
 	if (!k) return [];
@@ -566,6 +590,7 @@ const results = computed(() => {
 				: String(x.v).localeCompare(String(y.v))
 		);
 	else rows.sort((x, y) => y.b - x.b || y.a - x.a);
+	nonStateLast(rows);
 	const mx = Math.max(1, ...rows.map((r) => r.a));
 	rows.forEach((r) => (r.w = Math.round((Math.max(r.a, 0) / mx) * BAR)));
 	return rows;
@@ -936,14 +961,24 @@ function onDocClick() {
 }
 .ex-clear {
 	align-self: center;
-	border: 0;
-	background: none;
-	color: var(--t-sub);
+	border: 1px solid var(--t-border);
+	border-radius: 999px;
+	background: var(--t-card);
+	color: var(--t-accent);
 	font-size: 0.875rem;
+	font-weight: 600;
+	padding: 0.4rem 0.875rem;
 	cursor: pointer;
 	white-space: nowrap;
 }
-.ex-clear:hover,
+.ex-clear:hover:not(:disabled) {
+	background: var(--t-accent-soft);
+}
+.ex-clear:disabled {
+	color: var(--t-sub);
+	opacity: 0.6;
+	cursor: default;
+}
 .ex-link {
 	color: var(--t-accent);
 }
@@ -1024,6 +1059,11 @@ function onDocClick() {
 	padding: 0.625rem 0.75rem;
 	border-bottom: 1px solid var(--t-hair);
 	white-space: nowrap;
+}
+.ex-tbl tfoot td {
+	font-weight: 650;
+	border-top: 1px solid var(--t-border);
+	border-bottom: 0;
 }
 .ex-tbl td {
 	padding: 0.625rem 0.75rem;

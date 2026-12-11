@@ -46,8 +46,10 @@ _MAX_GL_ENTRIES = 2000
 
 
 def _states():
-	"""Monthly MIS's states, from the cards of its state tables."""
-	return StateFinder(state_entries(get_combination_table_settings_1(",".join(STATE_TABLES))))
+	"""Monthly MIS's states, from the cards of its state tables that are named
+	after a State record."""
+	settings = get_combination_table_settings_1(",".join(STATE_TABLES))
+	return StateFinder(state_entries(settings, frappe.get_all("State", pluck="name")))
 
 
 def _parse_fy(financial_year):
@@ -125,34 +127,34 @@ def _labels(entries):
 	}
 	cc_by_name, cc_by_erp = {}, {}
 	for c in frappe.get_all("Cost Center", fields=["name", "cost_center", "cc_descr", "set_id"]):
-		cc_by_name[c.name] = c
+		# Cost Center and Location Code are autoincrement: names come back as
+		# integers, while the settings hold them as text.
+		cc_by_name[str(c.name)] = c
 		cc_by_erp[(str(c.set_id), str(c.cost_center))] = c
 	loc_by_name, loc_by_erp = {}, {}
 	for loc in frappe.get_all("Location Code", fields=["name", "location_code", "decription", "unit"]):
-		loc_by_name[loc.name] = loc
+		loc_by_name[str(loc.name)] = loc
 		loc_by_erp[(str(loc.unit), str(loc.location_code))] = loc
 
 	def cc_label(e):
-		docs = [cc_by_name.get(n) for n in e["cost_centers"]] or [
-			cc_by_erp.get((str(e["unit"]), str(c))) for c in e["cost_centers_erp"]
-		]
-		docs = [d for d in docs if d]
+		docs = [cc_by_name.get(str(n)) for n in e["cost_centers"]]
+		docs += [cc_by_erp.get((str(e["unit"]), str(c))) for c in e["cost_centers_erp"]]
+		docs = list({d.name: d for d in docs if d}.values())
 		if not docs:
 			codes = e["cost_centers"] or e["cost_centers_erp"]
-			return ", ".join(codes) if codes else "All cost centers"
+			return ", ".join(str(c) for c in codes) if codes else "All cost centers"
 		return ", ".join(f"{d.cc_descr or d.name} ({d.cost_center or d.name})" for d in docs)
 
 	def loc_docs(e):
-		docs = [loc_by_name.get(n) for n in e["locations"]] or [
-			loc_by_erp.get((str(e["unit"]), str(code))) for code in e["locations_erp"]
-		]
-		return [d for d in docs if d]
+		docs = [loc_by_name.get(str(n)) for n in e["locations"]]
+		docs += [loc_by_erp.get((str(e["unit"]), str(code))) for code in e["locations_erp"]]
+		return list({d.name: d for d in docs if d}.values())
 
 	def loc_label(e):
 		docs = loc_docs(e)
 		if not docs:
 			codes = e["locations"] or e["locations_erp"]
-			return ", ".join(codes) if codes else "All locations"
+			return ", ".join(str(c) for c in codes) if codes else "All locations"
 		return ", ".join(f"{d.decription or d.name} ({d.location_code or d.name})" for d in docs)
 
 	return [
@@ -197,7 +199,7 @@ def build_explorer_data(financial_year, allowed_units):
 		# the page compares like with like; after it, actuals are not in.
 		"last_periods": last_periods,
 		"entries": _labels(entries),
-		# Monthly MIS states; the last one is OTHER_WORK.
+		# Monthly MIS states; the last one is NON_STATE.
 		"states": states.labels,
 		"items": [[it["head"], it["sub"], it["name"], it["seq"]] for it in items],
 		# [entry, state, item, year index, month index (0 = April), budget, actual]
