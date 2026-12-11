@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@vueuse/core": "^10.11.1",
-    "chart.js": "^4.5.1",
+    "chart.js": "^4.6.3",
     "frappe-ui": "^0.1.278",
     "lucide-static": "^0.545.0",
     "vue": "^3.5.42",
