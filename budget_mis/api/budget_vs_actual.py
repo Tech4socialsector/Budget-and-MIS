@@ -1,18 +1,20 @@
 import frappe
-from budget_mis.utils import (
-	guest_api,
-	get_allowed_units,
-	require_unit_access,
-	get_allowed_cost_centers,
-	get_allowed_location_codes,
-	get_allowed_cost_centers_erp,
-	get_allowed_location_codes_erp,
-)
-from budget_mis.api.response_crypto import is_direct_http_call
-from budget_mis.api.helper import get_accounting_period_from_month, _safe_join, consolidate_actuals
-from budget_mis.api.grouped_actuals import group_actuals_ytd, group_actuals_by_gl_code
+
 from budget_mis.api.budget_actuals_combined import get_combined_actuals
+from budget_mis.api.budget_summary import _clean_units
+from budget_mis.api.grouped_actuals import group_actuals_by_gl_code, group_actuals_ytd
+from budget_mis.api.helper import _safe_join, consolidate_actuals, get_accounting_period_from_month
 from budget_mis.api.number_card_settings import resolve_grouped_units
+from budget_mis.api.response_crypto import is_direct_http_call
+from budget_mis.utils import (
+	get_allowed_cost_centers,
+	get_allowed_cost_centers_erp,
+	get_allowed_location_codes,
+	get_allowed_location_codes_erp,
+	get_allowed_units,
+	guest_api,
+	require_unit_access,
+)
 
 
 def _to_list(value):
@@ -20,7 +22,7 @@ def _to_list(value):
 		return None
 	if isinstance(value, str):
 		return [v.strip() for v in value.split(",") if v.strip()]
-	if isinstance(value, (list, tuple)):
+	if isinstance(value, list | tuple):
 		return [str(v).strip() for v in value if v]
 	return None
 
@@ -46,11 +48,17 @@ def _per_unit_filter_sets(units, cost_centers, location_codes, erp_cost_centers,
 
 	cc_unit = {}
 	if cost_centers:
-		for cc in frappe.get_all("Cost Center", filters={"name": ["in", cost_centers]}, fields=["name", "set_id", "cost_center"]):
+		for cc in frappe.get_all(
+			"Cost Center", filters={"name": ["in", cost_centers]}, fields=["name", "set_id", "cost_center"]
+		):
 			cc_unit.setdefault(str(cc.set_id), []).append(cc)
 	loc_unit = {}
 	if location_codes:
-		for loc in frappe.get_all("Location Code", filters={"name": ["in", location_codes]}, fields=["name", "unit", "location_code"]):
+		for loc in frappe.get_all(
+			"Location Code",
+			filters={"name": ["in", location_codes]},
+			fields=["name", "unit", "location_code"],
+		):
 			loc_unit.setdefault(str(loc.unit), []).append(loc)
 
 	# erp_cost_center_value/erp_loc_value (sent by the frontend alongside
@@ -62,11 +70,17 @@ def _per_unit_filter_sets(units, cost_centers, location_codes, erp_cost_centers,
 	# correctly scoped per unit rather than applied to every unit.
 	erp_cc_unit = {}
 	if erp_cost_centers:
-		for cc in frappe.get_all("Cost Center", filters={"cost_center": ["in", erp_cost_centers]}, fields=["set_id", "cost_center"]):
+		for cc in frappe.get_all(
+			"Cost Center", filters={"cost_center": ["in", erp_cost_centers]}, fields=["set_id", "cost_center"]
+		):
 			erp_cc_unit.setdefault(str(cc.set_id), []).append(cc.cost_center)
 	erp_loc_unit = {}
 	if erp_locations:
-		for loc in frappe.get_all("Location Code", filters={"location_code": ["in", erp_locations]}, fields=["unit", "location_code"]):
+		for loc in frappe.get_all(
+			"Location Code",
+			filters={"location_code": ["in", erp_locations]},
+			fields=["unit", "location_code"],
+		):
 			erp_loc_unit.setdefault(str(loc.unit), []).append(loc.location_code)
 
 	filter_sets = []
@@ -92,16 +106,16 @@ def _per_unit_filter_sets(units, cost_centers, location_codes, erp_cost_centers,
 		if erp_locations and not unit_erp_locs:
 			continue
 
-		filter_sets.append({
-			"unit": unit,
-			"cost_center": _safe_join(unit_ccs) if cost_centers else None,
-			"location_code": _safe_join(unit_locs) if location_codes else None,
-			"erp_cost_center_value": _safe_join(unit_erp_ccs) if erp_cost_centers else None,
-			"erp_loc_value": _safe_join(unit_erp_locs) if erp_locations else None,
-		})
+		filter_sets.append(
+			{
+				"unit": unit,
+				"cost_center": _safe_join(unit_ccs) if cost_centers else None,
+				"location_code": _safe_join(unit_locs) if location_codes else None,
+				"erp_cost_center_value": _safe_join(unit_erp_ccs) if erp_cost_centers else None,
+				"erp_loc_value": _safe_join(unit_erp_locs) if erp_locations else None,
+			}
+		)
 	return filter_sets
-
-
 
 
 # Operating Unit ("theme") cards can resolve to several (unit, cost-center,
@@ -128,7 +142,9 @@ def _filter_allowed(values, allowed):
 	return [v for v in (values or []) if v and v in allowed]
 
 
-def _get_combined_actuals_by_theme(theme_names, financial_year, month, grouped_actuals_data, scope_to_allowed_units):
+def _get_combined_actuals_by_theme(
+	theme_names, financial_year, month, grouped_actuals_data, scope_to_allowed_units
+):
 	# resolve_grouped_units reads the raw card doc, unscoped - rows for units
 	# the current user isn't allowed to see are skipped here on a genuine
 	# direct HTTP call, the same scoping get_theme_mappings already applies
@@ -174,120 +190,131 @@ def _get_combined_actuals_by_theme(theme_names, financial_year, month, grouped_a
 			# everything instead of correctly matching nothing for this row.
 			if (gu.get("cost_centers") and not cost_centers) or (gu.get("locations") and not locations):
 				continue
-			if (gu.get("cost_centers_erp") and not cost_centers_erp) or (gu.get("locations_erp") and not locations_erp):
+			if (gu.get("cost_centers_erp") and not cost_centers_erp) or (
+				gu.get("locations_erp") and not locations_erp
+			):
 				continue
 
-			trees.append(get_combined_actuals(
-				financial_year=financial_year,
-				month=month,
-				unit=gu.get("unit"),
-				cost_center=_safe_join(cost_centers),
-				location_code=_safe_join(locations),
-				erp_cost_center_value=_safe_join(cost_centers_erp),
-				erp_loc_value=_safe_join(locations_erp),
-				grouped_actuals_data=grouped_actuals_data,
-			))
+			trees.append(
+				get_combined_actuals(
+					financial_year=financial_year,
+					month=month,
+					unit=gu.get("unit"),
+					cost_center=_safe_join(cost_centers),
+					location_code=_safe_join(locations),
+					erp_cost_center_value=_safe_join(cost_centers_erp),
+					erp_loc_value=_safe_join(locations_erp),
+					grouped_actuals_data=grouped_actuals_data,
+				)
+			)
 	return consolidate_actuals(trees, sort_by_sequence=True) if trees else []
 
 
 # The Budget vs Actuals page's main data source: resolves the month/financial_year into an accounting period, pulls the shared cached group_actuals_ytd result once, then either fans out per Operating Unit theme row (_get_combined_actuals_by_theme, to preserve each row's real cost-center/location pairing) or falls through to a single get_combined_actuals call for plain manual Unit/Cost Center/Location Code picks - this calls budget_actuals_combined.get_combined_actuals, the one shared implementation (an older, separate phase_sheet.py copy of the same name/shape used to exist and has since been consolidated into this one).
 @guest_api
 def get_combined_actuals_report(
-    financial_year=None,
-    month=None,
-    unit=None,
-    cost_center=None,
-    location_code=None,
-    erp_loc_value=None,
-    erp_cost_center_value=None,
-    theme_names=None,
+	financial_year: str | int | None = None,
+	month: str | int | None = None,
+	unit: str | list | dict | None = None,
+	cost_center: str | list | dict | None = None,
+	location_code: str | list | dict | None = None,
+	erp_loc_value: str | list | dict | None = None,
+	erp_cost_center_value: str | list | dict | None = None,
+	theme_names: str | list | dict | None = None,
 ):
-    if not financial_year:
-        frappe.throw("Financial Year is required")
-    if not month:
-        frappe.throw("Month is required")
+	if not financial_year:
+		frappe.throw("Financial Year is required")
+	if not month:
+		frappe.throw("Month is required")
 
-    # Only scope on a genuine direct HTTP call - internal callers pass
-    # unit=None intentionally to get an unscoped result and must not be
-    # narrowed by whatever the current session user happens to be (same
-    # convention as get_budget_ytd_by_sequence in api/budget_summary.py).
-    if is_direct_http_call(get_combined_actuals_report):
-        if unit:
-            require_unit_access(unit)
-        else:
-            allowed_units = get_allowed_units()
-            if allowed_units is not None:
-                if not allowed_units:
-                    return []
-                unit = ",".join(sorted(allowed_units))
+	# Only scope on a genuine direct HTTP call - internal callers pass
+	# unit=None intentionally to get an unscoped result and must not be
+	# narrowed by whatever the current session user happens to be (same
+	# convention as get_budget_ytd_by_sequence in api/budget_summary.py).
+	if is_direct_http_call(get_combined_actuals_report):
+		unit = _clean_units(unit)
+		if unit:
+			require_unit_access(unit)
+		else:
+			allowed_units = get_allowed_units()
+			if allowed_units is not None:
+				if not allowed_units:
+					return []
+				unit = ",".join(sorted(allowed_units))
 
-    # group_actuals_ytd (api/grouped_actuals.py) already checks its own
-    # server-side cache first and only redoes the real ERP fetch + GL-code/
-    # Expenses join/aggregation when nothing cached is found for this exact
-    # (fiscal_year, accounting_period) - shared across every caller
-    # (Monthly MIS, this report, etc), not something this file needs its
-    # own separate cache for.
-    formatted = get_accounting_period_from_month(month, financial_year)
-    actuals_response = group_actuals_ytd(
-        fiscal_year=formatted.get("fiscal_year"),
-        accounting_period=formatted.get("accounting_period"),
-    )
-    grouped_actuals_data = actuals_response.get("data", [])
+	# group_actuals_ytd (api/grouped_actuals.py) already checks its own
+	# server-side cache first and only redoes the real ERP fetch + GL-code/
+	# Expenses join/aggregation when nothing cached is found for this exact
+	# (fiscal_year, accounting_period) - shared across every caller
+	# (Monthly MIS, this report, etc), not something this file needs its
+	# own separate cache for.
+	formatted = get_accounting_period_from_month(month, financial_year)
+	actuals_response = group_actuals_ytd(
+		fiscal_year=formatted.get("fiscal_year"),
+		accounting_period=formatted.get("accounting_period"),
+	)
+	grouped_actuals_data = actuals_response.get("data", [])
 
-    # When the caller selected one or more Operating Unit cards, re-resolve
-    # each card's own grouped_units rows and fan out/sum per exact pair
-    # (see _get_combined_actuals_by_theme) instead of independently AND-ing
-    # the flattened unit/cost_center/location_code/erp_* params below, which
-    # can cross-match (cost-center, location) combinations the card never
-    # defined.
-    theme_name_list = _to_list(theme_names)
-    if theme_name_list:
-        return _get_combined_actuals_by_theme(
-            theme_name_list, financial_year, month, grouped_actuals_data,
-            scope_to_allowed_units=is_direct_http_call(get_combined_actuals_report),
-        )
+	# When the caller selected one or more Operating Unit cards, re-resolve
+	# each card's own grouped_units rows and fan out/sum per exact pair
+	# (see _get_combined_actuals_by_theme) instead of independently AND-ing
+	# the flattened unit/cost_center/location_code/erp_* params below, which
+	# can cross-match (cost-center, location) combinations the card never
+	# defined.
+	theme_name_list = _to_list(theme_names)
+	if theme_name_list:
+		return _get_combined_actuals_by_theme(
+			theme_name_list,
+			financial_year,
+			month,
+			grouped_actuals_data,
+			scope_to_allowed_units=is_direct_http_call(get_combined_actuals_report),
+		)
 
-    # No theme selected (manual Unit/Cost Center/Location Code picks): fan
-    # out one get_combined_actuals call per selected unit, each scoped to
-    # only THAT unit's own cost-centers/locations (resolved via
-    # _per_unit_filter_sets, same over-matching concern as the theme path
-    # above - a single flattened call here would match, e.g., unit A's cost
-    # center against unit B's location code, neither of which the user ever
-    # picked together). With exactly one unit selected (or none - an
-    # unscoped admin view) there's nothing to cross-match, so this still
-    # resolves to a single call, identical to the old behavior in that
-    # common case.
-    units = _to_list(unit)
-    if not units:
-        return get_combined_actuals(
-            financial_year=financial_year,
-            month=month,
-            unit=unit,
-            cost_center=cost_center,
-            location_code=location_code,
-            erp_loc_value=erp_loc_value,
-            erp_cost_center_value=erp_cost_center_value,
-            grouped_actuals_data=grouped_actuals_data,
-        )
+	# No theme selected (manual Unit/Cost Center/Location Code picks): fan
+	# out one get_combined_actuals call per selected unit, each scoped to
+	# only THAT unit's own cost-centers/locations (resolved via
+	# _per_unit_filter_sets, same over-matching concern as the theme path
+	# above - a single flattened call here would match, e.g., unit A's cost
+	# center against unit B's location code, neither of which the user ever
+	# picked together). With exactly one unit selected (or none - an
+	# unscoped admin view) there's nothing to cross-match, so this still
+	# resolves to a single call, identical to the old behavior in that
+	# common case.
+	units = _to_list(unit)
+	if not units:
+		return get_combined_actuals(
+			financial_year=financial_year,
+			month=month,
+			unit=unit,
+			cost_center=cost_center,
+			location_code=location_code,
+			erp_loc_value=erp_loc_value,
+			erp_cost_center_value=erp_cost_center_value,
+			grouped_actuals_data=grouped_actuals_data,
+		)
 
-    filter_sets = _per_unit_filter_sets(
-        units, _to_list(cost_center), _to_list(location_code),
-        _to_list(erp_cost_center_value), _to_list(erp_loc_value),
-    )
-    trees = [
-        get_combined_actuals(
-            financial_year=financial_year,
-            month=month,
-            unit=fs["unit"],
-            cost_center=fs["cost_center"],
-            location_code=fs["location_code"],
-            erp_loc_value=fs["erp_loc_value"],
-            erp_cost_center_value=fs["erp_cost_center_value"],
-            grouped_actuals_data=grouped_actuals_data,
-        )
-        for fs in filter_sets
-    ]
-    return consolidate_actuals(trees, sort_by_sequence=True) if trees else []
+	filter_sets = _per_unit_filter_sets(
+		units,
+		_to_list(cost_center),
+		_to_list(location_code),
+		_to_list(erp_cost_center_value),
+		_to_list(erp_loc_value),
+	)
+	trees = [
+		get_combined_actuals(
+			financial_year=financial_year,
+			month=month,
+			unit=fs["unit"],
+			cost_center=fs["cost_center"],
+			location_code=fs["location_code"],
+			erp_loc_value=fs["erp_loc_value"],
+			erp_cost_center_value=fs["erp_cost_center_value"],
+			grouped_actuals_data=grouped_actuals_data,
+		)
+		for fs in filter_sets
+	]
+	return consolidate_actuals(trees, sort_by_sequence=True) if trees else []
 
 
 def _theme_unit_cc_loc_triples(theme_names, scope_to_allowed_units):
@@ -334,15 +361,15 @@ def _theme_unit_cc_loc_triples(theme_names, scope_to_allowed_units):
 
 @guest_api
 def get_actual_gl_breakup(
-	financial_year=None,
-	month=None,
-	sequence_id=None,
-	unit=None,
-	cost_center=None,
-	location_code=None,
-	erp_loc_value=None,
-	erp_cost_center_value=None,
-	theme_names=None,
+	financial_year: str | int | None = None,
+	month: str | int | None = None,
+	sequence_id: str | int | None = None,
+	unit: str | list | dict | None = None,
+	cost_center: str | list | dict | None = None,
+	location_code: str | list | dict | None = None,
+	erp_loc_value: str | list | dict | None = None,
+	erp_cost_center_value: str | list | dict | None = None,
+	theme_names: str | list | dict | None = None,
 ):
 	"""GL-code-level breakdown of a single budget line item's actuals
 	(identified by its sequence_id in the Expenses master), for the Budget
@@ -371,6 +398,7 @@ def get_actual_gl_breakup(
 		frappe.throw("Month is required")
 
 	if is_direct_http_call(get_actual_gl_breakup):
+		unit = _clean_units(unit)
 		if unit:
 			require_unit_access(unit)
 		else:
@@ -399,9 +427,12 @@ def get_actual_gl_breakup(
 		# location) triples, not three independent sets - see
 		# _theme_unit_cc_loc_triples for why (same cross-matching bug as
 		# get_combined_actuals_report, one level deeper).
-		valid_triples = _theme_unit_cc_loc_triples(theme_name_list, scope_to_allowed_units=is_direct_http_call(get_actual_gl_breakup))
+		valid_triples = _theme_unit_cc_loc_triples(
+			theme_name_list, scope_to_allowed_units=is_direct_http_call(get_actual_gl_breakup)
+		)
 		data = [
-			d for d in data
+			d
+			for d in data
 			if (d.get("business_unit"), d.get("deptid"), d.get("operating_unit")) in valid_triples
 		]
 	else:
@@ -425,8 +456,12 @@ def get_actual_gl_breakup(
 				# set of Cost Center/Location Code ERP codes instead, so the
 				# triples below cover every combination that unit can
 				# actually report under.
-				erp_cc_list = frappe.get_all("Cost Center", filters={"set_id": ["in", units]}, pluck="cost_center")
-				erp_loc_list = frappe.get_all("Location Code", filters={"unit": ["in", units]}, pluck="location_code")
+				erp_cc_list = frappe.get_all(
+					"Cost Center", filters={"set_id": ["in", units]}, pluck="cost_center"
+				)
+				erp_loc_list = frappe.get_all(
+					"Location Code", filters={"unit": ["in", units]}, pluck="location_code"
+				)
 			filter_sets = _per_unit_filter_sets(units, None, None, erp_cc_list, erp_loc_list)
 			valid_triples = set()
 			for fs in filter_sets:
@@ -436,8 +471,10 @@ def get_actual_gl_breakup(
 					for loc in locs:
 						valid_triples.add((fs["unit"], cc, loc))
 			data = [
-				d for d in data
-				if (d.get("business_unit"), d.get("deptid") or None, d.get("operating_unit") or None) in valid_triples
+				d
+				for d in data
+				if (d.get("business_unit"), d.get("deptid") or None, d.get("operating_unit") or None)
+				in valid_triples
 			]
 
 	merged = {}

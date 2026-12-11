@@ -2,18 +2,19 @@ import functools
 
 import frappe
 
-from budget_mis.api.response_crypto import require_login, encrypted_response_if_direct_call, is_direct_http_call
+from budget_mis.api.response_crypto import (
+	encrypted_response_if_direct_call,
+	is_direct_http_call,
+	require_login,
+)
 
 
-def guest_api(func):
-	"""Whitelist a method for guest access, gated by testing_mode, with its
-	response AES-GCM encrypted outside of testing_mode.
+def guest_api(func=None, *, methods=None):
+	"""Whitelist a method (registered allow_guest so Frappe dispatches to it), with
+	login enforced and the response AES-GCM encrypted on direct HTTP calls.
 
-	Replaces `@frappe.whitelist(allow_guest=True)` for endpoints that were
-	opened up for testing/local development. The endpoint is always
-	registered with allow_guest so Frappe dispatches the request to it;
-	require_login() then rejects guest callers unless testing_mode is on
-	(checked per-request, so toggling the checkbox takes effect immediately).
+	require_login() rejects guest callers on every request - there is no
+	testing/bypass mode.
 
 	Many of these endpoints call each other directly as plain Python
 	functions (not via HTTP), so encryption only applies when this call is
@@ -21,12 +22,21 @@ def guest_api(func):
 	an internal caller would receive an encrypted envelope instead of the
 	real data it expects to read.
 	"""
-	@functools.wraps(func)
-	def wrapper(*args, **kwargs):
-		require_login()
-		return func(*args, **kwargs)
 
-	return frappe.whitelist(allow_guest=True)(encrypted_response_if_direct_call(wrapper))
+	def decorate(func):
+		@functools.wraps(func)
+		def wrapper(*args, **kwargs):
+			require_login()
+			return func(*args, **kwargs)
+
+		kw = {"allow_guest": True}
+		if methods:
+			kw["methods"] = methods
+		return frappe.whitelist(**kw)(encrypted_response_if_direct_call(wrapper))
+
+	if func is None:
+		return decorate
+	return decorate(func)
 
 
 def require_system_manager_on_direct_call(fn):

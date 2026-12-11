@@ -252,7 +252,6 @@ doc_events = {
 # ---------------
 
 scheduler_events = {
-	"hourly": ["budget_mis.tasks.expire_testing_mode"],
 	"cron": {
 		# Checked every 5 minutes so a refresh fires soon after ERP
 		# Credentials.actuals_sync_interval_minutes elapses, however low

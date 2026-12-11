@@ -127,7 +127,6 @@ Foundation - Consolidated Budget (System Manager), Monthly MIS, ERP Actuals
 | PeopleSoft username / password (Production, UAT) | Used by the sync, the ERP Actuals page and the GL sync. Rotate them if they're ever exposed. |
 | ERP Actuals Sync Interval (minutes) | How old a stored period can get before the scheduled sync refreshes it (default 30) |
 | ERP Actuals Cache Duration (minutes) | How long the ERP Actuals page reuses a live pull (default 15) |
-| Testing Mode (+ duration) | Turns off login and encryption on `@guest_api` endpoints for Postman. Switches itself off after the set duration. **Keep it off in production.** |
 
 ## ERP Data
 

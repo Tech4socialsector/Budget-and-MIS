@@ -126,7 +126,7 @@ def _mapped_combinations():
 
 
 @guest_api
-def find_unmapped_combinations(fiscal_year, accounting_period):
+def find_unmapped_combinations(fiscal_year: str | int | None, accounting_period: str | int | None):
 	"""Returns every ERP combination present in the Actuals YTD response for
 	the given period that has no matching entry across the relevant "Define
 	by Cost Centre and Location Code" cards - plus the posted amount summed

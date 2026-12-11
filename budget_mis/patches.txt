@@ -8,3 +8,4 @@ budget_mis.patches.create_finance_admin_role
 # Patches added in this section will be executed after doctypes are migrated
 budget_mis.patches.remove_trial_balance_check_tile
 budget_mis.patches.grant_flow_user_role
+budget_mis.patches.remove_testing_mode_settings

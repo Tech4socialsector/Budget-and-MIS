@@ -20,6 +20,7 @@ _FETCH_FNS = {
 	"Trial Balance": fetch_trial_balance_from_erp_raw,
 }
 
+
 # April-start accounting period: calendar month 4 (April) -> period 1,
 # ..., calendar month 3 (March) -> period 12. Mirrors budget_mis.startup's
 # own _current_financial_year_and_month, but returns the ERP's raw
@@ -97,11 +98,13 @@ def _backfill_plan():
 		if key in seen:
 			continue
 		seen.add(key)
-		one_by_one.append({
-			"fiscal_year": current_fy,
-			"accounting_period": period,
-			"description": f"Current year backfill - period {period} of current FY",
-		})
+		one_by_one.append(
+			{
+				"fiscal_year": current_fy,
+				"accounting_period": period,
+				"description": f"Current year backfill - period {period} of current FY",
+			}
+		)
 
 	# Every report that compares against "last year" (Monthly MIS's own
 	# year-over-year columns) does so at the SAME accounting_period number
@@ -120,11 +123,13 @@ def _backfill_plan():
 		if key in seen:
 			continue
 		seen.add(key)
-		previous_fy_full.append({
-			"fiscal_year": prev_fy,
-			"accounting_period": period,
-			"description": f"Previous year backfill - period {period} of previous FY (year-over-year coverage)",
-		})
+		previous_fy_full.append(
+			{
+				"fiscal_year": prev_fy,
+				"accounting_period": period,
+				"description": f"Previous year backfill - period {period} of previous FY (year-over-year coverage)",
+			}
+		)
 
 	return deduped_priority + one_by_one + previous_fy_full
 
@@ -140,14 +145,17 @@ def _trial_balance_backfill_plan():
 
 	plan = []
 	for period in range(1, current_period + 1):
-		plan.append({
-			"fiscal_year": current_fy,
-			"accounting_period": period,
-			"description": (
-				"Current year, current month" if period == current_period
-				else f"Current year backfill - period {period} of current FY"
-			),
-		})
+		plan.append(
+			{
+				"fiscal_year": current_fy,
+				"accounting_period": period,
+				"description": (
+					"Current year, current month"
+					if period == current_period
+					else f"Current year backfill - period {period} of current FY"
+				),
+			}
+		)
 	return plan
 
 
@@ -230,8 +238,8 @@ def refresh_period(fiscal_year, accounting_period, data_type, description=None, 
 # exact TimestampMismatchError collision + concurrent-PeopleSoft-query risk
 # already seen once. A caller who can't get the lock gets a clear, honest
 # "busy, try again shortly" error rather than silently queuing or racing.
-@frappe.whitelist()
-def sync_now(fiscal_year, accounting_period, data_type):
+@frappe.whitelist(methods=["POST"])
+def sync_now(fiscal_year: str | int | None, accounting_period: str | int | None, data_type: str | None):
 	if "System Manager" not in frappe.get_roles():
 		frappe.throw(
 			"Only a System Manager can trigger a manual ERP sync.",
@@ -272,7 +280,9 @@ def run_backfill():
 	results = []
 	for data_type, plan_fn in _BACKFILL_PLANS.items():
 		for entry in plan_fn():
-			ok = refresh_period(entry["fiscal_year"], entry["accounting_period"], data_type, entry["description"])
+			ok = refresh_period(
+				entry["fiscal_year"], entry["accounting_period"], data_type, entry["description"]
+			)
 			results.append({**entry, "data_type": data_type, "ok": ok})
 			frappe.logger().info(
 				f"[erp_data_backfill] {data_type} - {entry['description']} "

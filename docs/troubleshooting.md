@@ -53,7 +53,6 @@ sync problems specifically, see also
 |---|---|
 | A user can sign in but sees no figures | They have no `Finance user access` rows (an empty list means no access) |
 | A user sees everything | They have System Manager or Finance MIS Admin |
-| Guests can call endpoints | **ERP Credentials → Testing Mode** is on. Turn it off; it also switches itself off after its duration |
 
 ## Where to look
 

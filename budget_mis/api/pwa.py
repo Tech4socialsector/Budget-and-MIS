@@ -17,7 +17,8 @@ from PIL import Image
 PWA_ICON_SIZES = [64, 192, 512]
 
 
-@frappe.whitelist(allow_guest=True)
+# Reviewed: public by design (manifest/icon are fetched before sign-in); returns only branding.
+@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
 def get_pwa_manifest():
 	settings = frappe.get_single("Master Settings")
 	app_name = settings.app_title or "Budget MIS"
@@ -31,12 +32,14 @@ def get_pwa_manifest():
 		}
 		for size in PWA_ICON_SIZES
 	]
-	icons.append({
-		"src": f"/api/method/budget_mis.api.pwa.get_pwa_icon?size=512&maskable=1&v={icon_version}",
-		"sizes": "512x512",
-		"type": "image/png",
-		"purpose": "maskable",
-	})
+	icons.append(
+		{
+			"src": f"/api/method/budget_mis.api.pwa.get_pwa_icon?size=512&maskable=1&v={icon_version}",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable",
+		}
+	)
 
 	manifest = {
 		"id": "/budget-mis/",
@@ -66,8 +69,9 @@ def _app_logo_cache_key(app_logo):
 	return frappe.utils.sha256_hash(app_logo or "default")[:12]
 
 
-@frappe.whitelist(allow_guest=True)
-def get_pwa_icon(size="512", maskable=None):
+# Reviewed: public by design (manifest/icon are fetched before sign-in); returns only branding.
+@frappe.whitelist(allow_guest=True)  # nosemgrep: frappe-semgrep-rules.rules.security.guest-whitelisted-method
+def get_pwa_icon(size: str | int | None = "512", maskable: str | int | bool | None = None):
 	"""Resize Master Settings.app_logo into a square PNG at the requested
 	size for the PWA manifest (see get_pwa_manifest) - phones expect
 	specific icon sizes in specific formats, so the raw uploaded logo

@@ -52,7 +52,7 @@ def is_import_template_admin():
 
 
 @frappe.whitelist()
-def has_import_template_linked(user=None):
+def has_import_template_linked(user: str | None = None):
 	current_user = frappe.session.user
 	user = user or current_user
 
@@ -234,7 +234,11 @@ def generate_budget_template(user=None, entity_data=None):
 			]
 
 			for col, val in enumerate(row):
-				worksheet.write(row_index, col, val, locked)
+				# write_string: write() would turn a request-supplied "=..." into a live formula
+				if isinstance(val, str):
+					worksheet.write_string(row_index, col, val, locked)
+				else:
+					worksheet.write(row_index, col, val, locked)
 				if val:
 					col_widths[col] = max(col_widths[col], len(str(val)))
 
