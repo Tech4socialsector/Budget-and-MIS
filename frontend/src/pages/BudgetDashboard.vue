@@ -1,42 +1,50 @@
 <template>
 	<AppLayout>
-		<div class="flex flex-col gap-4">
-			<!-- Shared Financial Year filter -->
-			<div class="flex flex-wrap items-end gap-4">
-				<div class="w-full sm:w-56">
-					<label class="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-400"
-						>Financial Year</label
+		<div class="tfss tfss-dash flex flex-col gap-4">
+			<!-- Tabs (segmented control, scrolls sideways on a phone) and the
+      shared Financial Year filter on one line. -->
+			<div class="flex flex-wrap items-center gap-3">
+				<div class="t-seg" role="tablist" aria-label="Dashboard view">
+					<button
+						v-for="tab in TABS"
+						:key="tab.key"
+						role="tab"
+						:aria-selected="activeTab === tab.key"
+						:class="{ on: activeTab === tab.key }"
+						@click="setTab(tab.key)"
 					>
-					<MultiSelect
-						v-model="financialYearSelection"
-						:options="financialYearOptions"
-						placeholder="Select year"
-						class="w-full"
+						{{ tab.label }}
+					</button>
+				</div>
+				<span class="flex-1" />
+				<div class="flex items-center gap-2">
+					<label class="text-sm" style="color: var(--t-sub)">Financial Year</label>
+					<div class="w-40">
+						<MultiSelect
+							v-model="financialYearSelection"
+							:options="financialYearOptions"
+							placeholder="Select year"
+							class="w-full"
+						/>
+					</div>
+					<Switch
+						v-if="activeTab === 'explore'"
+						v-model="showFullNumbers"
+						label="Full numbers"
 					/>
 				</div>
 			</div>
 
-			<!-- Tabs - horizontal scroll (not flex-wrap) below desktop widths, so
-      a long tab label list never wraps into several cramped, hard-to-tap
-      lines on a narrow phone; a swipe/scroll reveals the rest instead. -->
-			<div class="flex gap-1 overflow-x-auto border-b border-gray-200 dark:border-gray-800">
-				<button
-					v-for="tab in TABS"
-					:key="tab.key"
-					class="flex-shrink-0 whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition"
-					:class="
-						activeTab === tab.key
-							? 'border-gray-900 text-gray-900 dark:border-gray-100 dark:text-gray-100'
-							: 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
-					"
-					@click="activeTab = tab.key"
-				>
-					{{ tab.label }}
-				</button>
-			</div>
+			<!-- Tab 0: Explore - one dataset, four perspectives, a summary for
+      whatever is chosen (components/explorer). -->
+			<ExploreTab
+				v-if="activeTab === 'explore'"
+				:financial-year="filters.financialYear"
+				:full-numbers="showFullNumbers"
+			/>
 
 			<!-- Tab 1: Budget Dashboard (unit-wise) -->
-			<template v-if="activeTab === 'dashboard'">
+			<template v-else-if="activeTab === 'dashboard'">
 				<ErrorMessage v-if="unitWiseError" :message="unitWiseErrorMessage" />
 				<div
 					v-else-if="unitWiseLoading"
@@ -412,6 +420,8 @@ import BudgetDrilldownModal from "@/components/BudgetDrilldownModal.vue";
 import BudgetActualsBreakdown from "@/components/BudgetActualsBreakdown.vue";
 import InsightStrip from "@/components/InsightStrip.vue";
 import NumberCard from "@/components/NumberCard.vue";
+import ExploreTab from "@/components/explorer/ExploreTab.vue";
+import { useRoute, useRouter } from "vue-router";
 import { setPageTitle } from "@/data/pageTitle";
 import { call } from "@/data/decrypt";
 import { accentColor, formatCr, formatINR, isDarkMode } from "@/data/budgetTotals";
@@ -424,12 +434,33 @@ onMounted(() => setPageTitle("Dashboard"));
 // then Budget Overview (this page's original/default dashboard view) last -
 // internal `key` values are left unchanged so the rest of this file's
 // activeTab-keyed logic (loaders, watchers) doesn't need to change.
+// Explore (first, the default) brings budget and actuals together across
+// four perspectives; the three original views follow unchanged.
 const TABS = [
+	{ key: "explore", label: "Explore" },
 	{ key: "babreakdown", label: "Budget vs Actuals" },
 	{ key: "workplan", label: "Work Plan" },
 	{ key: "dashboard", label: "Budget Overview" },
 ];
-const activeTab = ref("babreakdown");
+// The tab is kept in the URL (?tab=) so Back and shared links keep it;
+// Explore keeps its own filters in the URL as well.
+const route = useRoute();
+const router = useRouter();
+const activeTab = ref(TABS.some((t) => t.key === route.query.tab) ? route.query.tab : "explore");
+function setTab(key) {
+	activeTab.value = key;
+	const query = { ...route.query };
+	if (key === "explore") delete query.tab;
+	else query.tab = key;
+	router.replace({ query });
+}
+watch(
+	() => route.query.tab,
+	(tab) => {
+		const key = TABS.some((t) => t.key === tab) ? tab : "explore";
+		if (key !== activeTab.value) activeTab.value = key;
+	}
+);
 
 const showFullNumbers = ref(false);
 function formatAmount(n) {
@@ -1502,6 +1533,7 @@ watch(activeTab, async (tab) => {
 	if (tab === "dashboard") {
 		if (!unitWiseRaw.value.length) {
 			loadUnitWise();
+			if (!quarterlyTrendHeads.value.length) loadQuarterlyTrend();
 		} else {
 			await nextTick();
 			renderShareChart();
@@ -1542,6 +1574,11 @@ watch(showFullNumbers, () => {
 
 onMounted(async () => {
 	await loadFinancialYears();
-	await Promise.all([loadUnits(), loadUnitWise(), loadQuarterlyTrend()]);
+	// Budget Overview's data loads with its tab (see the activeTab watcher);
+	// Explore and Budget vs Actuals fetch their own.
+	const loads = [loadUnits()];
+	if (activeTab.value === "dashboard") loads.push(loadUnitWise(), loadQuarterlyTrend());
+	if (activeTab.value === "workplan") loads.push(loadPieChart());
+	await Promise.all(loads);
 });
 </script>

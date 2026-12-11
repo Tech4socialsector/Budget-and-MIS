@@ -6,7 +6,7 @@
       landscape) can push the header/close button below the fold on first
       open, relying entirely on the page scrolling to reach it. Mobile gets
       no minimum, so the dialog sizes to its actual content instead. -->
-			<div class="flex max-h-[90dvh] flex-col sm:min-h-[40rem]">
+			<div class="tfss tfss-dd flex max-h-[90dvh] flex-col sm:min-h-[40rem]">
 				<!-- Header: icon + breadcrumb trail + close -->
 				<div class="border-b px-5 py-4 dark:border-gray-800">
 					<div class="flex items-start justify-between gap-3">
@@ -21,19 +21,13 @@
 							</button>
 							<span
 								v-else
-								class="mt-0.5 flex h-10 w-10 flex-shrink-0 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-fc-blue-light text-fc-blue-mid dark:bg-fc-blue-mid/20 dark:text-fc-blue-light"
+								class="dd-badge mt-0.5 flex h-10 w-10 flex-shrink-0 sm:h-9 sm:w-9 items-center justify-center rounded-xl"
 							>
 								<FeatherIcon :name="levelIcon" class="h-4.5 w-4.5" />
 							</span>
 							<div class="min-w-0">
-								<div
-									class="text-xs font-medium uppercase tracking-wide text-gray-900 dark:text-gray-300"
-								>
-									Drill Down
-								</div>
-								<h2
-									class="truncate text-lg font-semibold text-gray-900 dark:text-gray-100"
-								>
+								<div class="dd-eyebrow">Drill down</div>
+								<h2 class="dd-title truncate">
 									{{ current?.name }}
 								</h2>
 							</div>
@@ -85,9 +79,7 @@
 					<!-- Summary card: totals + a compact composition bar showing each
           child's share, so the numbers below have visual context before
           scanning the table. -->
-					<div
-						class="mb-5 rounded-lg border border-gray-200 bg-gray-50 p-4 dark:border-gray-800 dark:bg-gray-800/60"
-					>
+					<div class="dd-summary mb-5">
 						<div class="flex flex-wrap items-center justify-between gap-4">
 							<div v-if="!showActuals" class="flex items-center gap-6">
 								<div>
@@ -224,9 +216,7 @@
 
 					<template v-if="children.length">
 						<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-							<div
-								class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-900 dark:text-gray-300"
-							>
+							<div class="dd-section flex items-center gap-1.5">
 								<FeatherIcon :name="childIcon" class="h-3.5 w-3.5" />
 								{{ childLabel }}
 								<span
@@ -261,9 +251,7 @@
 								</button>
 							</div>
 						</div>
-						<div
-							class="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800"
-						>
+						<div class="dd-table overflow-x-auto">
 							<table class="w-full min-w-[560px] border-collapse text-sm">
 								<thead>
 									<tr class="bg-gray-50 dark:bg-gray-800">
@@ -460,7 +448,7 @@ import {
 	nodeActual,
 	nodeBudget,
 	treeTotal,
-	utilizationColor,
+	utilizationColor as baseUtilizationColor,
 	utilizationPct as utilPct,
 } from "@/data/dashboardData";
 
@@ -511,8 +499,19 @@ function actualTotal(node) {
 function utilizationPct(node) {
 	return utilPct(node);
 }
+// Gentle TFSS tones; thresholds unchanged (dashboardData.utilizationColor:
+// under 60% green, 60-100% amber, over 100% red).
+const GENTLE = {
+	"#1baf7a": "var(--t-ok)",
+	"#eda100": "var(--t-slow)",
+	"#e34948": "var(--t-over)",
+};
+function utilizationColor(pct) {
+	const hex = baseUtilizationColor(pct);
+	return GENTLE[hex] || hex;
+}
 function varianceColor(node) {
-	return total(node) - actualTotal(node) >= 0 ? "#1baf7a" : "#e34948";
+	return total(node) - actualTotal(node) >= 0 ? "var(--t-ok)" : "var(--t-over)";
 }
 
 const show = computed({

@@ -32,6 +32,8 @@ declare module 'vue' {
     DynamicField: typeof import('./src/components/DynamicField.vue')['default']
     ExpenseTable: typeof import('./src/components/monthlyMis/ExpenseTable.vue')['default']
     ExpenseTreeTab: typeof import('./src/components/foundationConsolidated/ExpenseTreeTab.vue')['default']
+    ExploreSummary: typeof import('./src/components/explorer/ExploreSummary.vue')['default']
+    ExploreTab: typeof import('./src/components/explorer/ExploreTab.vue')['default']
     FilterEditor: typeof import('./src/components/FilterEditor.vue')['default']
     FormTabSections: typeof import('./src/components/FormTabSections.vue')['default']
     HeadcountTab: typeof import('./src/components/foundationConsolidated/HeadcountTab.vue')['default']

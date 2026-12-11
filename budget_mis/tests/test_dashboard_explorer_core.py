@@ -1,0 +1,220 @@
+import unittest
+
+from budget_mis.api.dashboard_explorer_core import (
+	adjustment_matches,
+	aggregate,
+	build_item_index,
+	explorer_entries,
+	gl_breakup,
+)
+
+STRUCTURE = [
+	{
+		"name": "OPERATING  EXPENSES",
+		"sequence_id": 1,
+		"items": [],
+		"sub_heads": [
+			{
+				"name": "Travel Expenses",
+				"sequence_id": 10,
+				"items": [
+					{"name": "Domestic travel", "sequence_id": 11},
+					{"name": "Local conveyance", "sequence_id": 12},
+				],
+			},
+		],
+	},
+	{
+		"name": "CAPITAL  EXPENSES",
+		"sequence_id": 50,
+		"sub_heads": [],
+		"items": [
+			{"name": "Computers", "sequence_id": 51},
+		],
+	},
+]
+SEQ = {"DOMESTIC TRAVEL": 11, "LOCAL CONVEYANCE": 12, "COMPUTERS": 51}
+
+SETTINGS = [
+	{
+		"settings_doc": "c1",
+		"label": "Schools",
+		"combination_settings": [{"is_this_sub_item": 0, "hide_number": 0}],
+		"grouped_units": [
+			{
+				"unit": "U1",
+				"cost_centers": ["CC-A"],
+				"locations": ["L-1"],
+				"cost_centers_erp": ["1001"],
+				"locations_erp": ["BLR"],
+			},
+			{"unit": "U2", "cost_centers": [], "locations": [], "cost_centers_erp": [], "locations_erp": []},
+		],
+	},
+	{
+		"settings_doc": "c2",
+		"label": "Sub card",
+		"combination_settings": [{"is_this_sub_item": 1, "hide_number": 0}],
+		"grouped_units": [
+			{"unit": "U1", "cost_centers": [], "locations": [], "cost_centers_erp": [], "locations_erp": []}
+		],
+	},
+	{
+		"settings_doc": "c3",
+		"label": "Hidden",
+		"combination_settings": [{"is_this_sub_item": 0, "hide_number": 1}],
+		"grouped_units": [
+			{"unit": "U1", "cost_centers": [], "locations": [], "cost_centers_erp": [], "locations_erp": []}
+		],
+	},
+]
+
+
+def month_row(name, april=0, may=0, march=0):
+	row = {
+		m: 0
+		for m in (
+			"april",
+			"may",
+			"june",
+			"july",
+			"august",
+			"september",
+			"october",
+			"november",
+			"december",
+			"january",
+			"february",
+			"march",
+		)
+	}
+	row.update({"type_of_expense": name, "april": april, "may": may, "march": march})
+	return row
+
+
+class TestExplorerCore(unittest.TestCase):
+	def setUp(self):
+		self.items, self.index = build_item_index(STRUCTURE)
+
+	def test_item_index_uses_head_for_items_without_sub_head(self):
+		names = {(i["head"], i["sub"], i["name"]) for i in self.items}
+		self.assertIn(("CAPITAL  EXPENSES", "CAPITAL  EXPENSES", "Computers"), names)
+		self.assertIn(("OPERATING  EXPENSES", "Travel Expenses", "Domestic travel"), names)
+
+	def test_entries_skip_sub_items_and_hidden_cards(self):
+		entries = explorer_entries(SETTINGS)
+		self.assertEqual([e["card"] for e in entries], ["Schools", "Schools"])
+
+	def test_entries_scoped_by_unit(self):
+		entries = explorer_entries(SETTINGS, allowed_units={"U2"})
+		self.assertEqual([e["unit"] for e in entries], ["U2"])
+		self.assertEqual(explorer_entries(SETTINGS, allowed_units=set()), [])
+
+	def test_budget_and_actuals_land_on_the_same_cell(self):
+		entries = explorer_entries(SETTINGS)
+		parents = [
+			{"name": "FB1", "set_id": "U1", "cost_center": "CC-A", "location_code": "L-1"},
+			{
+				"name": "FB2",
+				"set_id": "U1",
+				"cost_center": "CC-B",
+				"location_code": "L-1",
+			},  # other cost center
+			{
+				"name": "FB3",
+				"set_id": "U2",
+				"cost_center": "CC-Z",
+				"location_code": "L-9",
+			},  # empty lists = any
+		]
+		by_parent = {
+			"FB1": [month_row(" Domestic travel ", april=100, may=50)],
+			"FB2": [month_row("Domestic travel", april=999)],
+			"FB3": [month_row("Computers", march=70), month_row("Not in master", april=5)],
+		}
+		actuals = [
+			{
+				"business_unit": "U1",
+				"deptid": "1001",
+				"operating_unit": "BLR",
+				"accounting_period": 1,
+				"sequence_id": 11,
+				"type_of_expense": "Domestic travel",
+				"total_posted_amt": 80,
+			},
+			{
+				"business_unit": "U1",
+				"deptid": "9999",
+				"operating_unit": "BLR",
+				"accounting_period": 1,
+				"sequence_id": 11,
+				"type_of_expense": "Domestic travel",
+				"total_posted_amt": 500,
+			},  # other dept
+			{
+				"business_unit": "U1",
+				"deptid": "1001",
+				"operating_unit": "BLR",
+				"accounting_period": 3,
+				"sequence_id": 11,
+				"type_of_expense": "Domestic travel",
+				"total_posted_amt": 40,
+			},  # after last period
+		]
+		cells = aggregate(entries, self.index, parents, by_parent, actuals, SEQ, last_period=2)
+		travel = self.index[(11, "Domestic travel")]
+		computers = self.index[(51, "Computers")]
+		self.assertEqual(cells[(0, travel, 0)], [100.0, 80.0])
+		self.assertEqual(cells[(0, travel, 1)], [50.0, 0.0])
+		self.assertEqual(cells[(1, computers, 11)], [70.0, 0.0])
+		self.assertNotIn((0, travel, 2), cells)
+		total_budget = sum(c[0] for c in cells.values())
+		self.assertEqual(total_budget, 220.0)  # FB2 and the unmapped item are dropped
+
+	def test_gl_breakup_actuals_only_and_sorted(self):
+		entries = explorer_entries(SETTINGS)[:1]
+		rows = [
+			{
+				"business_unit": "U1",
+				"deptid": "1001",
+				"operating_unit": "BLR",
+				"accounting_period": 1,
+				"sequence_id": 11,
+				"account": "520110",
+				"total_posted_amt": 30,
+				"actuals_type_of_expenses": "Air",
+			},
+			{
+				"business_unit": "U1",
+				"deptid": "1001",
+				"operating_unit": "BLR",
+				"accounting_period": 2,
+				"sequence_id": 11,
+				"account": "520120",
+				"total_posted_amt": 70,
+			},
+			{
+				"business_unit": "U1",
+				"deptid": "1001",
+				"operating_unit": "BLR",
+				"accounting_period": 5,
+				"sequence_id": 11,
+				"account": "520110",
+				"total_posted_amt": 1000,
+			},
+		]
+		out = gl_breakup(entries, rows, 11, through_period=2)
+		self.assertEqual([r["gl_code"] for r in out], ["520120", "520110"])
+		self.assertEqual(out[1]["type_of_expense"], "Air")
+
+	def test_adjustment_matching_falls_back_to_record_names(self):
+		entry = explorer_entries(SETTINGS)[0]
+		self.assertTrue(
+			adjustment_matches(entry, {"unit": "U1", "cost_center_erp": "1001", "location_code": "L-1"})
+		)
+		self.assertFalse(
+			adjustment_matches(entry, {"unit": "U1", "cost_center_erp": "2002", "location_code": "L-1"})
+		)
+		self.assertFalse(
+			adjustment_matches(entry, {"unit": "U2", "cost_center_erp": "1001", "location_code": "L-1"})
+		)

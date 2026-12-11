@@ -1,4 +1,5 @@
 import './index.css'
+import './styles/tfss.css'
 import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
