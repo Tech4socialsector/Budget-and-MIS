@@ -23,6 +23,7 @@ and Budget vs Actuals.
 import re
 
 import frappe
+from frappe import _
 
 from budget_mis.api.budget_actuals_combined import _get_expense_structure
 from budget_mis.api.budget_summary import _get_sequence_map
@@ -75,7 +76,7 @@ def _states():
 def _parse_fy(financial_year):
 	m = _FY_RE.match(str(financial_year or "").strip())
 	if not m:
-		frappe.throw("Financial Year must look like 2026-27")
+		frappe.throw(_("Financial Year must look like 2026-27"))
 	return int(m.group(1))
 
 
@@ -305,18 +306,18 @@ def get_explorer_gl_breakup(financial_year, entries, from_period=1, through_peri
 		from_period = max(1, min(12, int(from_period)))
 		through_period = max(1, min(12, int(through_period)))
 	except (TypeError, ValueError):
-		frappe.throw("Invalid from_period or through_period")
+		frappe.throw(_("Invalid from_period or through_period"))
 	idx = frappe.parse_json(entries) if isinstance(entries, str) else entries
 	if not isinstance(idx, list) or len(idx) > _MAX_GL_ENTRIES:
-		frappe.throw("Invalid entries")
+		frappe.throw(_("Invalid entries"))
 	seqs = frappe.parse_json(sequence_ids) if isinstance(sequence_ids, str) else sequence_ids
 	if seqs is not None:
 		if not isinstance(seqs, list) or len(seqs) > _MAX_GL_ENTRIES:
-			frappe.throw("Invalid sequence_ids")
+			frappe.throw(_("Invalid sequence_ids"))
 		try:
 			seqs = [int(x) for x in seqs]
 		except (TypeError, ValueError):
-			frappe.throw("Invalid sequence_ids")
+			frappe.throw(_("Invalid sequence_ids"))
 
 	allowed_units = _scope()
 	if allowed_units is not None and not allowed_units:
@@ -324,7 +325,7 @@ def get_explorer_gl_breakup(financial_year, entries, from_period=1, through_peri
 	all_entries = explorer_entries(get_combination_table_settings_1("Number Card"), allowed_units)
 	pairs = set()
 	for pair in idx:
-		if isinstance(pair, (list, tuple)) and len(pair) == 2:
+		if isinstance(pair, list | tuple) and len(pair) == 2:
 			try:
 				pairs.add((int(pair[0]), int(pair[1])))
 			except (TypeError, ValueError):
