@@ -22,6 +22,7 @@ import os
 import frappe
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from frappe import _
+from frappe.utils.password import get_encryption_key
 
 _KEY_LABEL = b"budget_mis.response_crypto.v1"
 
@@ -50,10 +51,9 @@ def _get_key():
 		if len(master) != 32:
 			frappe.throw(_("budget_mis_response_key must be 64 hex characters (32 bytes)."))
 	else:
-		encryption_key = frappe.conf.get("encryption_key")
-		if not encryption_key:
-			frappe.throw(_("Site has no encryption_key or budget_mis_response_key configured."))
-		master = str(encryption_key).encode()
+		# Frappe generates and saves site_config.json's encryption_key on first use, so
+		# every site (including a fresh one) has a stable per-site secret to derive from.
+		master = get_encryption_key().encode()
 	# Per-session key: HMAC(master, label | session binding). The master secret never
 	# leaves the server; a captured response/key pair from one session is useless in another.
 	return hmac.new(master, _KEY_LABEL + b"|" + _session_binding().encode(), hashlib.sha256).digest()

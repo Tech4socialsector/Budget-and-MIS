@@ -27,13 +27,38 @@ class TestResponseKey(IntegrationTestCase):
 			frappe.conf.pop("budget_mis_response_key", None)
 
 	def test_derived_key_differs_per_site_encryption_key(self):
+		had = "encryption_key" in frappe.conf
 		original = frappe.conf.get("encryption_key")
 		a = rc._get_key()
 		frappe.conf.encryption_key = "another-site-key"
 		try:
 			self.assertNotEqual(a, rc._get_key())
 		finally:
-			frappe.conf.encryption_key = original
+			if had:
+				frappe.conf.encryption_key = original
+			else:
+				frappe.conf.pop("encryption_key", None)
+
+	def test_site_without_encryption_key_still_gets_a_key(self):
+		# A fresh site (e.g. CI) has no encryption_key in site_config.json yet: Frappe
+		# generates one on first use, so the response key must not raise.
+		from unittest import mock
+
+		original = frappe.conf.pop("encryption_key", None)
+		try:
+			with (
+				mock.patch("frappe.get_site_config", return_value={}),
+				mock.patch("frappe.installer.update_site_config") as save,
+			):
+				key = rc._get_key()
+			self.assertEqual(len(key), 32)
+			save.assert_called_once()
+			self.assertEqual(save.call_args.args[0], "encryption_key")
+		finally:
+			if original is not None:
+				frappe.conf.encryption_key = original
+			else:
+				frappe.conf.pop("encryption_key", None)
 
 	def test_get_response_key_rejects_guest(self):
 		frappe.set_user("Guest")
