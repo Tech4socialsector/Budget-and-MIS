@@ -5,8 +5,8 @@ Budget MIS is a Frappe app (`budget_mis/`) with a Vue 3 single-page frontend
 `docs/architecture.md`, `docs/developer-notes.md` and `docs/frontend-guide.md`
 before larger changes.
 
-This file covers the Home page rework on branch `hrishidash`: what it does,
-where the code is, the decisions behind it, and how to work on it.
+This file covers the Home page rework: what it does, where the code is, the
+decisions behind it, and how to work on it.
 
 ## What changed
 
