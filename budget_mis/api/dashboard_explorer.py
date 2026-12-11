@@ -269,7 +269,7 @@ def build_explorer_data(financial_year, allowed_units):
 
 
 @guest_api
-def get_explorer_data(financial_year):
+def get_explorer_data(financial_year: str):
 	_parse_fy(financial_year)
 	allowed_units = _scope()
 	if allowed_units is not None and not allowed_units:
@@ -295,7 +295,13 @@ def get_explorer_data(financial_year):
 
 
 @guest_api
-def get_explorer_gl_breakup(financial_year, entries, from_period=1, through_period=12, sequence_ids=None):
+def get_explorer_gl_breakup(
+	financial_year: str,
+	entries: str | list,
+	from_period: int = 1,
+	through_period: int = 12,
+	sequence_ids: str | list | None = None,
+):
 	"""GL codes for the given entries ([entry, state] index pairs into
 	get_explorer_data's entries and states), accounting periods
 	from_period..through_period (1 = April), actuals only, per expense item
