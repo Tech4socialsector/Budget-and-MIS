@@ -406,11 +406,9 @@ def _build_pdf(p):
 	summary_html = ""
 	if p.get("summary"):
 		items = "".join(
-			(
-				f'<div class="stat"><div class="lab">{esc(s.get("label"))}</div>'
-				f'<div class="val{" neg" if s.get("kind") == "amount" and (_num(s.get("value")) or 0) < 0 else ""}">'
-				f"{esc(_summary_text(s, mode))}</div></div>"
-			)
+			f'<div class="stat"><div class="lab">{esc(s.get("label"))}</div>'
+			+ f'<div class="val{" neg" if s.get("kind") == "amount" and (_num(s.get("value")) or 0) < 0 else ""}">'
+			+ f"{esc(_summary_text(s, mode))}</div></div>"
 			for s in p.summary
 		)
 		summary_html = f'<div class="summary">{items}</div>'
