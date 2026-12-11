@@ -144,14 +144,47 @@ def _labels(entries):
 		loc_by_name[str(loc.name)] = loc
 		loc_by_erp[(str(loc.unit), str(loc.location_code))] = loc
 
+	# The card settings' own rows carry each cost center's and location's
+	# description (fetched from the masters when the row was saved): the first
+	# place to look, by link name and by (unit, ERP code).
+	cc_desc, loc_desc = {}, {}
+	for g in frappe.get_all(
+		"Cost Centre and Location Code Grouping",
+		fields=[
+			"unit",
+			"cost_center",
+			"cost_center_erp",
+			"cost_center_description",
+			"location_code",
+			"location_code_erp",
+			"location_code_description",
+		],
+	):
+		if g.cost_center_description:
+			cc_desc.setdefault(("n", str(g.cost_center)), g.cost_center_description)
+			cc_desc.setdefault((str(g.unit), str(g.cost_center_erp)), g.cost_center_description)
+		if g.location_code_description:
+			loc_desc.setdefault(("n", str(g.location_code)), g.location_code_description)
+			loc_desc.setdefault((str(g.unit), str(g.location_code_erp)), g.location_code_description)
+
+	def named(desc, code):
+		desc = " ".join(str(desc or "").split())
+		code = str(code or "").strip()
+		if desc and code and desc != code:
+			return f"{desc} ({code})"
+		return desc or code
+
 	def cc_label(e):
 		docs = [cc_by_name.get(str(n)) for n in e["cost_centers"]]
 		docs += [cc_by_erp.get((str(e["unit"]), str(c))) for c in e["cost_centers_erp"]]
 		docs = list({d.name: d for d in docs if d}.values())
-		if not docs:
-			codes = e["cost_centers"] or e["cost_centers_erp"]
-			return ", ".join(str(c) for c in codes) if codes else "All cost centers"
-		return ", ".join(f"{d.cc_descr or d.name} ({d.cost_center or d.name})" for d in docs)
+		if docs:
+			return ", ".join(
+				named(cc_desc.get(("n", str(d.name))) or d.cc_descr, d.cost_center or d.name) for d in docs
+			)
+		out = [named(cc_desc.get(("n", str(c))), c) for c in e["cost_centers"]]
+		out += [named(cc_desc.get((str(e["unit"]), str(c))), c) for c in e["cost_centers_erp"]]
+		return ", ".join(dict.fromkeys(out)) or "All cost centers"
 
 	def loc_docs(e):
 		docs = [loc_by_name.get(str(n)) for n in e["locations"]]
@@ -160,10 +193,14 @@ def _labels(entries):
 
 	def loc_label(e):
 		docs = loc_docs(e)
-		if not docs:
-			codes = e["locations"] or e["locations_erp"]
-			return ", ".join(str(c) for c in codes) if codes else "All locations"
-		return ", ".join(f"{d.decription or d.name} ({d.location_code or d.name})" for d in docs)
+		if docs:
+			return ", ".join(
+				named(loc_desc.get(("n", str(d.name))) or d.decription, d.location_code or d.name)
+				for d in docs
+			)
+		out = [named(loc_desc.get(("n", str(c))), c) for c in e["locations"]]
+		out += [named(loc_desc.get((str(e["unit"]), str(c))), c) for c in e["locations_erp"]]
+		return ", ".join(dict.fromkeys(out)) or "All locations"
 
 	return [
 		[
@@ -235,7 +272,7 @@ def get_explorer_data(financial_year):
 
 	# Cache key built from the RESOLVED scope (developer-notes trap 3).
 	scope_key = "all" if allowed_units is None else ",".join(sorted(allowed_units))
-	cache_key = f"budget_mis:explorer4:{financial_year}:{scope_key}"
+	cache_key = f"budget_mis:explorer5:{financial_year}:{scope_key}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached is not None:
 		return cached
