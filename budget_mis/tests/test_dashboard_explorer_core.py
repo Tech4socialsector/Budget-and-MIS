@@ -1,11 +1,13 @@
 import unittest
 
 from budget_mis.api.dashboard_explorer_core import (
-	adjustment_matches,
+	OTHER_WORK,
+	StateFinder,
 	aggregate,
 	build_item_index,
 	explorer_entries,
 	gl_breakup,
+	state_entries,
 )
 
 STRUCTURE = [
@@ -164,10 +166,10 @@ class TestExplorerCore(unittest.TestCase):
 		cells = aggregate(entries, self.index, parents, by_parent, actuals, SEQ, last_period=2)
 		travel = self.index[(11, "Domestic travel")]
 		computers = self.index[(51, "Computers")]
-		self.assertEqual(cells[(0, travel, 0)], [100.0, 80.0])
-		self.assertEqual(cells[(0, travel, 1)], [50.0, 0.0])
-		self.assertEqual(cells[(1, computers, 11)], [70.0, 0.0])
-		self.assertNotIn((0, travel, 2), cells)
+		self.assertEqual(cells[(0, 0, travel, 0)], [100.0, 80.0])
+		self.assertEqual(cells[(0, 0, travel, 1)], [50.0, 0.0])
+		self.assertEqual(cells[(1, 0, computers, 11)], [70.0, 0.0])
+		self.assertNotIn((0, 0, travel, 2), cells)
 		total_budget = sum(c[0] for c in cells.values())
 		self.assertEqual(total_budget, 220.0)  # FB2 and the unmapped item are dropped
 
@@ -203,18 +205,69 @@ class TestExplorerCore(unittest.TestCase):
 				"total_posted_amt": 1000,
 			},
 		]
-		out = gl_breakup(entries, rows, 11, through_period=2)
+		out = gl_breakup(entries, rows, [11], from_period=1, through_period=2)
 		self.assertEqual([r["gl_code"] for r in out], ["520120", "520110"])
 		self.assertEqual(out[1]["type_of_expense"], "Air")
+		self.assertEqual(out[0]["sequence_id"], 11)
+		# a range that starts later leaves out the earlier months
+		self.assertEqual(
+			[r["gl_code"] for r in gl_breakup(entries, rows, [11], from_period=2, through_period=5)],
+			["520110", "520120"],
+		)
+		# no sequence filter: every item; an unknown item: nothing
+		self.assertEqual(len(gl_breakup(entries, rows, None, 1, 12)), 2)
+		self.assertEqual(gl_breakup(entries, rows, [99], 1, 12), [])
 
-	def test_adjustment_matching_falls_back_to_record_names(self):
-		entry = explorer_entries(SETTINGS)[0]
-		self.assertTrue(
-			adjustment_matches(entry, {"unit": "U1", "cost_center_erp": "1001", "location_code": "L-1"})
-		)
-		self.assertFalse(
-			adjustment_matches(entry, {"unit": "U1", "cost_center_erp": "2002", "location_code": "L-1"})
-		)
-		self.assertFalse(
-			adjustment_matches(entry, {"unit": "U2", "cost_center_erp": "1001", "location_code": "L-1"})
-		)
+	def test_states_follow_monthly_mis_state_cards(self):
+		blank = {"cost_centers": [], "cost_centers_erp": []}
+		state_settings = [
+			{
+				"label": " Karnataka ",
+				"combination_settings": [{"is_this_sub_item": 0, "hide_number": 1}],
+				"grouped_units": [{"unit": "U1", "locations": ["L-1"], "locations_erp": ["BLR"], **blank}],
+			},
+			{
+				"label": "Sub row",
+				"combination_settings": [{"is_this_sub_item": 1, "hide_number": 0}],
+				"grouped_units": [{"unit": "U1", "locations": [], "locations_erp": [], **blank}],
+			},
+			{
+				"label": "Karnataka",
+				"combination_settings": [{"is_this_sub_item": 0, "hide_number": 0}],
+				"grouped_units": [{"unit": "U2", "locations": ["L-9"], "locations_erp": ["KLB"], **blank}],
+			},
+		]
+		states = StateFinder(state_entries(state_settings))
+		# Hidden cards count, sub-items don't, and the same name is one state.
+		self.assertEqual(states.labels, ["Karnataka", OTHER_WORK])
+		self.assertEqual(states.of_budget({"set_id": "U1", "cost_center": "X", "location_code": "L-1"}), 0)
+		self.assertEqual(states.of_budget({"set_id": "U1", "cost_center": "X", "location_code": "L-2"}), 1)
+		self.assertEqual(states.of_actual({"business_unit": "U2", "deptid": "1", "operating_unit": "KLB"}), 0)
+		self.assertEqual(states.of_actual({"business_unit": "U3", "deptid": "1", "operating_unit": "KLB"}), 1)
+
+		entries = explorer_entries(SETTINGS)
+		parents = [
+			{"name": "FB1", "set_id": "U2", "cost_center": "C", "location_code": "L-9"},
+			{"name": "FB2", "set_id": "U2", "cost_center": "C", "location_code": "L-5"},
+		]
+		by_parent = {"FB1": [month_row("Computers", april=10)], "FB2": [month_row("Computers", april=4)]}
+		actuals = [
+			{
+				"business_unit": "U2",
+				"deptid": "1",
+				"operating_unit": op,
+				"accounting_period": 1,
+				"sequence_id": 51,
+				"type_of_expense": "Computers",
+				"account": gl,
+				"total_posted_amt": amt,
+			}
+			for op, gl, amt in (("KLB", "500", 7), ("XYZ", "600", 3))
+		]
+		cells = aggregate(entries, self.index, parents, by_parent, actuals, SEQ, states=states)
+		computers = self.index[(51, "Computers")]
+		self.assertEqual(cells[(1, 0, computers, 0)], [10.0, 7.0])
+		self.assertEqual(cells[(1, 1, computers, 0)], [4.0, 3.0])
+		# GL codes for one entry in one state leave the other state's rows out.
+		out = gl_breakup([(entries[1], 1)], actuals, None, 1, 12, states=states)
+		self.assertEqual([r["gl_code"] for r in out], ["600"])

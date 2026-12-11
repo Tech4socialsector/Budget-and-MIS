@@ -25,9 +25,12 @@ const routes = [
     component: () => import('@/pages/BudgetSummary.vue'),
   },
   {
+    // The old Dashboard is now the Home page (Explore). The route and its
+    // name stay so saved links and the Dashboard module (page_route
+    // "BudgetDashboard") still land somewhere, keeping any Explore query.
     path: '/budget-dashboard',
     name: 'BudgetDashboard',
-    component: () => import('@/pages/BudgetDashboard.vue'),
+    redirect: (to) => ({ name: 'Home', query: to.query }),
   },
   {
     path: '/foundation-consolidated',

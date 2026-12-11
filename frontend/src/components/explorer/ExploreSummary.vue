@@ -1,261 +1,204 @@
 <template>
-	<section class="t-panel ex-sum">
-		<div class="ex-head">
-			<div class="ex-head-t">
-				<div class="ex-crumbs">
-					<template v-if="chosen.length">
-						<button
-							v-for="c in chosen"
-							:key="c.k"
-							class="ex-crumb"
-							:title="`Remove ${c.label} filter`"
-							@click="$emit('unset', c.k)"
-						>
-							{{ c.label }}: {{ c.text }} <span aria-hidden="true">✕</span>
-						</button>
-					</template>
-					<span v-else>{{ eyebrow }}</span>
-				</div>
-				<h2 class="ex-h1">{{ title }}</h2>
-				<p class="ex-lede">
-					{{ financialYear }}, April to {{ MONTHS[thru] }} ·
-					<b class="t-num">{{ fmt(kpi.a) }}</b> spent of
-					<b class="t-num">{{ fmt(kpi.b) }}</b> budgeted so far
-				</p>
-			</div>
-			<button v-if="canGoBack" class="t-btn" @click="$emit('back')">‹ Back</button>
+	<section class="ex-sum">
+		<div class="ex-line">{{ line }}</div>
+
+		<!-- figures: one compact strip that wraps by itself. On the page each
+		     opens its breakdown; in a record they are plain figures. -->
+		<div class="ex-tiles fig">
+			<component
+				:is="staticRows ? 'div' : 'button'"
+				v-for="t in stats"
+				:key="t.id"
+				class="ex-tile"
+				:class="{ click: !staticRows }"
+				:title="staticRows ? null : `${t.l}: break this down`"
+				@click="!staticRows && $emit('metric', t.id)"
+			>
+				<div class="v t-num">{{ t.v }}</div>
+				<div class="l">{{ t.l }} <span v-if="!staticRows" class="go">›</span></div>
+				<div v-if="t.d" class="d">{{ t.d }}</div>
+			</component>
 		</div>
 
-		<div class="ex-kpis">
-			<div class="ex-kpi">
-				<div class="l">Budget YTD</div>
-				<div class="v t-num">{{ fmt(kpi.b) }}</div>
-				<div class="d t-num">{{ fmt(kpi.annual) }} for the year</div>
-			</div>
-			<div class="ex-kpi">
-				<div class="l">Actual YTD</div>
-				<div class="v t-num">{{ fmt(kpi.a) }}</div>
-				<div class="d">
-					<template v-if="kpi.yoy == null">No earlier year to compare</template>
-					<template v-else>
-						<span :class="kpi.yoy > 15 ? 'tone-over' : ''"
-							>{{ kpi.yoy >= 0 ? "+" : "" }}{{ kpi.yoy }}%</span
-						>
-						on {{ years[years.length - 2] }}, same months
-					</template>
-				</div>
-			</div>
-			<div class="ex-kpi">
-				<div class="l">Utilisation</div>
-				<div class="v t-num" :class="`tone-${tone(kpi.util)}`">
-					{{ kpi.util == null ? "—" : kpi.util + "%" }}
-				</div>
-				<div class="t-bar">
-					<span
-						:class="`bg-tone-${tone(kpi.util)}`"
-						:style="{ width: Math.min(kpi.util || 0, 100) + '%' }"
-					/>
-				</div>
-			</div>
-			<div class="ex-kpi">
-				<div class="l">{{ kpi.b - kpi.a >= 0 ? "Left to spend" : "Overspent" }}</div>
-				<div class="v t-num" :class="kpi.b - kpi.a < 0 ? 'tone-over' : ''">
-					{{ fmt(Math.abs(kpi.b - kpi.a)) }}
-				</div>
-				<div class="d">
-					{{ kpi.annual ? Math.round((kpi.a / kpi.annual) * 100) : 0 }}% of the year's
-					budget used
-				</div>
-			</div>
-		</div>
+		<!-- the page puts its table here, right under the figures -->
+		<slot />
 
-		<div class="ex-charts">
-			<div>
-				<h3 class="t-title">Month by month, {{ financialYear }}</h3>
-				<div class="ex-legend">
-					<span><i class="sw" style="background: var(--t-budget)" />Budget</span>
-					<span><i class="sw" style="background: var(--t-accent)" />Actual</span>
-					<span><i class="sw line" />Cumulative utilisation</span>
-					<span><i class="sw bg-tone-ok" />85–105% on track</span>
-					<span><i class="sw bg-tone-slow" />slow</span>
-					<span><i class="sw bg-tone-over" />over</span>
-				</div>
-				<div ref="figRef" class="ex-fig">
-					<svg
-						v-if="chart.w"
-						:width="chart.w"
-						:height="chart.h"
-						role="img"
-						aria-label="Budget and actual by month"
+		<!-- in a record: the next level of the perspective picked; a row opens
+		     that row's own record -->
+		<div v-if="brk" class="ex-tbl">
+			<h3>
+				{{ plural(brk.k) }}
+				<span class="cnt">{{ brk.rows.length }}</span>
+			</h3>
+			<div class="ex-by">
+				<div class="t-seg sm">
+					<button
+						v-for="p in brk.persps"
+						:key="p"
+						:class="{ on: p === brk.p }"
+						@click="bp = p"
 					>
-						<g v-for="bar in chart.bars" :key="bar.i" :opacity="bar.dim ? 0.35 : 1">
-							<rect
-								:x="bar.x - bar.bw - 1"
-								:y="bar.yb"
-								:width="bar.bw"
-								:height="bar.hb"
-								rx="2"
-								fill="var(--t-budget)"
-							>
-								<title>{{ MONTHS[bar.i] }} budget {{ fmt(bar.b) }}</title>
-							</rect>
-							<rect
-								v-if="bar.posted"
-								:x="bar.x + 1"
-								:y="bar.ya"
-								:width="bar.bw"
-								:height="bar.ha"
-								rx="2"
-								fill="var(--t-accent)"
-							>
-								<title>{{ MONTHS[bar.i] }} actual {{ fmt(bar.a) }}</title>
-							</rect>
-							<text
-								v-if="bar.label"
-								:x="bar.x"
-								:y="chart.h - 6"
-								text-anchor="middle"
-								class="ex-axis"
-							>
-								{{ MONTHS[bar.i] }}
-							</text>
-						</g>
-						<polyline
-							v-if="chart.line"
-							:points="chart.line"
-							fill="none"
-							stroke="var(--t-ink)"
-							stroke-width="1.6"
-						/>
-						<template v-if="chart.dot">
-							<circle
-								:cx="chart.dot.x"
-								:cy="chart.dot.y"
-								r="3.5"
-								fill="var(--t-ink)"
-							/>
-							<text :x="chart.dot.tx" :y="chart.dot.y - 8" class="ex-axis ex-dot">
-								{{ chart.dot.pct }}%
-							</text>
-						</template>
-						<line
-							:x1="8"
-							:x2="chart.w - 8"
-							:y1="chart.base"
-							:y2="chart.base"
-							stroke="var(--t-hair)"
-						/>
-					</svg>
+						{{ PERSPECTIVES[p].label }}
+					</button>
 				</div>
+				<span class="ex-byh">{{ PERSPECTIVES[brk.p].hint }}</span>
 			</div>
-			<div>
-				<h3 class="t-title">Three years</h3>
-				<p class="t-cap">Full-year budget and actual, same filters</p>
-				<div class="ex-years">
-					<div v-for="yr in threeYears" :key="yr.fy">
-						<div class="ex-yl">
-							<b>{{ yr.fy }}</b>
-							<span class="t-num">{{ yr.note }}</span>
-						</div>
-						<div class="t-bar">
-							<span :style="{ width: yr.bw + '%', background: 'var(--t-budget)' }" />
-						</div>
-						<div class="t-bar">
-							<span :style="{ width: yr.aw + '%', background: 'var(--t-accent)' }" />
-						</div>
-					</div>
-				</div>
-			</div>
-		</div>
-
-		<div v-if="adjustments" class="ex-adj">
-			<h3 class="t-title">Monthly adjustments</h3>
-			<p class="t-cap">
-				{{ adj.count }} {{ adj.count === 1 ? "entry" : "entries" }}, net
-				{{ signed(adj.total) }}. Shown for reference: as in the reports, they are not added
-				to the actuals above. Visible to System Managers only.
-			</p>
 			<div class="ex-scroll">
 				<table>
 					<thead>
 						<tr>
+							<th>{{ FACETS[brk.k].label }}</th>
+							<th v-if="brk.sub">{{ FACETS[brk.sub].label }}</th>
+							<th class="r">Budget</th>
+							<th class="r">Actual</th>
+							<th class="r">Utilisation</th>
+							<th class="r">Variance</th>
+							<th class="r">Share of spend</th>
 							<th />
-							<th v-for="m in thru + 1" :key="m">{{ MONTHS[m - 1] }}</th>
 						</tr>
 					</thead>
 					<tbody>
-						<tr>
-							<th>Net</th>
-							<td
-								v-for="m in thru + 1"
-								:key="m"
-								:class="adj.net[m - 1] < 0 ? 'tone-over' : ''"
-							>
-								{{ signed(adj.net[m - 1]) }}
+						<tr
+							v-for="r in brkOpen ? brk.rows : brk.rows.slice(0, 15)"
+							:key="r.v"
+							class="click"
+							@click="$emit('open', brk.k, r.v)"
+						>
+							<td class="b name" :title="r.v">{{ r.v }}</td>
+							<td v-if="brk.sub" class="mute name">{{ r.sub }}</td>
+							<td class="r t-num">{{ fmt(r.b) }}</td>
+							<td class="r t-num">
+								<span class="ib" :style="{ width: r.w + 'px' }" />{{ fmt(r.a) }}
 							</td>
-						</tr>
-						<tr>
-							<th>Entries</th>
-							<td v-for="m in thru + 1" :key="m">{{ adj.cnt[m - 1] || "–" }}</td>
+							<td class="r t-num">{{ pct(r.u) }}</td>
+							<td class="r t-num">{{ signed(r.b - r.a) }}</td>
+							<td class="r t-num">{{ r.share }}%</td>
+							<td class="r"><span class="go">›</span></td>
 						</tr>
 					</tbody>
 				</table>
 			</div>
+			<button v-if="brk.rows.length > 15" class="ex-link" @click="brkOpen = !brkOpen">
+				{{ brkOpen ? "Show fewer" : `Show all ${brk.rows.length}` }}
+			</button>
 		</div>
 
-		<div v-if="breakups.length || glRows" class="ex-brks">
-			<div v-for="b in breakups" :key="b.k">
-				<h3 class="t-title">By {{ FACETS[b.k].label.toLowerCase() }}</h3>
-				<button
-					v-for="r in b.rows"
-					:key="r.v"
-					class="ex-brow"
-					@click="$emit('narrow', b.k, r.v)"
-				>
-					<span class="n" :title="r.v">{{ r.v }}</span>
-					<span class="a t-num">
-						{{ fmt(r.a) }} ·
-						<b :class="`tone-${tone(r.util)}`">{{
-							r.util == null ? "—" : r.util + "%"
-						}}</b>
-					</span>
-					<span class="t-bar"
-						><span
-							:class="`bg-tone-${tone(r.util)}`"
-							:style="{ width: Math.min(r.util || 0, 100) + '%' }"
-					/></span>
-				</button>
+		<!-- month by month -->
+		<div class="ex-tbl">
+			<h3>Month by month · {{ financialYear }}</h3>
+			<div class="ex-scroll">
+				<table>
+					<thead>
+						<tr>
+							<th>Month</th>
+							<th class="r">Budget</th>
+							<th class="r">Actual</th>
+							<th class="r">Utilisation</th>
+							<th class="r">Variance</th>
+							<th class="r">Cumulative</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr
+							v-for="r in months"
+							:key="r.m"
+							:class="{ dim: r.out, click: !staticRows }"
+							@click="!staticRows && $emit('open', 'month', MONTHS[r.m])"
+						>
+							<td class="b">{{ MONTHS[r.m] }}</td>
+							<td class="r t-num">{{ fmt(r.b) }}</td>
+							<td class="r t-num">
+								<template v-if="r.posted">
+									<span class="ib" :style="{ width: r.w + 'px' }" />{{
+										fmt(r.a)
+									}}
+								</template>
+								<span v-else class="mute">not posted</span>
+							</td>
+							<td class="r t-num">{{ r.posted ? pct(r.u) : "—" }}</td>
+							<td class="r t-num">{{ r.posted ? signed(r.b - r.a) : "—" }}</td>
+							<td class="r t-num">{{ r.posted ? pct(r.cu) : "—" }}</td>
+						</tr>
+					</tbody>
+					<tfoot>
+						<tr>
+							<td class="b">
+								{{
+									period.mode === "ytd"
+										? `To ${MONTHS[period.thru]}`
+										: period.label
+								}}
+							</td>
+							<td class="r t-num">{{ fmt(kpi.b) }}</td>
+							<td class="r t-num">{{ fmt(kpi.a) }}</td>
+							<td class="r t-num">{{ pct(kpi.util) }}</td>
+							<td class="r t-num">{{ signed(kpi.b - kpi.a) }}</td>
+							<td />
+						</tr>
+					</tfoot>
+				</table>
 			</div>
-			<div v-if="glRows">
-				<h3 class="t-title">GL codes (actuals)</h3>
-				<p v-if="glLoading" class="t-cap">Loading GL codes…</p>
-				<p v-else-if="!glRows.length" class="t-cap">No actuals posted to a GL code yet.</p>
-				<div v-for="g in glRows" :key="g.gl_code" class="ex-brow static">
-					<span class="n" :title="g.type_of_expense"
-						>GL {{ g.gl_code }} · {{ g.type_of_expense }}</span
-					>
-					<span class="a t-num">{{ fmt(g.total_posted_amt) }} actual · budget —</span>
+		</div>
+
+		<!-- GL codes: the last level, actuals only -->
+		<div v-if="glRows" class="ex-tbl">
+			<h3>
+				GL codes · actuals only
+				<span v-if="glRows.length" class="cnt">{{ glRows.length }}</span>
+			</h3>
+			<p v-if="glLoading" class="ex-note">Loading GL codes…</p>
+			<p v-else-if="glError" class="ex-note">Couldn't load the GL codes. Try again later.</p>
+			<p v-else-if="!glRows.length" class="ex-note">No actuals posted to a GL code yet.</p>
+			<template v-else>
+				<div class="ex-scroll">
+					<table>
+						<thead>
+							<tr>
+								<th>GL code</th>
+								<th>Type of expense</th>
+								<th>Description</th>
+								<th class="r">Budget</th>
+								<th class="r">Actual</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr
+								v-for="g in glOpen ? glRows : glRows.slice(0, 25)"
+								:key="`${g.sequence_id}-${g.gl_code}`"
+							>
+								<td class="b">{{ g.gl_code }}</td>
+								<td class="name">{{ typeBySeq.get(g.sequence_id) || "—" }}</td>
+								<td class="name mute">{{ g.type_of_expense }}</td>
+								<td class="r mute">—</td>
+								<td class="r t-num">{{ fmt(g.total_posted_amt) }}</td>
+							</tr>
+						</tbody>
+					</table>
 				</div>
-				<p class="t-cap ex-note">
-					The last level, actuals only, as in the drill-down. Budgets are set per type of
-					expense, so a GL code has no budget of its own.
-				</p>
-			</div>
+				<button v-if="glRows.length > 25" class="ex-link" @click="glOpen = !glOpen">
+					{{ glOpen ? "Show fewer" : `Show all ${glRows.length}` }}
+				</button>
+			</template>
+			<p class="ex-note">
+				Budgets are set per type of expense, so a GL code has no budget of its own.
+			</p>
 		</div>
 	</section>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { call } from "@/data/decrypt";
 import {
-	BREAKUP_KEYS,
 	FACETS,
 	MONTHS,
+	ORDER,
+	PERSPECTIVES,
 	fmtAmount,
 	groupBy,
-	paceTone,
 	passes,
+	plural,
+	signedAmount,
 	sum,
 	utilPct,
 } from "@/data/explorerData";
@@ -266,79 +209,64 @@ const props = defineProps({
 	lastPeriods: { type: Array, required: true },
 	// Records passing the filters, every year and month.
 	records: { type: Array, required: true },
-	// Records passing the filters, chosen year, April to `thru`.
+	// Records passing the filters, chosen year, months in the period.
 	current: { type: Array, required: true },
-	adjustments: { type: Array, default: null },
 	sel: { type: Object, required: true },
 	level: { type: String, default: "" },
-	levels: { type: Array, required: true },
-	thru: { type: Number, required: true },
+	// resolvePeriod(): { mode, from, thru, label }
+	period: { type: Object, required: true },
 	fullNumbers: { type: Boolean, default: false },
-	canGoBack: { type: Boolean, default: false },
+	// A record: the figures are plain, the GL codes cover every type of
+	// expense in it, and a perspective's next level is listed.
+	staticRows: { type: Boolean, default: false },
+	// In a record: the facet the record is about, and the perspective to start on.
+	recordKey: { type: String, default: "" },
+	perspective: { type: String, default: "org" },
 });
-defineEmits(["narrow", "unset", "back"]);
+defineEmits(["open", "metric"]);
 
 const fmt = (n) => fmtAmount(n, props.fullNumbers);
-const tone = paceTone;
-const signed = (v) => (v ? `${v > 0 ? "+" : "−"}${fmt(Math.abs(v))}` : "–");
+const pct = (u) => (u == null ? "—" : `${u}%`);
+const signed = (v) => signedAmount(v, props.fullNumbers);
 const Y = computed(() => props.years.length - 1);
-
 const one = (k) => (props.sel[k]?.size === 1 ? [...props.sel[k]][0] : null);
-const chosen = computed(() =>
-	Object.keys(FACETS)
-		.filter((k) => props.sel[k]?.size)
-		.map((k) => ({
-			k,
-			label: FACETS[k].label,
-			text: props.sel[k].size === 1 ? one(k) : `${props.sel[k].size} chosen`,
-		}))
-);
-const singles = computed(() => {
-	const rest = Object.keys(FACETS).filter((k) => !props.levels.includes(k));
-	return [...props.levels]
-		.reverse()
-		.concat(rest)
-		.filter((k) => one(k));
+const BAR = 64; // widest inline bar, px
+
+// The small-caps line above the tiles: year, period, and what's chosen.
+const line = computed(() => {
+	const parts = [props.financialYear, props.period.label];
+	for (const k of Object.keys(FACETS)) {
+		const n = props.sel[k]?.size;
+		if (n === 1) parts.push(one(k));
+		else if (n > 1) parts.push(`${n} ${FACETS[k].label.toLowerCase()}s`);
+	}
+	return parts.join(" · ");
 });
-const title = computed(() => (singles.value.length ? one(singles.value[0]) : "Whole foundation"));
-const eyebrow = "All Operating Units on the dashboard";
 
 const kpi = computed(() => {
+	const { from, thru } = props.period;
 	const b = sum(props.current, "b");
 	const a = sum(props.current, "a");
-	const annual = sum(
-		props.records.filter((r) => r.y === Y.value),
-		"b"
+	const year = props.records.filter((r) => r.y === Y.value);
+	const annual = sum(year, "b");
+	// Spent from April to the end of the period: the year-position figures.
+	const aYtd = sum(
+		year.filter((r) => r.m <= thru),
+		"a"
 	);
-	let yoy = null;
+	let prev = null;
 	const py = Y.value - 1;
-	if (py >= 0 && (props.lastPeriods[py] || 0) > props.thru) {
-		const prev = sum(
-			props.records.filter((r) => r.y === py && r.m <= props.thru),
+	if (py >= 0 && (props.lastPeriods[py] || 0) > thru) {
+		prev = sum(
+			props.records.filter((r) => r.y === py && r.m >= from && r.m <= thru),
 			"a"
 		);
-		if (prev) yoy = Math.round(((a - prev) / prev) * 100);
 	}
-	return { b, a, annual, util: utilPct(a, b), yoy };
+	return { b, a, annual, aYtd, util: utilPct(a, b), prev };
 });
 
-// --- month chart -----------------------------------------------------------
-const figRef = ref(null);
-const size = reactive({ w: 0, h: 0 });
-let ro = null;
-onMounted(() => {
-	ro = new ResizeObserver(([e]) => {
-		size.w = Math.round(e.contentRect.width);
-		size.h = Math.round(e.contentRect.height);
-	});
-	if (figRef.value) ro.observe(figRef.value);
-});
-onBeforeUnmount(() => ro?.disconnect());
-
-const chart = computed(() => {
-	const W = size.w;
-	const H = size.h || 230;
-	if (!W) return { w: 0 };
+// --- month by month ------------------------------------------------------------
+const months = computed(() => {
 	const B = new Array(12).fill(0);
 	const A = new Array(12).fill(0);
 	for (const r of props.records) {
@@ -347,125 +275,129 @@ const chart = computed(() => {
 		A[r.m] += r.a;
 	}
 	const posted = props.lastPeriods[Y.value] || 0;
-	const m = { l: 8, r: 8, t: 14, b: 22 };
-	const iw = W - m.l - m.r;
-	const ih = H - m.t - m.b;
-	const mx = Math.max(...B, ...A, 1) * 1.08;
-	const cw = iw / 12;
-	const bw = Math.max(3, cw * 0.34);
-	const base = m.t + ih;
-	const bars = [];
-	const pts = [];
+	const mx = Math.max(1, ...A);
 	let cb = 0;
 	let ca = 0;
-	for (let i = 0; i < 12; i++) {
-		const x = m.l + i * cw + cw / 2;
-		const hb = (B[i] / mx) * ih;
-		const ha = (Math.max(A[i], 0) / mx) * ih;
-		bars.push({
-			i,
-			x,
-			bw,
-			b: B[i],
-			a: A[i],
-			hb,
-			ha,
-			yb: base - hb,
-			ya: base - ha,
-			posted: i < posted,
-			dim: i > props.thru,
-			label: W >= 520 || i % 2 === 0,
-		});
-		cb += B[i];
-		ca += A[i];
-		if (i < posted && i <= props.thru) pts.push([x, cb ? ca / cb : 0]);
-	}
-	const um = Math.max(1.2, ...pts.map((p) => p[1]));
-	const yOf = (u) => base - (u / um) * ih;
-	const last = pts[pts.length - 1];
-	return {
-		w: W,
-		h: H,
-		base,
-		bars,
-		line: pts.length > 1 ? pts.map(([x, u]) => `${x},${yOf(u)}`).join(" ") : "",
-		dot: last
-			? {
-					x: last[0],
-					y: yOf(last[1]),
-					tx: Math.min(last[0] + 6, W - 44),
-					pct: Math.round(last[1] * 100),
-			  }
-			: null,
-	};
-});
-
-// --- three years -----------------------------------------------------------
-const threeYears = computed(() => {
-	const tot = props.years.map((fy, y) => {
-		const rs = props.records.filter((r) => r.y === y);
-		return { fy, b: sum(rs, "b"), a: sum(rs, "a"), last: props.lastPeriods[y] || 0 };
+	return B.map((b, m) => {
+		cb += b;
+		ca += A[m];
+		return {
+			m,
+			b,
+			a: A[m],
+			u: utilPct(A[m], b),
+			cu: utilPct(ca, cb),
+			posted: m < posted,
+			out: m < props.period.from || m > props.period.thru,
+			w: Math.round((Math.max(A[m], 0) / mx) * BAR),
+		};
 	});
-	const mx = Math.max(1, ...tot.map((t) => Math.max(t.b, t.a)));
-	return tot.map((t) => ({
-		fy: t.fy,
-		bw: (t.b / mx) * 100,
-		aw: (t.a / mx) * 100,
-		note: !t.last
-			? `${fmt(t.b)} budget · actuals not synced`
-			: `${fmt(t.a)} of ${fmt(t.b)}${
-					t.last < 12 ? ` · actual to ${MONTHS[t.last - 1]}` : ""
-			  }`,
-	}));
 });
 
-// --- adjustments -----------------------------------------------------------
-const adj = computed(() => {
-	const net = new Array(12).fill(0);
-	const cnt = new Array(12).fill(0);
-	let count = 0;
-	for (const x of props.adjustments || []) {
-		if (x.m > props.thru || !passes(x, props.sel)) continue;
-		net[x.m] += x.amount;
-		cnt[x.m] += 1;
-		count += 1;
+// Two groups of figures. The first is the chosen period (the line above names
+// it); the second is the whole financial year. Plain facts only: no pace,
+// forecasts or "needed to finish" figures.
+const stats = computed(() => {
+	const { b, a, annual, aYtd, util, prev } = kpi.value;
+	const { thru } = props.period;
+	const out = [
+		{ id: "b", l: "Budget", v: fmt(b) },
+		{ id: "a", l: "Actual", v: fmt(a) },
+		{ id: "u", l: "Utilisation", v: pct(util), d: "Actual ÷ budget" },
+		b - a >= 0
+			? { id: "left", l: "Left to spend", v: fmt(b - a), d: "Budget − actual" }
+			: { id: "left", l: "Over budget", v: fmt(a - b), d: "Actual − budget" },
+	];
+	if (prev != null) {
+		const ch = prev ? Math.round(((a - prev) / prev) * 100) : null;
+		out.push({
+			id: "yoy",
+			l: "Last year",
+			v: fmt(prev),
+			d: `Actual ${props.years[Y.value - 1]} · ${
+				ch == null ? "—" : `${ch >= 0 ? "+" : ""}${ch}%`
+			}`,
+		});
 	}
-	return { net, cnt, count, total: net.reduce((s, v) => s + v, 0) };
+	const rest = annual - aYtd;
+	out.push(
+		{ id: "annual", l: "Year budget", v: fmt(annual), d: "Full year" },
+		{
+			id: "used",
+			l: "Year used",
+			v: annual ? `${Math.round((aYtd / annual) * 100)}%` : "—",
+			d: `${fmt(aYtd)} spent`,
+		},
+		rest >= 0
+			? { id: "unspent", l: "Year unspent", v: fmt(rest), d: `After ${MONTHS[thru]}` }
+			: { id: "unspent", l: "Over year budget", v: fmt(-rest), d: `Apr–${MONTHS[thru]}` }
+	);
+	return out;
 });
 
-// --- breakups ----------------------------------------------------------------
-const breakups = computed(() =>
-	BREAKUP_KEYS.filter((k) => !one(k) && k !== props.level)
-		.slice(0, 3)
-		.map((k) => ({
-			k,
-			rows: [...groupBy(props.current, k)]
-				.map(([v, rs]) => {
-					const b = sum(rs, "b");
-					const a = sum(rs, "a");
-					return { v, b, a, util: utilPct(a, b) };
-				})
-				.sort((x, y) => y.a - x.a || y.b - x.b)
-				.slice(0, 5),
-		}))
-		.filter((b) => b.rows.length > 1)
-);
+// --- in a record: one perspective's next level ---------------------------------------
+// The levels a perspective lists that still split here; the first one is shown.
+const BRK_SUB = { unit: "ou", loc: "state", cc: "unit", sub: "head", type: "sub" };
+const bp = ref(props.perspective);
+const brkOpen = ref(false);
+const brk = computed(() => {
+	if (!props.staticRows) return null;
+	const splits = (k) =>
+		k !== props.recordKey &&
+		k !== "q" &&
+		!one(k) &&
+		new Set(props.current.map((r) => r[k])).size > 1;
+	const persps = Object.keys(PERSPECTIVES).filter((p) => PERSPECTIVES[p].levels.some(splits));
+	if (!persps.length) return null;
+	const p = persps.includes(bp.value) ? bp.value : persps[0];
+	const k = PERSPECTIVES[p].levels.find(splits);
+	const subKey = BRK_SUB[k] && !one(BRK_SUB[k]) ? BRK_SUB[k] : null;
+	const spend = sum(props.current, "a") || 1;
+	const rows = [...groupBy(props.current, k)].map(([v, rs]) => {
+		const b = sum(rs, "b");
+		const a = sum(rs, "a");
+		const subs = subKey ? [...new Set(rs.map((r) => r[subKey]))] : [];
+		return {
+			v,
+			b,
+			a,
+			u: utilPct(a, b),
+			share: Math.round((a / spend) * 100),
+			sub: subs.length === 1 ? subs[0] : subs.length ? `${subs.length}` : "",
+		};
+	});
+	const order = ORDER[k];
+	rows.sort(order ? (x, y) => order.indexOf(x.v) - order.indexOf(y.v) : (x, y) => y.a - x.a);
+	const mx = Math.max(1, ...rows.map((r) => r.a));
+	rows.forEach((r) => (r.w = Math.round((Math.max(r.a, 0) / mx) * BAR)));
+	return { p, persps, k, sub: subKey, rows };
+});
 
-// --- GL codes: the last level under one type of expense ----------------------
+// --- GL codes: the last level ------------------------------------------------
+// One type of expense chosen, or a record (every type in it).
+const typeBySeq = computed(() => new Map(props.current.map((r) => [r.seq, r.type])));
 const glRows = ref(null);
 const glLoading = ref(false);
+const glError = ref(false);
+const glOpen = ref(false);
 const glCache = new Map();
 let glToken = 0;
 const glKey = computed(() => {
-	if (!one("type")) return "";
-	const seqs = [...new Set(props.current.map((r) => r.seq))].sort();
-	const entries = [...new Set(props.current.map((r) => r.entry))].sort((a, b) => a - b);
-	if (!seqs.length || !entries.length) return "";
-	return JSON.stringify({ fy: props.financialYear, thru: props.thru, seqs, entries });
+	if (!props.staticRows && !one("type")) return "";
+	// [entry, state] pairs: GL codes for exactly the slices on show.
+	const entries = [...new Set(props.current.map((r) => `${r.entry}:${r.st}`))]
+		.sort()
+		.map((k) => k.split(":").map(Number));
+	if (!entries.length) return "";
+	const seqs = props.staticRows ? null : [...new Set(props.current.map((r) => r.seq))].sort();
+	const { from, thru } = props.period;
+	return JSON.stringify({ fy: props.financialYear, from, thru, seqs, entries });
 });
 watch(
 	glKey,
 	async (key) => {
+		glOpen.value = false;
+		glError.value = false;
 		if (!key) {
 			glRows.value = null;
 			return;
@@ -474,34 +406,29 @@ watch(
 			glRows.value = glCache.get(key);
 			return;
 		}
-		const { fy, thru, seqs, entries } = JSON.parse(key);
+		const { fy, from, thru, seqs, entries } = JSON.parse(key);
 		const token = ++glToken;
 		glRows.value = [];
 		glLoading.value = true;
 		try {
-			const parts = await Promise.all(
-				seqs.map((seq) =>
-					call("budget_mis.api.dashboard_explorer.get_explorer_gl_breakup", {
-						financial_year: fy,
-						sequence_id: seq,
-						through_period: thru + 1,
-						entries: JSON.stringify(entries),
-					})
-				)
+			const params = {
+				financial_year: fy,
+				entries: JSON.stringify(entries),
+				from_period: from + 1,
+				through_period: thru + 1,
+			};
+			if (seqs) params.sequence_ids = JSON.stringify(seqs);
+			const rows = await call(
+				"budget_mis.api.dashboard_explorer.get_explorer_gl_breakup",
+				params
 			);
-			const merged = new Map();
-			for (const row of parts.flat()) {
-				const prev = merged.get(row.gl_code);
-				if (prev) prev.total_posted_amt += row.total_posted_amt;
-				else merged.set(row.gl_code, { ...row });
-			}
-			const rows = [...merged.values()].sort(
-				(a, b) => Math.abs(b.total_posted_amt) - Math.abs(a.total_posted_amt)
-			);
-			glCache.set(key, rows);
-			if (token === glToken) glRows.value = rows;
+			glCache.set(key, rows || []);
+			if (token === glToken) glRows.value = rows || [];
 		} catch (e) {
-			if (token === glToken) glRows.value = [];
+			if (token === glToken) {
+				glRows.value = [];
+				glError.value = true;
+			}
 		} finally {
 			if (token === glToken) glLoading.value = false;
 		}
@@ -513,220 +440,196 @@ watch(
 <style scoped>
 .ex-sum {
 	display: grid;
-	gap: 1.1rem;
+	gap: 1rem;
+	margin-top: 0.5rem;
 }
-.ex-head {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-start;
-	gap: 0.5rem 1rem;
-}
-.ex-head-t {
-	flex: 1 1 20rem;
-}
-.ex-crumbs {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.25rem;
+.ex-line {
 	font-size: 0.8125rem;
-	color: var(--t-sub);
-}
-.ex-crumb {
-	border: 0;
-	background: var(--t-field);
-	border-radius: 999px;
-	padding: 0.2rem 0.65rem;
-	font-size: 0.8125rem;
-	cursor: pointer;
-	color: var(--t-ink);
-}
-.ex-crumb:hover {
-	background: var(--t-accent-soft);
-	color: var(--t-accent);
-}
-.ex-h1 {
-	font-size: clamp(1.5rem, 2.6vw, 2rem);
-	line-height: 1.1;
-	font-weight: 700;
-	letter-spacing: -0.02em;
-	color: var(--t-ink);
-	margin: 0.35rem 0 0.15rem;
-	text-wrap: balance;
-	overflow-wrap: anywhere;
-}
-.ex-lede {
-	margin: 0;
-	font-size: 0.9375rem;
-}
-.ex-lede b {
-	color: var(--t-ink);
 	font-weight: 600;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--t-sub);
+	margin-top: 0.5rem;
 }
-.ex-kpis {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 0.625rem;
-}
-.ex-kpi {
-	background: var(--t-field);
+/* figures: one compact joined strip; wraps by itself, last row fills */
+.ex-tiles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1px;
+	background: var(--t-border);
+	border: 1px solid var(--t-border);
 	border-radius: 0.875rem;
-	padding: 0.6rem 0.875rem;
+	overflow: hidden;
+	box-shadow: var(--t-sh);
+}
+.ex-tile {
+	flex: 1 1 7rem;
+	background: var(--t-card);
+	padding: 0.5rem 0.75rem;
 	display: grid;
-	gap: 0.15rem;
+	gap: 0.05rem;
 	align-content: start;
-}
-.ex-kpi .l {
-	font-size: 0.8125rem;
-	color: var(--t-sub);
-}
-.ex-kpi .v {
-	font-size: clamp(1.15rem, 1.8vw, 1.5rem);
-	font-weight: 650;
-	color: var(--t-ink);
-	letter-spacing: -0.02em;
-}
-.ex-kpi .d {
-	font-size: 0.8125rem;
-}
-.ex-charts {
-	display: grid;
-	grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-	gap: 1.25rem;
-}
-.ex-legend {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.25rem 0.9rem;
-	font-size: 0.8125rem;
-	color: var(--t-sub);
-}
-.ex-legend .sw {
-	display: inline-block;
-	width: 0.625rem;
-	height: 0.625rem;
-	border-radius: 3px;
-	margin-right: 0.3rem;
-	vertical-align: -1px;
-}
-.ex-legend .sw.line {
-	height: 2px;
-	vertical-align: 3px;
-	background: var(--t-ink);
-}
-.ex-fig {
-	position: relative;
-	height: 14rem;
-	margin-top: 0.25rem;
-}
-.ex-fig svg {
-	position: absolute;
-	inset: 0;
-}
-.ex-axis {
-	font-size: 12px;
-	fill: var(--t-sub);
-	paint-order: stroke;
-	stroke: var(--t-card);
-	stroke-width: 3px;
-}
-.ex-dot {
-	fill: var(--t-ink);
-	font-weight: 600;
-}
-.ex-years {
-	display: grid;
-	gap: 0.75rem;
-}
-.ex-years .t-bar {
-	margin-top: 0.25rem;
-}
-.ex-yl {
-	display: flex;
-	justify-content: space-between;
-	gap: 0.5rem;
-	font-size: 0.8125rem;
-	color: var(--t-sub);
-}
-.ex-yl b {
-	color: var(--t-ink);
-}
-.ex-scroll {
-	overflow-x: auto;
-}
-.ex-adj table {
-	border-collapse: collapse;
-	width: 100%;
-	font-size: 0.8125rem;
-	font-variant-numeric: tabular-nums;
-}
-.ex-adj th,
-.ex-adj td {
-	padding: 0.35rem 0.5rem;
-	text-align: right;
-	white-space: nowrap;
-	border-bottom: 1px solid var(--t-hair);
-	color: var(--t-ink);
-}
-.ex-adj thead th,
-.ex-adj tbody th {
-	color: var(--t-sub);
-	font-weight: 500;
-}
-.ex-adj tbody th {
 	text-align: left;
-}
-.ex-brks {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-	gap: 1.25rem;
-	border-top: 1px solid var(--t-hair);
-	padding-top: 1rem;
-}
-.ex-brow {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	gap: 0.15rem 0.6rem;
-	width: calc(100% + 1rem);
-	margin: 0 -0.5rem;
-	padding: 0.35rem 0.5rem;
 	border: 0;
-	background: none;
-	border-radius: 0.6rem;
-	text-align: left;
+	min-width: 0;
+	font: inherit;
+	color: inherit;
+}
+.ex-tile.click {
 	cursor: pointer;
 }
-.ex-brow:hover {
+.ex-tile.click:hover {
 	background: var(--t-accent-soft);
 }
-.ex-brow.static {
-	cursor: default;
-}
-.ex-brow.static:hover {
-	background: none;
-}
-.ex-brow .n {
-	font-size: 0.875rem;
+.ex-tile .v {
+	font-size: 1.25rem;
+	font-weight: 650;
+	letter-spacing: -0.02em;
 	color: var(--t-ink);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
-.ex-brow .a {
-	font-size: 0.8125rem;
+.ex-tile .l {
+	font-size: 0.71875rem;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: var(--t-sub);
 }
-.ex-brow .t-bar {
-	grid-column: 1 / -1;
-	height: 0.375rem;
+.ex-tile .go {
+	color: var(--t-accent);
+}
+.ex-tile .d {
+	font-size: 0.78125rem;
+	line-height: 1.3;
+	color: var(--t-sub);
+}
+/* in a record: perspective tabs over the breakdown */
+.ex-by {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+	margin: 0.5rem 0;
+}
+.ex-by .t-seg {
+	flex-wrap: wrap;
+	overflow: visible;
+}
+.ex-byh {
+	font-size: 0.8125rem;
+	color: var(--t-sub);
+}
+/* data tables */
+.ex-tbl h3 {
+	font-size: 1.1875rem;
+	font-weight: 650;
+	color: var(--t-ink);
+	margin: 0.5rem 0 0;
+	padding-bottom: 0.4rem;
+	border-bottom: 2px solid var(--t-accent);
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+}
+.ex-tbl h3 .cnt {
+	font-weight: 400;
+	font-size: 1rem;
+	color: var(--t-sub);
+}
+.ex-scroll {
+	overflow-x: auto;
+}
+.ex-tbl table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 1rem;
+}
+.ex-tbl th {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--t-sub);
+	text-align: left;
+	padding: 0.625rem 0.75rem;
+	border-bottom: 1px solid var(--t-hair);
+	white-space: nowrap;
+}
+.ex-tbl td {
+	padding: 0.625rem 0.75rem;
+	border-bottom: 1px solid var(--t-hair);
+	color: var(--t-ink);
+	white-space: nowrap;
+}
+.ex-tbl tfoot td {
+	font-weight: 650;
+	border-bottom: 0;
+	border-top: 1px solid var(--t-border);
+}
+.ex-tbl .r {
+	text-align: right;
+}
+.ex-tbl th.r {
+	text-align: right;
+}
+.ex-tbl .b {
+	font-weight: 600;
+}
+.ex-tbl .name {
+	max-width: 22rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.ex-tbl .mute {
+	color: var(--t-sub);
+	font-weight: 400;
+}
+.ex-tbl tr.dim td {
+	opacity: 0.45;
+}
+.ex-tbl tr.click {
+	cursor: pointer;
+}
+.ex-tbl tr.click:hover td {
+	background: var(--t-accent-soft);
+}
+/* inline bar before a figure, as in a run log */
+.ib {
+	display: inline-block;
+	height: 0.3rem;
+	border-radius: 999px;
+	background: var(--t-accent);
+	margin-right: 0.5rem;
+	vertical-align: middle;
+	opacity: 0.8;
 }
 .ex-note {
-	margin-top: 0.4rem;
+	font-size: 0.9375rem;
+	color: var(--t-sub);
+	margin: 0.4rem 0 0;
+}
+.ex-link {
+	border: 0;
+	background: none;
+	cursor: pointer;
+	padding: 0.4rem 0 0;
+	font-size: 1rem;
+	color: var(--t-accent);
 }
 @media (max-width: 760px) {
-	.ex-kpis {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	.ex-tile {
+		flex-basis: 40%;
 	}
-	.ex-charts {
-		grid-template-columns: minmax(0, 1fr);
+	.ex-tile .v {
+		font-size: 1.0625rem;
+	}
+	.ex-tbl table {
+		font-size: 0.9375rem;
+	}
+	.ex-tbl td,
+	.ex-tbl th {
+		padding: 0.5rem 0.625rem;
 	}
 }
 </style>

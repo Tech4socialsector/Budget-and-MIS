@@ -1,8 +1,8 @@
-/* TFSS style: Apple-like cards and controls for the Dashboard and the
-   drill-down modal. Neutral greys, white cards, ONE accent (the app's blue
-   #1E5FA8) for anything chosen or active, gentle green / amber / red only
-   for budget pace. Everything is scoped under .tfss so other pages keep
-   their look. Sizes are rem so they follow the app's screen-aware root
+/* TFSS style: Apple-like tables and controls for the Explore home page and
+   its popups. Neutral greys, white cards, ONE accent (the app's blue
+   #1E5FA8) for anything chosen or active. Figures carry no good/bad
+   colours. Everything is scoped under .tfss so other pages keep their
+   look. Sizes are rem so they follow the app's screen-aware root
    font size (index.css). Dark mode follows the app's .dark class. */
 
 .tfss {
@@ -17,11 +17,7 @@
 	--t-field: rgba(0, 0, 0, 0.05);
 	--t-accent: #1e5fa8;
 	--t-accent-soft: rgba(30, 95, 168, 0.09);
-	--t-budget: #c9daee;
 	--t-glass: rgba(255, 255, 255, 0.78);
-	--t-ok: #4e9f7d;
-	--t-slow: #c89b4a;
-	--t-over: #c46a62;
 	--t-sh: 0 4px 24px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
 	--t-sh-up: 0 12px 40px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.05);
 	--t-ease: cubic-bezier(0.25, 1, 0.5, 1);
@@ -43,11 +39,7 @@
 	--t-field: rgba(255, 255, 255, 0.08);
 	--t-accent: #5b9be6;
 	--t-accent-soft: rgba(91, 155, 230, 0.16);
-	--t-budget: #2b3f58;
 	--t-glass: rgba(28, 28, 30, 0.78);
-	--t-ok: #6cc29c;
-	--t-slow: #ddb56a;
-	--t-over: #e08b83;
 	--t-sh: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
 	--t-sh-up: 0 12px 40px rgba(0, 0, 0, 0.6);
 }
@@ -78,7 +70,7 @@
 .tfss .t-seg button {
 	border: 0;
 	background: none;
-	font-size: 0.875rem;
+	font-size: 0.9375rem;
 	padding: 0.4rem 0.9rem;
 	border-radius: 0.6rem;
 	color: var(--t-body);
@@ -96,9 +88,13 @@
 	font-weight: 600;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
+.tfss .t-seg.sm button {
+	font-size: 0.9375rem;
+	padding: 0.3rem 0.75rem;
+	min-height: 2rem;
+}
 .tfss .t-seg button:focus-visible,
-.tfss .t-btn:focus-visible,
-.tfss .t-card:focus-visible {
+.tfss .t-btn:focus-visible {
 	outline: 2px solid var(--t-accent);
 	outline-offset: 2px;
 }
@@ -111,49 +107,12 @@
 	box-shadow: var(--t-sh);
 	padding: 1.25rem 1.5rem;
 }
-.tfss .t-title {
-	font-size: 0.9375rem;
-	font-weight: 600;
-	color: var(--t-ink);
-	letter-spacing: -0.01em;
-	margin: 0 0 0.35rem;
-}
-.tfss .t-cap {
-	font-size: 0.8125rem;
-	color: var(--t-sub);
-	margin: 0 0 0.5rem;
-}
-.tfss .t-card {
-	background: var(--t-card);
-	border: 1px solid var(--t-border);
-	border-radius: 1.375rem;
-	padding: 1.1rem 1.25rem;
-	box-shadow: var(--t-sh);
-	cursor: pointer;
-	display: flex;
-	flex-direction: column;
-	gap: 0.3rem;
-	text-align: left;
-	width: 100%;
-	transition: transform 0.3s var(--t-ease), box-shadow 0.3s var(--t-ease),
-		border-color 0.3s var(--t-ease);
-}
-@media (hover: hover) {
-	.tfss .t-card:hover {
-		transform: translateY(-2px) scale(1.01);
-		box-shadow: var(--t-sh-up);
-		border-color: var(--t-border-hi);
-	}
-}
-.tfss .t-card:active {
-	transform: scale(0.985);
-}
 .tfss .t-btn {
 	border: 1px solid var(--t-hair);
 	background: var(--t-card);
 	border-radius: 999px;
 	padding: 0.4rem 0.9rem;
-	font-size: 0.875rem;
+	font-size: 0.9375rem;
 	cursor: pointer;
 	color: var(--t-ink);
 	min-height: 2.25rem;
@@ -174,143 +133,7 @@
 	border: 1px solid var(--t-hair);
 	border-radius: 0.625rem;
 	padding: 0.35rem 1.9rem 0.35rem 0.7rem;
-	font-size: 0.875rem;
+	font-size: 0.9375rem;
 	color: var(--t-ink);
 	min-height: 2.25rem;
-}
-.tfss .t-bar {
-	height: 0.5rem;
-	border-radius: 99px;
-	background: var(--t-field);
-	overflow: hidden;
-}
-.tfss .t-bar > span {
-	display: block;
-	height: 100%;
-	border-radius: 99px;
-}
-.tfss .tone-ok {
-	color: var(--t-ok);
-}
-.tfss .tone-slow {
-	color: var(--t-slow);
-}
-.tfss .tone-over {
-	color: var(--t-over);
-}
-.tfss .bg-tone-ok {
-	background: var(--t-ok);
-}
-.tfss .bg-tone-slow {
-	background: var(--t-slow);
-}
-.tfss .bg-tone-over {
-	background: var(--t-over);
-}
-.tfss .bg-tone-none {
-	background: var(--t-border);
-}
-
-/* ---- Dashboard: restyle of the existing tabs' building blocks ---- */
-/* The dashboard's own panels (charts, skeletons) use these Tailwind
-   classes; inside .tfss-dash they take the TFSS card look. Scoped so the
-   same components keep their look on other pages. */
-.tfss-dash .rounded-lg.border.bg-white,
-.tfss-dash .rounded-lg.border.border-gray-200 {
-	border-radius: 1.375rem;
-	border-color: var(--t-border);
-	box-shadow: var(--t-sh);
-	background: var(--t-card);
-}
-.tfss-dash button.rounded-lg.border.bg-white:hover {
-	box-shadow: var(--t-sh-up);
-	border-color: var(--t-border-hi);
-}
-/* section headings: small caps -> sentence-case titles */
-.tfss-dash .font-semibold.uppercase.tracking-wide {
-	text-transform: none;
-	letter-spacing: -0.01em;
-	font-size: 0.9375rem;
-	color: var(--t-ink);
-}
-/* number-card labels: quiet grey, sentence case */
-.tfss-dash .font-medium.uppercase.tracking-wide {
-	text-transform: none;
-	letter-spacing: 0;
-	font-size: 0.8125rem;
-	color: var(--t-sub);
-}
-.tfss-dash .font-semibold.text-gray-900 {
-	color: var(--t-ink);
-	letter-spacing: -0.02em;
-	font-variant-numeric: tabular-nums;
-}
-
-/* ---- Drill-down modal (BudgetDrilldownModal), on every page ---- */
-.tfss-dd {
-	color: var(--t-body);
-}
-.tfss-dd .dd-badge {
-	background: var(--t-accent-soft);
-	color: var(--t-accent);
-}
-.tfss-dd .dd-eyebrow {
-	font-size: 0.8125rem;
-	color: var(--t-sub);
-}
-.tfss-dd .dd-title {
-	font-size: 1.375rem;
-	font-weight: 700;
-	letter-spacing: -0.02em;
-	color: var(--t-ink);
-	line-height: 1.2;
-}
-.tfss-dd .dd-summary {
-	background: var(--t-field);
-	border-radius: 1rem;
-	padding: 1rem 1.1rem;
-}
-.tfss-dd .dd-summary .uppercase {
-	text-transform: none;
-	letter-spacing: 0;
-	font-size: 0.8125rem;
-	color: var(--t-sub);
-}
-.tfss-dd .dd-summary .font-semibold {
-	letter-spacing: -0.02em;
-	font-variant-numeric: tabular-nums;
-}
-.tfss-dd .dd-section {
-	font-size: 0.9375rem;
-	font-weight: 600;
-	color: var(--t-ink);
-}
-.tfss-dd .dd-table {
-	background: var(--t-card);
-	border: 1px solid var(--t-border);
-	border-radius: 1.125rem;
-	box-shadow: var(--t-sh);
-}
-.tfss-dd .dd-table thead tr {
-	background: transparent;
-}
-.tfss-dd .dd-table th {
-	font-size: 0.8125rem;
-	font-weight: 500;
-	color: var(--t-sub);
-	border-color: var(--t-hair);
-}
-.tfss-dd .dd-table td {
-	border-color: var(--t-hair);
-	font-variant-numeric: tabular-nums;
-}
-.tfss-dd .dd-table tbody tr {
-	background: transparent;
-	border-color: var(--t-hair);
-}
-.tfss-dd .dd-table tbody tr:hover {
-	background: var(--t-accent-soft);
-}
-.tfss-dd .text-fc-blue-mid {
-	color: var(--t-accent);
 }

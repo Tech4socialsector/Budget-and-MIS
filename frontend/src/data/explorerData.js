@@ -26,9 +26,9 @@ export const QUARTERS = ["Q1", "Q2", "Q3", "Q4"];
 export const FACETS = {
 	ou: { label: "Operating Unit" },
 	unit: { label: "Unit" },
-	cc: { label: "Cost Center" },
 	state: { label: "State" },
 	loc: { label: "Location" },
+	cc: { label: "Cost Center" },
 	head: { label: "Head" },
 	sub: { label: "Sub Head" },
 	type: { label: "Type of Expense", plural: "Types of Expense" },
@@ -44,8 +44,8 @@ export const ORDER = { month: MONTHS, q: QUARTERS };
 export const PERSPECTIVES = {
 	org: {
 		label: "Organisation",
-		levels: ["ou", "unit", "cc", "loc"],
-		hint: "Operating Unit → Unit → Cost Center → Location",
+		levels: ["ou", "unit", "state", "loc", "cc"],
+		hint: "Operating Unit → Unit → State → Location → Cost Center",
 	},
 	geo: {
 		label: "Geography",
@@ -66,23 +66,27 @@ export const PERSPECTIVES = {
 
 // Facets that the search box and the summary breakups cover. Months and
 // quarters are reached through the Time perspective instead.
-export const SEARCH_KEYS = ["ou", "unit", "cc", "loc", "state", "head", "sub", "type"];
-export const BREAKUP_KEYS = ["unit", "state", "sub", "type", "cc", "loc"];
+export const SEARCH_KEYS = ["ou", "unit", "loc", "cc", "state", "head", "sub", "type"];
+export const BREAKUP_KEYS = ["unit", "state", "sub", "type", "loc", "cc"];
 
 const tidy = (s) =>
 	String(s ?? "")
 		.replace(/\s+/g, " ")
 		.trim();
 
+// States are Monthly MIS's (its state tables); the server's last state is
+// the bucket for spend those tables don't split by state.
+export const OTHER_WORK = "Other work";
+
 export function decode(payload) {
 	const p = payload || {};
-	const entries = (p.entries || []).map(([ou, unit, cc, loc, state]) => ({
+	const entries = (p.entries || []).map(([ou, unit, cc, loc]) => ({
 		ou: tidy(ou),
 		unit: tidy(unit),
 		cc: tidy(cc),
 		loc: tidy(loc),
-		state: tidy(state),
 	}));
+	const states = (p.states || []).map(tidy);
 	const items = (p.items || []).map(([head, sub, type, seq]) => ({
 		head: tidy(head),
 		sub: tidy(sub),
@@ -90,14 +94,16 @@ export function decode(payload) {
 		seq,
 	}));
 	const records = [];
-	for (const [e, i, y, m, b, a] of p.rows || []) {
+	for (const [e, s, i, y, m, b, a] of p.rows || []) {
 		const en = entries[e];
 		const it = items[i];
 		if (!en || !it) continue;
 		records.push({
 			...en,
 			...it,
+			state: states[s] || OTHER_WORK,
 			entry: e,
+			st: s,
 			y,
 			m,
 			q: QUARTERS[Math.floor(m / 3)],
@@ -106,32 +112,10 @@ export function decode(payload) {
 			a,
 		});
 	}
-	const adjustments =
-		p.adjustments == null
-			? null
-			: p.adjustments
-					.map(([e, i, m, amount, method]) => {
-						const en = entries[e];
-						if (!en) return null;
-						const it = items[i] || { head: null, sub: null, type: null, seq: null };
-						return {
-							...en,
-							...it,
-							entry: e,
-							y: (p.years || []).length - 1,
-							m,
-							q: QUARTERS[Math.floor(m / 3)],
-							month: MONTHS[m],
-							amount,
-							method,
-						};
-					})
-					.filter(Boolean);
 	return {
 		years: p.years || [],
 		lastPeriods: p.lastPeriods || p.last_periods || [],
 		records,
-		adjustments,
 	};
 }
 
@@ -185,15 +169,6 @@ export function utilPct(actual, budget) {
 	return budget > 0 ? Math.round((actual / budget) * 100) : null;
 }
 
-// Year-to-date pace against the year-to-date budget, in gentle colours:
-// under 85% slow, 85-105% on track, over 105% over.
-export function paceTone(pct) {
-	if (pct == null) return "none";
-	if (pct > 105) return "over";
-	if (pct >= 85) return "ok";
-	return "slow";
-}
-
 export function fmtAmount(n, full = false) {
 	const v = Number(n) || 0;
 	if (full) return "₹" + new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(v);
@@ -205,9 +180,32 @@ export function fmtAmount(n, full = false) {
 	return `₹${(v / 1e5).toFixed(1)} L`;
 }
 
+export const signedAmount = (v, full = false) =>
+	v ? `${v > 0 ? "+" : "−"}${fmtAmount(Math.abs(v), full)}` : "–";
+
+// --- period ----------------------------------------------------------------
+// YTD (the default) runs from April to the latest month with actuals and
+// moves on by itself as months are synced; a link keeps "YTD", not a month.
+// A single month or a From-To range is fixed. Months are 0 = April.
+export function resolvePeriod(s, lastPeriod) {
+	const last = Math.max(0, (lastPeriod || 12) - 1);
+	const clamp = (v, d) => (v == null ? d : Math.min(Math.max(v, 0), last));
+	if (s.pm === "month") {
+		const m = clamp(s.pt, last);
+		return { mode: "month", from: m, thru: m, last, label: MONTHS[m] };
+	}
+	if (s.pm === "range") {
+		const thru = clamp(s.pt, last);
+		const from = Math.min(clamp(s.pf, 0), thru);
+		const label = from === thru ? MONTHS[thru] : `${MONTHS[from]}–${MONTHS[thru]}`;
+		return { mode: "range", from, thru, last, label };
+	}
+	return { mode: "ytd", from: 0, thru: last, last, label: `YTD · Apr–${MONTHS[last]}` };
+}
+
 // --- URL state ------------------------------------------------------------
-// The tab keeps its state in the route query so Back, reload and shared
-// links reproduce the screen: ex=org&f_unit=A&f_unit=B&by=cc&sort=a&thru=7
+// The page keeps its state in the route query so Back, reload and shared
+// links reproduce the screen: ex=org&f_unit=A&by=cc&sort=n&pm=range&pf=3&pt=5
 
 const asList = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
 
@@ -215,12 +213,17 @@ export function stateFromQuery(q) {
 	const sel = Object.fromEntries(
 		FACET_KEYS.map((k) => [k, new Set(asList(q[`f_${k}`]).map(String))])
 	);
-	const thru = q.thru != null && q.thru !== "" ? Number(q.thru) : null;
+	const month = (v) => {
+		const n = v != null && v !== "" ? Number(v) : null;
+		return Number.isInteger(n) && n >= 0 && n <= 11 ? n : null;
+	};
 	return {
 		persp: PERSPECTIVES[q.ex] ? q.ex : "org",
 		by: FACETS[q.by] ? q.by : "",
-		sort: ["a", "u", "n"].includes(q.sort) ? q.sort : "",
-		thru: Number.isInteger(thru) && thru >= 0 && thru <= 11 ? thru : null,
+		sort: q.sort === "n" ? "n" : "",
+		pm: ["month", "range"].includes(q.pm) ? q.pm : "",
+		pf: month(q.pf),
+		pt: month(q.pt),
 		sel,
 	};
 }
@@ -228,13 +231,17 @@ export function stateFromQuery(q) {
 export function queryFromState(s, base = {}) {
 	const q = {};
 	for (const [k, v] of Object.entries(base)) {
-		if (!(k === "ex" || k === "by" || k === "sort" || k === "thru" || k.startsWith("f_")))
+		if (!["ex", "by", "sort", "pm", "pf", "pt", "thru"].includes(k) && !k.startsWith("f_"))
 			q[k] = v;
 	}
 	if (s.persp !== "org") q.ex = s.persp;
 	for (const k of FACET_KEYS) if (s.sel[k].size) q[`f_${k}`] = [...s.sel[k]];
 	if (s.by) q.by = s.by;
 	if (s.sort) q.sort = s.sort;
-	if (s.thru != null) q.thru = String(s.thru);
+	if (s.pm) {
+		q.pm = s.pm;
+		if (s.pm === "range" && s.pf != null) q.pf = String(s.pf);
+		if (s.pt != null) q.pt = String(s.pt);
+	}
 	return q;
 }

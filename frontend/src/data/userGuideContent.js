@@ -23,13 +23,7 @@
 import loginImage from '@/assets/user-guide/login.png'
 import loginVerifyImage from '@/assets/user-guide/login-verify.png'
 import resetPasswordImage from '@/assets/user-guide/reset-password.png'
-import homeImage from '@/assets/user-guide/home.png'
-import homeFucImage from '@/assets/user-guide/home-fuc.png'
-import dashboardImage from '@/assets/user-guide/dashboard.png'
 import dashboardFucImage from '@/assets/user-guide/dashboard-fuc.png'
-import dashboardChartsImage from '@/assets/user-guide/dashboard-charts.png'
-import dashboardWorkPlanViewsImage from '@/assets/user-guide/dashboard-work-plan-views.png'
-import dashboardBudgetVsActualsBreakdownImage from '@/assets/user-guide/dashboard-budget-vs-actuals-breakdown.png'
 import budgetVsActualImage from '@/assets/user-guide/budget-vs-actual.png'
 import budgetVsActualDrilldownImage from '@/assets/user-guide/budget-vs-actual-drilldown.png'
 import budgetVsActualGlCodesImage from '@/assets/user-guide/budget-vs-actual-gl-codes.png'
@@ -132,10 +126,10 @@ export const GUIDE_SECTIONS = [
       <h3>Who it's for</h3>
       <p>Finance teams, unit and program budget owners, and anyone who tracks spending against a plan. What you see depends on your role, not on anything you have to set up yourself:</p>
       <ul>
-        <li>${icon('shield')}A <strong>Finance Unit Coordinator</strong> only sees their own unit's numbers - their Home page has fewer tiles, and the reports they open are automatically scoped down to their unit.</li>
+        <li>${icon('shield')}A <strong>Finance Unit Coordinator</strong> only sees their own unit's numbers - their Modules menu has fewer entries, and the reports they open are automatically scoped down to their unit.</li>
         <li>${icon('shield')}<strong>Finance and Admin</strong> staff see everything across the whole Foundation, with extra tools (like Data Import and Settings &amp; Master Data) that most other roles never see at all.</li>
       </ul>
-      <p>So two people can open the exact same report and see genuinely different things, or one person might not even see a tile the other has - that's the system working as intended, not a mistake or a bug to report.</p>
+      <p>So two people can open the exact same report and see genuinely different things, or one person might not even see a module the other has - that's the system working as intended, not a mistake or a bug to report.</p>
 
       <h3>How this guide is organized</h3>
       <p>Each section below covers one page of the app - what it shows and how to use it - in the order you'd naturally go through the app: signing in first, then the Home screen, then each report and tool in turn. Screenshots and instructions on each page adjust to match your own role wherever that matters, the same way the real app does. Use the <strong>"On this page"</strong> list on the right to jump straight to any section without scrolling, or the dots at the bottom of each page to move between sections.</p>
@@ -182,68 +176,54 @@ export const GUIDE_SECTIONS = [
       <img src="${resetPasswordImage}" alt="Reset password dialog" class="guide-inline-image" />
 
       <h3>After you sign in</h3>
-      <p>You'll land on the <strong>Home</strong> page by default (see the next section) - or, if you followed a direct link to a specific report, you'll go straight there instead. What you see from this point on - which tiles, which reports, which data - depends on your role, so two people signing in with different accounts may see genuinely different things.</p>
+      <p>You'll land on the <strong>Home</strong> page by default (see the next section) - or, if you followed a direct link to a specific report, you'll go straight there instead. What you see from this point on - which modules, which reports, which data - depends on your role, so two people signing in with different accounts may see genuinely different things.</p>
     `,
   },
   {
     id: 'home',
     title: 'Home',
     icon: 'house',
-    summary: 'Your landing page and every module tile.',
-    // Role-aware, same as the module list in html() below - a Finance
-    // Unit Coordinator's own Home page genuinely only has 8 tiles, so
-    // their screenshot here shows that, not the admin's full 13-tile grid.
-    image: ({ isDashboardRedirected }) => (isDashboardRedirected ? homeFucImage : homeImage),
+    summary: 'Budget and actuals, from four points of view.',
+    // No screenshot until one of the new Home page is taken on real data.
     // The module list below is built from the viewer's own real, role-
-    // scoped tile set (myModules in sectionContext, sourced from
-    // get_app_modules - the exact same data Home.vue itself renders),
-    // rather than one hardcoded list every role was shown regardless of
-    // what tiles they actually have. See "Opening a module" below for why
-    // this matters: a Finance Unit Coordinator's own list here is
-    // genuinely shorter than an admin's.
+    // scoped module set (myModules in sectionContext, sourced from
+    // get_app_modules - the same data the Modules menu renders).
     html: ({ myModules }) => `
-      <p>The Home page is the landing screen after you sign in - a personalized greeting at the top, followed by your modules (on the left, each with a one-line description) and an overview of the budget and actuals you're allowed to see. Think of it as your own starting point into the app, scoped to what your role actually needs.</p>
+      <p>The Home page is the landing screen after you sign in: the budget and actuals you're allowed to see, for the financial year and period you choose, from four points of view. You only see the units your access covers.</p>
 
-      <h3>Your modules on the Home page</h3>
-      <p>The module tiles are on the left, grouped under section headings (on a phone the list comes after the overview):</p>
+      <h3>Year and period</h3>
       <ul>
-        <li>${icon('chart-column')}<strong>Reports</strong> - Dashboard, Budget Summary, Budget vs Actual, Monthly MIS and Foundation - Consolidated Budget.</li>
-        <li>${icon('wallet')}<strong>Budget Planning</strong> - Budget Import Template and Budget Import.</li>
-        <li>${icon('shield')}<strong>Administration</strong> - ERP Actuals, Data Import, Combination Reconciliation and Settings &amp; Master Data. Only admins see this section.</li>
-        <li>${icon('life-buoy')}<strong>Help</strong> - User Guide and Help &amp; Support.</li>
+        <li>${icon('calendar')}<strong>Financial year</strong> picks the year. <strong>YTD</strong> (the default) runs from April to the latest month with actuals, and moves on by itself as each month's actuals come in. <strong>Month</strong> shows a single month; <strong>Range</strong> shows a From-To run of months.</li>
+        <li>${icon('toggle-left')}<strong>Full numbers</strong> shows amounts in full rupees instead of crores (Cr).</li>
       </ul>
-      <p>A section only appears if you have at least one tile in it. This is the exact list of modules your own account currently sees:</p>
+
+      <h3>Four points of view</h3>
+      <p>Pick <strong>Organisation</strong> (Operating Unit, Unit, State, Location, Cost Center), <strong>Geography</strong> (State, Location, Unit, Cost Center), <strong>Programme expense</strong> (Head, Sub Head, Type of Expense, Unit) or <strong>Time</strong> (Quarter, Month, Sub Head, Type of Expense). The number cards under it count each level: click a count to list that level, or <strong>Filter</strong> to choose values. The search box finds any unit, location or expense. States are the ones Monthly MIS uses (its Education and Livelihoods state tables); spend Monthly MIS doesn't split by state is under <strong>Other work</strong>.</p>
+
+      <h3>The table and records</h3>
+      <ul>
+        <li>${icon('table')}The current level is listed as a table: budget, actual, utilisation (actual as a % of budget) and variance (budget minus actual). Sort it by <strong>Highest value</strong> or <strong>A–Z</strong>.</li>
+        <li>${icon('mouse-pointer-click')}Click a row to open its record: a large popup with everything about it - its figures, the next level of any perspective (pick <strong>Organisation</strong>, <strong>Geography</strong>, <strong>Programme expense</strong> or <strong>Time</strong>), month by month and the GL codes behind its actuals (actuals only - budgets are set per type of expense, so a GL code shows "—" for budget). Click a row in it to open that row's own record. <strong>‹ Back</strong> returns, <strong>✕</strong> closes them all, and <strong>Esc</strong> steps back one.</li>
+      </ul>
+
+      <h3>Figures</h3>
+      <ul>
+        <li>${icon('layout-grid')}A strip of figures sits above the table: budget, actual, utilisation, left to spend (or over budget), last year's actual for the same months (actual against actual), and the year's budget, how much of it is used and how much is unspent. Click a figure to break it down; <strong>Break down by</strong> picks operating unit, unit, state, location, cost center, head, sub head, type of expense or month.</li>
+      </ul>
+      <p>Figures are shown as they are, without colours for good or bad. Back in your browser steps back through your choices, and the link can be shared.</p>
+
+      <h3>Your modules</h3>
+      <p>Every other page is in the <strong>Modules</strong> menu in the top bar (on a phone, in the bottom bar), grouped as Reports, Budget Planning, Administration and Help. A section only appears if you have something in it. These are the modules your own account sees:</p>
       <ul>
         ${myModules.map((m) => `<li>${icon(m.icon || 'file-text')}${m.label}</li>`).join('')}
       </ul>
-
-      <h3>Budget Pulse</h3>
-      <p>The rest of the page is a quick read of where the budget stands, year to date. It only covers the units you have access to: the chip next to the title says <strong>All units</strong> for admins, or names your own units.</p>
-      <ul>
-        <li>${icon('heart')}A small heart next to the title shows the budget's health at a glance: <strong>Healthy</strong> (green, under 85% of the budget used), <strong>Running hot</strong> (amber, 85-100%) or <strong>Over budget</strong> (red).</li>
-        <li>${icon('calendar')}Figures are for the current financial year, from April up to and including the last completed month - the period is shown under the title. For another period, open Budget vs Actual.</li>
-        <li>${icon('wallet')}Four cards: <strong>Planned so far</strong> (budget, year to date), <strong>Spent so far</strong> (actuals), <strong>Budget used</strong> (spent as a % of planned - green under 60%, orange 60-100%, red over 100%) and <strong>Still available</strong> (or <strong>Overspent by</strong>, in red, when spending is higher than the budget).</li>
-        <li>${icon('chart-column')}<strong>Spend vs plan, by expense head</strong> - one bar per head (Capital, Operating, Covid Support): the light bar is the budget, the dark bar the actual spent.</li>
-        <li>${icon('triangle-alert')}<strong>Watch list</strong> - areas (sub-heads) that have already spent more than their budget, biggest overspend first.</li>
-        <li>${icon('list')}<strong>Where the money is going</strong> - the sub-heads that have spent the most, with their budget and how much of it is used. <strong>See full report</strong> opens Budget vs Actual.</li>
-      </ul>
-      <p>Amounts are in crores (Cr). These are the same figures Budget vs Actual shows for the same period.</p>
-
-      <h3>Opening a module</h3>
-      <ul>
-        <li>${icon('mouse-pointer-click')}<strong>Click any tile</strong> to open that module. Most tiles take you straight to a report or page; a few, like <strong>Settings &amp; Master Data</strong>, open a sidebar of related records instead of a single page.</li>
-        <li>${icon('shield')}You only see tiles for modules your role has access to. This isn't the same list for everyone - the list above is specific to your account, and a colleague with a different role may see a shorter or longer set of tiles, in a different order.</li>
-        <li>${icon('arrow-up-down')}Within each section, tiles keep a set order, with the most-used ones first.</li>
-        <li>${icon('arrow-left')}Clicking the <strong>Home</strong> icon or the app's own logo/name in the top-left corner, from anywhere in the app, brings you straight back to this page.</li>
-      </ul>
-
-      <h3>The greeting</h3>
-      <p>"Good morning / afternoon / evening" at the top changes with the time of day, followed by your own name - a quick visual confirmation that you're signed into the right account, especially useful if more than one person shares the same computer.</p>
+      <p>Most open a report or page; <strong>Settings &amp; Master Data</strong> opens a sidebar of related records. Clicking the app's logo or name in the top-left corner, from anywhere, brings you back to Home.</p>
 
       <h3>The top bar</h3>
       <p>The bar across the top of every page has the same controls in the same place, so you never lose track of them while moving deeper into a report.</p>
       <ul>
-        <li>${icon('search')}<strong>Search</strong> (magnifying glass, or <strong>Ctrl+K</strong> / <strong>Cmd+K</strong>) opens a search box to jump to any page or record type without going through a tile first.</li>
+        <li>${icon('layout-grid')}<strong>Modules</strong> lists every page you have, grouped by section.</li>
+        <li>${icon('search')}<strong>Search</strong> (magnifying glass, or <strong>Ctrl+K</strong> / <strong>Cmd+K</strong>) opens a search box to jump to any page or record type by name.</li>
         <li>${icon('sun')}<strong>Light/dark mode</strong> switches the whole app's colour theme instantly.</li>
         <li>${icon('sparkles')}<strong>Budi</strong>, the AI assistant, if you have access to it - see the next section.</li>
         <li>${icon('circle-user')}Your <strong>picture and first name</strong> (with a small ▾ arrow) open the account menu. It starts with your picture, name, email and your access (<strong>Administrator access</strong> or <strong>Finance user</strong>), then <strong>Profile Settings</strong> and <strong>Go to Desk</strong>; <strong>Reload</strong> and <strong>Clear Cache</strong> (useful if a page looks out of date after an update); and <strong>Logout</strong>.</li>
@@ -251,7 +231,7 @@ export const GUIDE_SECTIONS = [
       <img src="${accountMenuImage}" alt="The account menu open from the picture at the right end of the top bar: your name, then Profile Settings, Go to Desk, Reload, Clear Cache and Logout" class="guide-inline-image guide-inline-image-narrow" />
 
       <h3>On a phone</h3>
-      <p>The top bar is replaced by a bottom bar with <strong>Home</strong>, <strong>Search</strong> (find any page or settings list by name) and <strong>Profile</strong> (your name and access, <strong>Budi</strong>, Profile Settings, Go to Desk, Reload, Clear Cache and Logout). The light/dark switch is at the top right.</p>
+      <p>The top bar is replaced by a bottom bar with <strong>Home</strong>, <strong>Modules</strong>, <strong>Search</strong> (find any page or settings list by name) and <strong>Profile</strong> (your name and access, <strong>Budi</strong>, Profile Settings, Go to Desk, Reload, Clear Cache and Logout). The light/dark switch is at the top right.</p>
 
       <h3>Breadcrumbs - where you are</h3>
       <p>On every page except Home, the top-left of the bar shows the path to where you are, one step at a time, separated by "/" - for example <strong>Home / Settings &amp; Master Data / Cost Center / 141200</strong>, or <strong>Home / Monthly MIS</strong>.</p>
@@ -311,7 +291,11 @@ export const GUIDE_SECTIONS = [
     id: 'dashboard',
     title: 'Dashboard',
     icon: 'chart-pie',
-    summary: 'The Foundation-wide financial overview.',
+    summary: 'Planned against actual spend, for your unit.',
+    // The Dashboard itself is the Home page now. This topic stays only for
+    // roles whose Dashboard opens Budget vs Actual instead
+    // (DASHBOARD_REDIRECT_BY_ROLE in api/modules.py).
+    onlyIfDashboardRedirected: true,
     // Both image and html are functions here (not plain values) - this is
     // the one topic whose content genuinely differs by role: a Finance
     // Unit Coordinator's own "Dashboard" tile opens Budget vs Actual under
@@ -321,9 +305,9 @@ export const GUIDE_SECTIONS = [
     // calls these with { isDashboardRedirected }, derived from the same
     // already-role-filtered modulesResource every other role check on that
     // page already uses.
-    image: ({ isDashboardRedirected }) => (isDashboardRedirected ? dashboardFucImage : dashboardImage),
-    html: ({ isDashboardRedirected }) => (isDashboardRedirected ? `
-      <p>Your Dashboard compares what was planned against what has actually been spent so far, scoped to your own unit, for the period you choose. It's the same report as the <strong>Budget vs Actuals</strong> page elsewhere in this app - your Home page's Dashboard tile just happens to open it directly.</p>
+    image: dashboardFucImage,
+    html: `
+      <p>Your Dashboard compares what was planned against what has actually been spent so far, scoped to your own unit, for the period you choose. It's the same report as the <strong>Budget vs Actuals</strong> page elsewhere in this app - your Dashboard in the Modules menu just happens to open it directly.</p>
 
       <h3>Filters</h3>
       <ul>
@@ -349,49 +333,7 @@ export const GUIDE_SECTIONS = [
         <li>${icon('columns-3')}The columns are <strong>Budget</strong>, <strong>Actual</strong>, <strong>Util %</strong> (the same utilisation percentage the cards show, calculated the same way), and <strong>Variance</strong> - Budget minus Actual, so a positive number is what's left to spend and a negative number (shown in red) means that row has gone over budget.</li>
         <li>${icon('file-spreadsheet')}<strong>Export Excel</strong> downloads exactly what's currently in the table, filters and all, as a spreadsheet you can share or work with offline.</li>
       </ul>
-    ` : `
-      <p>The Dashboard is the Foundation-wide financial overview - budget totals, breakdowns by unit and sub-unit, and a handful of at-a-glance insights, all for the <strong>Financial Year</strong> you select at the top. It's built for a quick read of where things stand, not for drilling into individual transactions - for that level of detail, use Budget Summary or Budget vs Actuals instead.</p>
-      <p>Everything below - the four tabs, the top banner, the insight cards, and the Unit/Sub Unit breakdown - all lives on this one page. Switching tabs doesn't take you anywhere else; it just changes what's shown underneath the same Financial Year filter at the top. <strong>Explore</strong> is the tab that opens by default.</p>
-
-      <h3>The four tabs</h3>
-      <ul>
-        <li>${icon('layout-grid')}<strong>Explore</strong> - the default tab: budget and actuals together, from four points of view. Pick <strong>Organisation</strong> (Operating Unit, Unit, Cost Center, Location), <strong>Geography</strong> (State, Location, Unit, Cost Center), <strong>Programme expense</strong> (Expense Head, Sub Head, Type of Expense, Unit) or <strong>Time</strong> (Quarter, Month, Sub Head, Type of Expense). Click any card to narrow to it; the summary at the top then shows its year-to-date budget, actual and utilisation, a month-by-month chart, the last three years, and breakups by unit, state and expense. Utilisation is green from 85% to 105% of the budget so far, amber below that and red above it. Under a single Type of Expense, the GL codes behind the actuals are listed (actuals only - budgets are set per type of expense, so a GL code shows "—" for budget). The number cards switch what's listed and open a filter; the search box finds any unit, location or expense; <strong>Through</strong> sets the last month counted. The totals match the Overall Grand Total on Budget Overview, and you only see the units your access covers. Back in your browser steps back through your choices, and the link can be shared.</li>
-        <li>${icon('trending-up')}<strong>Budget vs Actuals</strong> - a scaled-down version of the full Budget vs Actuals page, right here on the Dashboard. Its own YTD Month/Unit/Cost Center/Location Code filters and <strong>Get Report</strong> button, then the same kind of Budget-vs-Actual cards, without leaving for the separate Budget vs Actuals page.</li>
-        <li>${icon('layers')}<strong>Work Plan</strong> - the same budget split a different way: <strong>Direct Work</strong> versus <strong>Grants &amp; Donations</strong>, instead of by Unit. It has its own Grand Total, Direct Work, and Grants &amp; Donations cards, a pie chart showing that split visually, its own set of insight cards, and two further charts breaking Direct Work and Grants down unit-wise.</li>
-        <li>${icon('chart-pie')}<strong>Budget Overview</strong> - the overview covered in detail below: Overall Grand Total, Capex/Opex totals, a row of insight cards, then a breakdown by Unit and by Sub Unit.</li>
-      </ul>
-      <img src="${dashboardBudgetVsActualsBreakdownImage}" alt="Budget vs Actuals tab: filters, Grand Total card, Expense Head and Sub Head cards, and the detailed table" class="guide-inline-image" />
-      <img src="${dashboardWorkPlanViewsImage}" alt="Work Plan tab: Direct Work vs Grants & Donations split, with unit-wise breakdown donut charts" class="guide-inline-image" />
-
-      <h3>The top banner</h3>
-      <p>Three large cards sit right under the Financial Year filter: <strong>Overall Grand Total</strong> (every unit, every category, combined), <strong>Capex Total</strong> (capital expenses only), and <strong>Opex Total</strong> (operating expenses only). All three are clickable and open a drill-down into exactly what makes up that figure.</p>
-
-      <h3>Insight cards</h3>
-      <p>Below the banner, a row of cards each surface one specific fact worth knowing at a glance, rather than making you work it out from the raw totals:</p>
-      <ul>
-        <li>${icon('trending-up')}<strong>Highest Budget Unit</strong> - whichever unit has the largest budget, with its amount and what share of the Foundation-wide total that represents.</li>
-        <li>${icon('trending-down')}<strong>Lowest Budget Unit</strong> - the same, for the smallest. Only shown when there's more than one unit to compare.</li>
-        <li>${icon('calendar')}<strong>Peak Allocation Month</strong> - which month has the single largest amount budgeted, once that month-by-month data has finished loading (it loads separately from the rest of the page, so this card can appear a moment after the others).</li>
-      </ul>
-      <p>Every insight card is clickable too, and opens a drill-down scoped to exactly what that card is about.</p>
-
-      <h3>Unit and Sub Unit breakdown</h3>
-      <ul>
-        <li>${icon('layout-grid')}Below the insight cards, one card per <strong>Unit</strong>, then one per <strong>Sub Unit</strong> - each showing its own amount and what share of the Foundation-wide total it represents, so you can spot concentration at a glance without doing the math yourself.</li>
-        <li>${icon('mouse-pointer-click')}Every Unit and Sub Unit card is clickable too, opening the same kind of drill-down as the banner and insight cards - into that specific unit's own figures.</li>
-        <li>${icon('toggle-left')}<strong>Show full numbers</strong> toggles every amount on the page - banner, insight cards, and unit breakdown alike - between full rupee figures and the shorter Cr (crore) format, useful for a quick scan versus needing an exact figure.</li>
-      </ul>
-
-      <h3>Charts</h3>
-      <p>Four charts round out the Budget Overview tab, each reading the same Financial Year you've already selected:</p>
-      <ul>
-        <li>${icon('chart-pie')}<strong>Budget Share</strong> - a doughnut chart showing what percentage of the Foundation-wide total each Unit holds. Click a slice to drill into that unit's own figures.</li>
-        <li>${icon('chart-column-stacked')}<strong>Quarterly Allocation Trend</strong> - a stacked bar chart of Capital, Operating, and COVID Support spending for each of the four quarters, with the quarter's grand total labelled above each bar.</li>
-        <li>${icon('chart-line')}<strong>Month-wise Budget by Unit</strong> - a line chart tracking each of the top units' month-by-month budget across the full financial year, so a unit's own seasonal pattern (a July spike, say) is visible instead of just its single YTD total.</li>
-        <li>${icon('chart-column')}<strong>Month-wise Budget Allocation</strong> - the same 12 months, but as one bar per month combining every unit together, with the month's total labelled above the bar.</li>
-      </ul>
-      <img src="${dashboardChartsImage}" alt="Dashboard charts: Budget Share, Quarterly Allocation Trend, Month-wise Budget by Unit, Month-wise Budget Allocation" class="guide-inline-image" />
-    `),
+    `,
   },
   {
     id: 'budget-summary',
@@ -414,7 +356,7 @@ export const GUIDE_SECTIONS = [
       <ul>
         <li>${icon('layout-grid')}A <strong>Grand Total Budget</strong> card, then one card per Expense Head (like Capital Expenses or Operating Expenses), then one per Sub Head underneath whichever head it belongs to - each showing its amount and, for heads, what share of the grand total it represents.</li>
         <li>${icon('mouse-pointer-click')}Click any card to open a drill-down into exactly what makes up that figure, right down to individual line items and GL codes.</li>
-        <li>${icon('chart-pie')}Alongside the cards, a <strong>Direct Work vs. Grants &amp; Donations</strong> pie chart splits the same grand total the same way the Dashboard's own Work Plan Views tab does - anything budgeted under a line item literally named "Grants &amp; Donations" counts toward that slice, everything else counts as Direct Work. Click a slice to drill into just that slice's figures.</li>
+        <li>${icon('chart-pie')}Alongside the cards, a <strong>Direct Work vs. Grants &amp; Donations</strong> pie chart splits the same grand total into Direct Work and Grants &amp; Donations - anything budgeted under a line item literally named "Grants &amp; Donations" counts toward that slice, everything else counts as Direct Work. Click a slice to drill into just that slice's figures.</li>
         <li>${icon('toggle-left')}<strong>Show full numbers</strong>, next to the cards, switches both the cards and the pie chart between full rupee figures and the shorter Cr (crore) format.</li>
       </ul>
 
@@ -441,7 +383,7 @@ export const GUIDE_SECTIONS = [
         <li>${icon('search')}A <strong>search box</strong> above the table filters the rows at the level you're on, matching any column - names, codes, descriptions, even amounts (type numbers with or without commas). Type several words to narrow it further (every word must match). A small "x of y" count shows how many rows matched, and the TOTAL row adds up only the matching rows while a search is active. Press <strong>Esc</strong> or click the ✕ to clear it; it also clears itself when you move to another level.</li>
         <li>${icon('download')}<strong>Export</strong> (top-right of the window, next to the close button) downloads exactly what the window is showing - the same title, summary figures, columns, order, number format and TOTAL row - as an <strong>Excel</strong> or <strong>PDF</strong> file. If a search is active, only the matching rows are exported.</li>
       </ul>
-      <p>Every drill-down window in the app - on this page, Budget vs Actuals, the Dashboard, Monthly MIS and Trial Balance Check - has the same search box and Export button.</p>
+      <p>Every drill-down window in the app - on this page, Budget vs Actuals, Monthly MIS and Trial Balance Check - has the same search box and Export button.</p>
       <img src="${budgetSummaryDrilldownImage}" alt="Drill-down window opened from the Grand Total card, showing Capital Expenses and Operating Expenses as line items with their share and total" class="guide-inline-image" />
     `,
   },
@@ -494,7 +436,7 @@ export const GUIDE_SECTIONS = [
     summary: 'Six consolidated views in one place. (Admin only)',
     image: foundationConsolidatedPptImage,
     html: `
-      <p><strong>This tile only appears for System Manager accounts</strong> - if you don't see it on your Home page, that's expected; it's not something your role has access to.</p>
+      <p><strong>This module only appears for System Manager accounts</strong> - if you don't see it in your Modules menu, that's expected; it's not something your role has access to.</p>
       <p>Foundation Consolidated is the most complete reporting page in the app - six different views of the Foundation's budget and actuals, all built from the same Financial Year you pick once at the top.</p>
 
       <h3>The six tabs</h3>
@@ -591,7 +533,7 @@ export const GUIDE_SECTIONS = [
     summary: 'Pull raw actuals straight from the ERP. (Admin only)',
     image: erpActualsInitialImage,
     html: `
-      <p><strong>This tile only appears for System Manager accounts</strong> - if you don't see it on your Home page, that's expected; it's not something your role has access to.</p>
+      <p><strong>This module only appears for System Manager accounts</strong> - if you don't see it in your Modules menu, that's expected; it's not something your role has access to.</p>
       <p>ERP Actuals pulls raw spending data straight from the Foundation's ERP system (PeopleSoft), live, for the period you choose. Unlike the other reports (which read the copy the app keeps in the background), this page asks PeopleSoft directly - you trigger the pull yourself, and it can take one to three minutes to come back. If anyone has already pulled the same year and month in the last few minutes (15 by default), the result is reused and comes back almost instantly.</p>
 
       <h3>How to use it</h3>
@@ -681,7 +623,7 @@ export const GUIDE_SECTIONS = [
     moduleName: 'combination_reconciliation',
     summary: 'Find spending that isn\'t mapped correctly. (Admin only)',
     html: `
-      <p><strong>This tile only appears for System Manager accounts</strong> - if you don't see it on your Home page, that's expected; it's not something your role has access to.</p>
+      <p><strong>This module only appears for System Manager accounts</strong> - if you don't see it in your Modules menu, that's expected; it's not something your role has access to.</p>
       <p>This page checks for a specific, easy-to-miss problem: spending that comes in from the ERP against a Unit/Cost Center/Location Code combination that nobody has mapped into the app yet. If a combination isn't mapped, that spending won't show up correctly in any report - this page finds those gaps before they cause confusion.</p>
 
       <h3>How to use it</h3>
@@ -748,11 +690,11 @@ export const GUIDE_SECTIONS = [
     moduleName: 'budget_master',
     summary: 'Units, cost centers, and other master data. (Admin only)',
     html: `
-      <p><strong>This tile only appears for System Manager accounts</strong> - if you don't see it on your Home page, that's expected; it's not something your role has access to.</p>
+      <p><strong>This module only appears for System Manager accounts</strong> - if you don't see it in your Modules menu, that's expected; it's not something your role has access to.</p>
       <p>Settings & Master Data is where the underlying reference information behind every other report lives - Units, Cost Centers, GL Codes, Location Codes, Financial Years, and more. Most people won't need to touch this often; it's mainly for Finance/Admin users keeping the system's master data up to date.</p>
 
       <h3>What's in here</h3>
-      <p>Clicking this tile opens a sidebar listing every record type you can manage: Master Settings, ERP Credentials, App Module Settings, Cost Center, Unit, GL Code, Location Code, State, Expenses, Expenses Line Items, Financial Year List, Months List, Operating Units, Grant Division Details, Import Templates, Finance User Access, AI Assistant Guide, and Overview Number Cards Settings.</p>
+      <p>Opening this module shows a sidebar listing every record type you can manage: Master Settings, ERP Credentials, App Module Settings, Cost Center, Unit, GL Code, Location Code, State, Expenses, Expenses Line Items, Financial Year List, Months List, Operating Units, Grant Division Details, Import Templates, Finance User Access, AI Assistant Guide, and Overview Number Cards Settings.</p>
 
       <h3>Working with a record type</h3>
       <ul>

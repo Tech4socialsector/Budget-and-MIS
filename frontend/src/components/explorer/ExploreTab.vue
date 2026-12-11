@@ -1,7 +1,119 @@
 <template>
 	<div ref="rootRef" class="tfss ex">
+		<div class="ex-bar">
+			<div v-if="data" class="t-seg" role="tablist" aria-label="Perspective">
+				<button
+					v-for="(p, key) in PERSPECTIVES"
+					:key="key"
+					role="tab"
+					:aria-selected="st.persp === key"
+					:class="{ on: st.persp === key }"
+					@click="setPersp(key)"
+				>
+					{{ p.label }}
+				</button>
+			</div>
+			<span v-if="data" class="ex-hint">{{ PERSPECTIVES[st.persp].hint }}</span>
+			<span class="ex-sp" />
+			<label v-if="data" class="ex-search" @click.stop>
+				<svg
+					width="16"
+					height="16"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2.4"
+					stroke-linecap="round"
+					aria-hidden="true"
+				>
+					<circle cx="11" cy="11" r="7" />
+					<path d="m20 20-3.5-3.5" />
+				</svg>
+				<input
+					v-model="q"
+					type="search"
+					placeholder="Search unit, location, expense…"
+					autocomplete="off"
+					aria-label="Search"
+					@keydown="onSearchKey"
+					@focus="suggOpen = true"
+				/>
+				<div v-if="suggOpen && q.trim().length >= 2" class="ex-sugg">
+					<template v-if="sugg.length">
+						<template v-for="g in suggGroups" :key="g.k">
+							<div class="sg">{{ plural(g.k) }}</div>
+							<div
+								v-for="s in g.items"
+								:key="s.i"
+								class="si"
+								:class="{ on: s.i === suggIdx }"
+								@mousedown.prevent="pick(s.i)"
+							>
+								<span>{{ s.v }}</span
+								><small>{{ FACETS[g.k].label }}</small>
+							</div>
+						</template>
+					</template>
+					<div v-else class="sg">Nothing by that name. Try fewer letters.</div>
+				</div>
+			</label>
+			<div class="ex-period">
+				<select
+					:value="financialYear"
+					class="t-select"
+					aria-label="Financial year"
+					@change="setFy($event.target.value)"
+				>
+					<option v-if="!financialYear" value="" disabled>Year</option>
+					<option v-for="fy in fyOptions" :key="fy" :value="fy">{{ fy }}</option>
+				</select>
+				<template v-if="data">
+					<select
+						:value="period.mode"
+						class="t-select"
+						aria-label="Period"
+						@change="setPeriodMode($event.target.value)"
+					>
+						<option value="ytd">YTD</option>
+						<option value="month">Month</option>
+						<option value="range">Range</option>
+					</select>
+					<span v-if="period.mode === 'ytd'" class="ex-ytd"
+						>Apr–{{ MONTHS[period.thru] }}</span
+					>
+					<select
+						v-else
+						:value="period.from"
+						class="t-select"
+						:aria-label="period.mode === 'month' ? 'Month' : 'From'"
+						@change="setFrom(Number($event.target.value))"
+					>
+						<option v-for="m in monthOptions" :key="m" :value="m">
+							{{ MONTHS[m] }}
+						</option>
+					</select>
+					<template v-if="period.mode === 'range'">
+						<span class="ex-dash">–</span>
+						<select
+							:value="period.thru"
+							class="t-select"
+							aria-label="To"
+							@change="setTo(Number($event.target.value))"
+						>
+							<option v-for="m in monthOptions" :key="m" :value="m">
+								{{ MONTHS[m] }}
+							</option>
+						</select>
+					</template>
+				</template>
+				<label class="ex-full" title="Show amounts in full instead of crores">
+					<input v-model="fullNumbers" type="checkbox" /> Full numbers
+				</label>
+			</div>
+		</div>
+
 		<ErrorMessage v-if="error" :message="errorMessage" />
-		<div v-else-if="loading && !data" class="t-panel">
+		<div v-else-if="!financialYear || (loading && !data)" class="t-panel">
 			<ReportSkeleton variant="dashboard" label="Loading budget and actuals…" />
 		</div>
 		<div v-else-if="data && !data.records.length" class="t-panel ex-empty">
@@ -9,92 +121,6 @@
 			on the Operating Unit cards, or your access doesn't cover any of them.
 		</div>
 		<template v-else-if="data">
-			<div class="ex-bar">
-				<div class="t-seg" role="tablist" aria-label="Perspective">
-					<button
-						v-for="(p, key) in PERSPECTIVES"
-						:key="key"
-						role="tab"
-						:aria-selected="st.persp === key"
-						:class="{ on: st.persp === key }"
-						@click="setPersp(key)"
-					>
-						{{ p.label }}
-					</button>
-				</div>
-				<span class="ex-hint">{{ PERSPECTIVES[st.persp].hint }}</span>
-				<span class="ex-sp" />
-				<label class="ex-search" @click.stop>
-					<svg
-						width="16"
-						height="16"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.4"
-						stroke-linecap="round"
-						aria-hidden="true"
-					>
-						<circle cx="11" cy="11" r="7" />
-						<path d="m20 20-3.5-3.5" />
-					</svg>
-					<input
-						v-model="q"
-						type="search"
-						placeholder="Search unit, location, expense…"
-						autocomplete="off"
-						aria-label="Search"
-						@keydown="onSearchKey"
-						@focus="suggOpen = true"
-					/>
-					<div v-if="suggOpen && q.trim().length >= 2" class="ex-sugg">
-						<template v-if="sugg.length">
-							<template v-for="(g, gi) in suggGroups" :key="g.k">
-								<div class="sg">{{ plural(g.k) }}</div>
-								<div
-									v-for="s in g.items"
-									:key="s.i"
-									class="si"
-									:class="{ on: s.i === suggIdx }"
-									@mousedown.prevent="pick(s.i)"
-								>
-									<span>{{ s.v }}</span
-									><small>{{ FACETS[g.k].label }}</small>
-								</div>
-							</template>
-						</template>
-						<div v-else class="sg">Nothing by that name. Try fewer letters.</div>
-					</div>
-				</label>
-				<select
-					v-model.number="thruModel"
-					class="t-select"
-					aria-label="Year to date through"
-				>
-					<option v-for="m in thruOptions" :key="m" :value="m">
-						Through {{ MONTHS[m] }}
-					</option>
-				</select>
-			</div>
-
-			<ExploreSummary
-				:financial-year="financialYear"
-				:years="data.years"
-				:last-periods="data.lastPeriods"
-				:records="filteredAll"
-				:current="current"
-				:adjustments="data.adjustments"
-				:sel="st.sel"
-				:level="level"
-				:levels="levels"
-				:thru="thru"
-				:full-numbers="fullNumbers"
-				:can-go-back="depth > 0"
-				@narrow="narrow"
-				@unset="unset"
-				@back="router.back()"
-			/>
-
 			<div class="ex-nums" :style="{ '--n': levels.length }">
 				<div v-for="k in levels" :key="k" class="ex-num" :class="{ on: level === k }">
 					<button
@@ -152,76 +178,93 @@
 				Nothing has all of these.
 				<button class="ex-link" @click="clearAll">Clear all filters</button>
 			</div>
-			<div v-else-if="!level" class="t-panel ex-empty">
-				This is a single line: one type of expense in one month at one place. The summary
-				above is all there is.
-			</div>
-			<template v-else>
-				<div class="ex-sec">
-					<h2>{{ plural(level) }}</h2>
-					<span class="cnt"
-						>{{ results.length }}
-						{{
-							(results.length === 1
-								? FACETS[level].label
-								: plural(level)
-							).toLowerCase()
-						}}</span
-					>
-					<span class="ex-sp" />
-					<select
-						:value="st.sort"
-						class="t-select"
-						aria-label="Sort"
-						@change="setSort($event.target.value)"
-					>
-						<option value="">Most budget</option>
-						<option value="a">Most spent</option>
-						<option value="u">Highest utilisation</option>
-						<option value="n">{{ ORDER[level] ? "In order" : "A–Z" }}</option>
-					</select>
+			<ExploreSummary
+				v-else
+				:financial-year="financialYear"
+				:years="data.years"
+				:last-periods="data.lastPeriods"
+				:records="filteredAll"
+				:current="current"
+				:sel="st.sel"
+				:level="level"
+				:period="period"
+				:full-numbers="fullNumbers"
+				@open="openRow"
+				@metric="(id) => popups?.openMetric(id, level || 'unit')"
+			>
+				<div v-if="!level" class="t-panel ex-empty">
+					This is a single line: one type of expense in one month at one place. Its
+					figures are above.
 				</div>
-				<div class="ex-grid">
+				<template v-else>
+					<div class="ex-sec">
+						<h2>{{ plural(level) }}</h2>
+						<span class="cnt">{{ results.length }}</span>
+						<span class="ex-sp" />
+						<SortSeg
+							v-if="!ORDER[level]"
+							:model-value="st.sort"
+							@update:model-value="setSort"
+						/>
+					</div>
+					<div class="ex-tbl">
+						<table>
+							<thead>
+								<tr>
+									<th>{{ FACETS[level].label }}</th>
+									<th v-if="subKey">{{ FACETS[subKey].label }}</th>
+									<th class="r">Budget</th>
+									<th class="r">Actual</th>
+									<th class="r">Utilisation</th>
+									<th class="r">Variance</th>
+									<th v-if="next" class="r">{{ plural(next) }}</th>
+									<th />
+								</tr>
+							</thead>
+							<tbody>
+								<tr
+									v-for="r in results.slice(0, shown)"
+									:key="r.v"
+									class="click"
+									@click="openRow(level, r.v)"
+								>
+									<td class="b name" :title="r.v">{{ r.v }}</td>
+									<td v-if="subKey" class="mute name">{{ r.sub }}</td>
+									<td class="r t-num">{{ fmt(r.b) }}</td>
+									<td class="r t-num">
+										<span class="ib" :style="{ width: r.w + 'px' }" />{{
+											fmt(r.a)
+										}}
+									</td>
+									<td class="r t-num">
+										{{ r.util == null ? "—" : r.util + "%" }}
+									</td>
+									<td class="r t-num">{{ signed(r.b - r.a) }}</td>
+									<td v-if="next" class="r t-num">{{ r.nc }}</td>
+									<td class="r"><span class="go">›</span></td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
 					<button
-						v-for="r in results.slice(0, shown)"
-						:key="r.v"
-						class="t-card"
-						@click="narrow(level, r.v)"
+						v-if="results.length > shown"
+						class="t-btn ex-more"
+						@click="shown = Infinity"
 					>
-						<span class="n">{{ r.v }}</span>
-						<span v-if="r.sub" class="m">{{ r.sub }}</span>
-						<span v-if="r.tops" class="tops">{{ r.tops }}</span>
-						<span class="f">
-							<span
-								><b class="t-num">{{ fmt(r.b) }}</b> budget</span
-							>
-							<span
-								><b class="t-num">{{ fmt(r.a) }}</b> spent</span
-							>
-							<span
-								><b :class="`tone-${paceTone(r.util)}`">{{
-									r.util == null ? "—" : r.util + "%"
-								}}</b>
-								used</span
-							>
-							<span v-if="r.nc"
-								><b>{{ r.nc }}</b>
-								{{
-									(r.nc === 1 ? FACETS[next].label : plural(next)).toLowerCase()
-								}}</span
-							>
-						</span>
-						<span class="t-bar"
-							><span
-								:class="`bg-tone-${paceTone(r.util)}`"
-								:style="{ width: Math.min(r.util || 0, 100) + '%' }"
-						/></span>
+						Show all {{ results.length }}
 					</button>
-				</div>
-				<button v-if="results.length > shown" class="t-btn ex-more" @click="shown += 60">
-					Show more · {{ results.length - shown }} left
-				</button>
-			</template>
+				</template>
+			</ExploreSummary>
+
+			<ExplorePopups
+				ref="popups"
+				:data="data"
+				:financial-year="financialYear"
+				:perspective="st.persp"
+				:sel="st.sel"
+				:period="period"
+				:full-numbers="fullNumbers"
+			/>
 		</template>
 
 		<Teleport to="body">
@@ -266,7 +309,7 @@
 						<span>{{
 							st.sel[panel].size
 								? `${st.sel[panel].size} chosen`
-								: "Amounts are budget so far"
+								: `Amounts are budget, ${period.label}`
 						}}</span>
 						<button class="t-btn primary" @click="closePanel">Done</button>
 					</div>
@@ -283,6 +326,8 @@ import { useRoute, useRouter } from "vue-router";
 import { ErrorMessage } from "frappe-ui";
 import ReportSkeleton from "@/components/ReportSkeleton.vue";
 import ExploreSummary from "@/components/explorer/ExploreSummary.vue";
+import ExplorePopups from "@/components/explorer/ExplorePopups.vue";
+import SortSeg from "@/components/explorer/SortSeg.vue";
 import { call } from "@/data/decrypt";
 import {
 	FACETS,
@@ -295,24 +340,56 @@ import {
 	distinctCount,
 	fmtAmount,
 	groupBy,
-	paceTone,
 	passes,
 	pickLevel,
 	plural,
 	queryFromState,
+	resolvePeriod,
+	signedAmount,
 	stateFromQuery,
 	sum,
 	utilPct,
 } from "@/data/explorerData";
 
-const props = defineProps({
-	financialYear: { type: String, default: "" },
-	fullNumbers: { type: Boolean, default: false },
-});
-
 const route = useRoute();
 const router = useRouter();
-const fmt = (n) => fmtAmount(n, props.fullNumbers);
+const fullNumbers = ref(false);
+const fmt = (n) => fmtAmount(n, fullNumbers.value);
+const signed = (v) => signedAmount(v, fullNumbers.value);
+const BAR = 64; // widest inline bar, px
+
+// --- financial year: in the URL (?fy=), default the current one ----------------
+const fyOptions = ref([]);
+function currentFyLabel() {
+	const now = new Date();
+	const y = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+	return `${y}-${String((y + 1) % 100).padStart(2, "0")}`;
+}
+const financialYear = computed(() => {
+	const q = route.query.fy;
+	if (q && fyOptions.value.includes(q)) return q;
+	const cur = currentFyLabel();
+	return fyOptions.value.includes(cur) ? cur : fyOptions.value[0] || "";
+});
+async function loadFinancialYears() {
+	try {
+		const rows = await call("budget_mis.api.filter_options.get_financial_year_list");
+		fyOptions.value = (rows || []).map((r) => r.financial_year).filter(Boolean);
+	} catch (e) {
+		error.value = e;
+	}
+}
+loadFinancialYears();
+function setFy(fy) {
+	const query = { ...route.query };
+	if (fy === currentFyLabel()) delete query.fy;
+	else query.fy = fy;
+	// A month chosen in one year means nothing in another: back to YTD.
+	delete query.pm;
+	delete query.pf;
+	delete query.pt;
+	router.push({ query });
+}
 
 // --- data --------------------------------------------------------------------
 const data = ref(null);
@@ -326,13 +403,13 @@ const errorMessage = computed(
 );
 let loadToken = 0;
 async function load() {
-	if (!props.financialYear) return;
+	if (!financialYear.value) return;
 	const token = ++loadToken;
 	loading.value = true;
 	error.value = null;
 	try {
 		const payload = await call("budget_mis.api.dashboard_explorer.get_explorer_data", {
-			financial_year: props.financialYear,
+			financial_year: financialYear.value,
 		});
 		if (token === loadToken) data.value = decode(payload);
 	} catch (e) {
@@ -344,18 +421,17 @@ async function load() {
 		if (token === loadToken) loading.value = false;
 	}
 }
-watch(() => props.financialYear, load, { immediate: true });
+watch(financialYear, load, { immediate: true });
 
 // --- state lives in the route query --------------------------------------------
 const st = computed(() => stateFromQuery(route.query));
 const levels = computed(() => PERSPECTIVES[st.value.persp].levels);
 const Y = computed(() => (data.value ? data.value.years.length - 1 : 0));
 const lastPeriod = computed(() => data.value?.lastPeriods?.[Y.value] || 0);
-const thruOptions = computed(() => [...Array(lastPeriod.value || 12).keys()]);
-const thru = computed(() => {
-	const max = thruOptions.value.length - 1;
-	return st.value.thru == null ? max : Math.min(st.value.thru, max);
-});
+// YTD follows the latest month with actuals; a month or range is fixed.
+const period = computed(() => resolvePeriod(st.value, lastPeriod.value));
+const monthOptions = computed(() => [...Array(period.value.last + 1).keys()]);
+const inPeriod = (r) => r.y === Y.value && r.m >= period.value.from && r.m <= period.value.thru;
 // Router entries this tab pushed, so its own Back button only steps back
 // within the tab.
 const depth = ref(0);
@@ -370,21 +446,13 @@ function go(mutate, { replace = false } = {}) {
 	const query = queryFromState(s, route.query);
 	if (replace) return router.replace({ query });
 	depth.value += 1;
-	shown.value = 60;
+	shown.value = SHOWN;
 	return router.push({ query });
 }
-// Narrowing changes the summary at the top: bring it into view.
 const rootRef = ref(null);
-const narrow = (k, v) =>
-	go((s) => {
-		s.sel[k] = new Set([v]);
-		s.by = "";
-		s.sort = "";
-	})?.then(() => {
-		const el = rootRef.value;
-		if (el && el.getBoundingClientRect().top < 0)
-			el.scrollIntoView({ block: "start", behavior: "smooth" });
-	});
+// A row opens its drill-down popup; the page behind stays as it is.
+const popups = ref(null);
+const openRow = (k, v) => popups.value?.openPath([[k, v]]);
 const unset = (k) =>
 	go((s) => {
 		s.sel[k] = new Set();
@@ -407,11 +475,32 @@ const setPersp = (p) =>
 		s.by = "";
 	});
 const setSort = (v) => go((s) => (s.sort = v), { replace: true });
-const thruModel = computed({
-	get: () => thru.value,
-	set: (v) =>
-		go((s) => (s.thru = v === thruOptions.value.length - 1 ? null : v), { replace: true }),
-});
+function setPeriodMode(mode) {
+	const p = period.value;
+	go((s) => {
+		s.pm = mode === "ytd" ? "" : mode;
+		s.pf = mode === "range" ? p.from : null;
+		s.pt = mode === "ytd" ? null : p.thru;
+	});
+}
+function setFrom(m) {
+	const p = period.value;
+	go((s) => {
+		if (p.mode === "month") {
+			s.pt = m;
+			return;
+		}
+		s.pf = m;
+		s.pt = Math.max(m, p.thru);
+	});
+}
+function setTo(m) {
+	const p = period.value;
+	go((s) => {
+		s.pt = m;
+		s.pf = Math.min(p.from, m);
+	});
+}
 // Leaving the tab through browser Back pops our entries.
 window.addEventListener("popstate", onPop);
 function onPop() {
@@ -424,9 +513,7 @@ onBeforeUnmount(() => window.removeEventListener("popstate", onPop));
 const filteredAll = computed(() =>
 	data.value ? data.value.records.filter((r) => passes(r, st.value.sel)) : []
 );
-const current = computed(() =>
-	filteredAll.value.filter((r) => r.y === Y.value && r.m <= thru.value)
-);
+const current = computed(() => filteredAll.value.filter(inPeriod));
 const counts = computed(() =>
 	Object.fromEntries(FACET_KEYS.map((k) => [k, distinctCount(current.value, k)]))
 );
@@ -438,57 +525,49 @@ const next = computed(() => {
 	const cand = i >= 0 ? lv[i + 1] : null;
 	return cand && !(st.value.sel[cand]?.size === 1) ? cand : null;
 });
-const shown = ref(60);
+const SHOWN = 25;
+const shown = ref(SHOWN);
 
+// The column next to the name that says where a row belongs.
 const SUBLINE = { loc: "state", cc: "unit", unit: "ou", type: "sub", sub: "head" };
+const subKey = computed(() => {
+	const sk = SUBLINE[level.value];
+	return sk && !(st.value.sel[sk]?.size === 1) ? sk : null;
+});
 const results = computed(() => {
 	const k = level.value;
 	if (!k) return [];
 	const nx = next.value;
+	const sk = subKey.value;
 	const rows = [...groupBy(current.value, k)].map(([v, rs]) => {
 		const b = sum(rs, "b");
 		const a = sum(rs, "a");
-		let tops = "";
-		let nc = 0;
-		if (nx) {
-			const t = new Map();
-			for (const r of rs) t.set(r[nx], (t.get(r[nx]) || 0) + r.a);
-			nc = t.size;
-			tops = [...t]
-				.sort((x, y) => y[1] - x[1])
-				.slice(0, 3)
-				.map((x) => x[0])
-				.join(" · ");
-		}
-		const subKey = SUBLINE[k];
-		const subs = subKey ? [...new Set(rs.map((r) => r[subKey]))] : [];
+		const subs = sk ? [...new Set(rs.map((r) => r[sk]))] : [];
 		return {
 			v,
 			b,
 			a,
 			util: utilPct(a, b),
-			tops,
-			nc,
+			nc: nx ? distinctCount(rs, nx) : 0,
 			sub:
 				subs.length === 1
 					? subs[0]
 					: subs.length
-					? `${subs.length} ${plural(subKey).toLowerCase()}`
+					? `${subs.length} ${plural(sk).toLowerCase()}`
 					: "",
 		};
 	});
 	const order = ORDER[k];
-	const s = st.value.sort;
-	if (s === "n")
+	// Months and quarters always keep their own order.
+	if (st.value.sort === "n" || order)
 		rows.sort((x, y) =>
 			order
 				? order.indexOf(x.v) - order.indexOf(y.v)
 				: String(x.v).localeCompare(String(y.v))
 		);
-	else if (s === "u") rows.sort((x, y) => (y.util ?? -1) - (x.util ?? -1));
-	else if (s === "a") rows.sort((x, y) => y.a - x.a);
-	else if (order) rows.sort((x, y) => order.indexOf(x.v) - order.indexOf(y.v));
 	else rows.sort((x, y) => y.b - x.b || y.a - x.a);
+	const mx = Math.max(1, ...rows.map((r) => r.a));
+	rows.forEach((r) => (r.w = Math.round((Math.max(r.a, 0) / mx) * BAR)));
 	return rows;
 });
 
@@ -563,7 +642,7 @@ const panelOptions = computed(() => {
 	for (const r of data.value.records) {
 		if (r.y !== Y.value) continue;
 		all.add(r[k]);
-		if (r.m <= thru.value && passes(r, st.value.sel, k))
+		if (inPeriod(r) && passes(r, st.value.sel, k))
 			amounts.set(r[k], (amounts.get(r[k]) || 0) + r.b);
 	}
 	const chosen = st.value.sel[k];
@@ -689,7 +768,7 @@ function onDocClick() {
 	flex-wrap: wrap;
 }
 .ex-hint {
-	font-size: 0.8125rem;
+	font-size: 0.9375rem;
 	color: var(--t-sub);
 }
 .ex-sp {
@@ -820,7 +899,7 @@ function onDocClick() {
 	color: var(--t-accent);
 }
 .ex-num .l {
-	font-size: 0.875rem;
+	font-size: 0.9375rem;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
@@ -893,57 +972,97 @@ function onDocClick() {
 	color: var(--t-sub);
 	font-size: 0.9375rem;
 }
-.ex-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
-	gap: 1rem;
+.ex-period {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	flex-wrap: wrap;
 }
-.t-card .n {
-	font-size: 1.0625rem;
-	font-weight: 600;
-	color: var(--t-ink);
-	line-height: 1.25;
-	overflow-wrap: anywhere;
-}
-.t-card .m {
-	font-size: 0.875rem;
+.ex-ytd {
+	font-size: 0.9375rem;
 	color: var(--t-body);
-}
-.t-card .tops {
-	font-size: 0.8125rem;
-	color: var(--t-sub);
+	padding: 0 0.25rem;
 	white-space: nowrap;
+}
+.ex-dash {
+	color: var(--t-sub);
+}
+.ex-full {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: 0.9375rem;
+	color: var(--t-body);
+	white-space: nowrap;
+	cursor: pointer;
+	margin-left: 0.25rem;
+}
+.ex-full input {
+	appearance: auto;
+	-webkit-appearance: checkbox;
+	width: 1rem;
+	height: 1rem;
+	margin: 0;
+	accent-color: var(--t-accent);
+}
+/* the current level, as a table: click a row to drill into it */
+.ex-tbl {
+	overflow-x: auto;
+}
+.ex-tbl table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 1rem;
+}
+.ex-tbl th {
+	font-size: 0.8125rem;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+	color: var(--t-sub);
+	text-align: left;
+	padding: 0.625rem 0.75rem;
+	border-bottom: 1px solid var(--t-hair);
+	white-space: nowrap;
+}
+.ex-tbl td {
+	padding: 0.625rem 0.75rem;
+	border-bottom: 1px solid var(--t-hair);
+	color: var(--t-ink);
+	white-space: nowrap;
+}
+.ex-tbl .r {
+	text-align: right;
+}
+.ex-tbl .b {
+	font-weight: 600;
+}
+.ex-tbl .mute {
+	color: var(--t-sub);
+	font-weight: 400;
+}
+.ex-tbl .name {
+	max-width: 24rem;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
-.t-card .f {
-	display: flex;
-	gap: 0.3rem 0.9rem;
-	font-size: 0.8125rem;
-	color: var(--t-sub);
-	margin-top: auto;
-	padding-top: 0.6rem;
-	flex-wrap: wrap;
+.ex-tbl tr.click {
+	cursor: pointer;
 }
-.t-card .f b {
-	color: var(--t-ink);
-	font-weight: 600;
+.ex-tbl tr.click:hover td {
+	background: var(--t-accent-soft);
 }
-.t-card .f b[class*="tone-"] {
-	color: inherit;
+.ex-tbl .go {
+	color: var(--t-accent);
 }
-.t-card .f b.tone-ok {
-	color: var(--t-ok);
-}
-.t-card .f b.tone-slow {
-	color: var(--t-slow);
-}
-.t-card .f b.tone-over {
-	color: var(--t-over);
-}
-.t-card .t-bar {
-	height: 0.375rem;
-	margin-top: 0.3rem;
+.ib {
+	display: inline-block;
+	height: 0.3rem;
+	border-radius: 999px;
+	background: var(--t-accent);
+	margin-right: 0.5rem;
+	vertical-align: middle;
+	opacity: 0.8;
 }
 .ex-more {
 	justify-self: center;
@@ -1099,8 +1218,12 @@ function onDocClick() {
 	.ex-clear {
 		grid-column: auto;
 	}
-	.ex-grid {
-		grid-template-columns: minmax(0, 1fr);
+	.ex-tbl table {
+		font-size: 0.9375rem;
+	}
+	.ex-tbl td,
+	.ex-tbl th {
+		padding: 0.5rem 0.625rem;
 	}
 	.ex-fp {
 		left: 0 !important;

@@ -1,13 +1,13 @@
-"""Data for the Dashboard's Explore tab.
+"""Data for the Explore home page.
 
 Two endpoints:
 
 * get_explorer_data(financial_year): budget and actuals per card entry x
-  expense item x month, for the chosen year and the two before it, plus
-  the labels the page needs. Monthly Adjustments are included for System
-  Managers only (the doctype is System Manager only, see docs/security.md).
-* get_explorer_gl_breakup(...): the GL-code last level for one expense
-  item, actuals only, as in today's drill-down.
+  Monthly MIS state x expense item x month, for the chosen year and the
+  one before it, plus the labels the page needs.
+* get_explorer_gl_breakup(...): the GL-code last level, per expense item,
+  for a range of months, actuals only, as in the Budget vs Actuals
+  drill-down.
 
 Both ALWAYS scope to the session user (get_allowed_units), whether reached
 over HTTP or from Python. They don't use is_direct_http_call, so there is
@@ -16,7 +16,8 @@ no unscoped path to them. Scoping is by unit, as on today's dashboard
 
 check_parity(financial_year) is not whitelisted. Run it on a site with
     bench --site <site> execute budget_mis.api.dashboard_explorer.check_parity --kwargs "{'financial_year': '2026-27'}"
-to compare the Explore totals with today's dashboard and Budget vs Actuals.
+to compare the Explore totals with the unit-wise plan budget (Monthly MIS)
+and Budget vs Actuals.
 """
 
 import re
@@ -27,11 +28,13 @@ from budget_mis.api.budget_actuals_combined import _get_expense_structure
 from budget_mis.api.budget_summary import _get_sequence_map
 from budget_mis.api.dashboard_explorer_core import (
 	MONTH_FIELDS,
-	adjustment_matches,
+	STATE_TABLES,
+	StateFinder,
 	aggregate,
 	build_item_index,
 	explorer_entries,
 	gl_breakup,
+	state_entries,
 )
 from budget_mis.api.grouped_actuals import group_actuals_by_gl_mapping
 from budget_mis.api.number_card_settings import get_combination_table_settings_1
@@ -40,6 +43,11 @@ from budget_mis.utils import get_allowed_units, guest_api
 _FY_RE = re.compile(r"^(\d{4})-(\d{2})$")
 _CACHE_TTL_SEC = 300
 _MAX_GL_ENTRIES = 2000
+
+
+def _states():
+	"""Monthly MIS's states, from the cards of its state tables."""
+	return StateFinder(state_entries(get_combination_table_settings_1(",".join(STATE_TABLES))))
 
 
 def _parse_fy(financial_year):
@@ -101,9 +109,9 @@ def _budget_rows(financial_year, units):
 
 
 def _scope():
-	"""(allowed_units, is_system_manager) for the session user."""
+	"""The units the session user may see (None = all)."""
 	allowed = get_allowed_units()
-	return (None if allowed is None else {str(u) for u in allowed}), "System Manager" in frappe.get_roles()
+	return None if allowed is None else {str(u) for u in allowed}
 
 
 def _labels(entries):
@@ -120,9 +128,7 @@ def _labels(entries):
 		cc_by_name[c.name] = c
 		cc_by_erp[(str(c.set_id), str(c.cost_center))] = c
 	loc_by_name, loc_by_erp = {}, {}
-	for loc in frappe.get_all(
-		"Location Code", fields=["name", "location_code", "decription", "state", "unit"]
-	):
+	for loc in frappe.get_all("Location Code", fields=["name", "location_code", "decription", "unit"]):
 		loc_by_name[loc.name] = loc
 		loc_by_erp[(str(loc.unit), str(loc.location_code))] = loc
 
@@ -149,10 +155,6 @@ def _labels(entries):
 			return ", ".join(codes) if codes else "All locations"
 		return ", ".join(f"{d.decription or d.name} ({d.location_code or d.name})" for d in docs)
 
-	def state(e):
-		states = sorted({d.state for d in loc_docs(e) if d.state})
-		return ", ".join(states) if states else "State not set"
-
 	return [
 		[
 			e["card"],
@@ -161,156 +163,117 @@ def _labels(entries):
 			else str(e["unit"]),
 			cc_label(e),
 			loc_label(e),
-			state(e),
 		]
 		for e in entries
 	]
 
 
-def _adjustments(financial_year, entries, item_idx_by_gl):
-	"""Monthly Adjustment rows that fall on an entry: [entry_idx, item_idx or -1,
-	month_idx, signed amount, method]."""
-	out = []
-	docs = frappe.get_all(
-		"Monthly Adjustment", filters={"financial_year": financial_year, "docstatus": ["<", 2]}, pluck="name"
-	)
-	if not docs:
-		return out
-	rows = frappe.get_all(
-		"Adjustment Items",
-		filters={"parent": ["in", docs], "parenttype": "Monthly Adjustment"},
-		fields=[
-			"unit",
-			"cost_center",
-			"location_code",
-			"cost_center_erp",
-			"location_code_erp",
-			"gl_code",
-			"adjustment_type",
-			"adjustment_method",
-			"adjustment_amount",
-			"accounting_period",
-		],
-	)
-	for adj in rows:
-		try:
-			period = int(adj.accounting_period or 0)
-		except (TypeError, ValueError):
-			continue
-		if not 1 <= period <= 12:
-			continue
-		amount = float(adj.adjustment_amount or 0)
-		if (adj.adjustment_type or "").strip().lower() == "minus":
-			amount = -amount
-		for e_idx, entry in enumerate(entries):
-			if adjustment_matches(entry, adj):
-				out.append(
-					[
-						e_idx,
-						item_idx_by_gl.get(str(adj.gl_code or "").strip(), -1),
-						period - 1,
-						round(amount, 2),
-						adj.adjustment_method or "",
-					]
-				)
-				break
-	return out
-
-
-def _gl_to_item(item_index):
-	"""GL code -> item position, through GL code Mapping (as group_actuals_by_gl_mapping)."""
-	expense = {
-		str(e.name): (e.sequence_id, (e.type_of_expense or "").strip())
-		for e in frappe.get_all("Expenses", fields=["name", "sequence_id", "type_of_expense"])
-	}
-	out = {}
-	for row in frappe.get_all("GL code Mapping", fields=["parent", "gl_code_map"]):
-		key = expense.get(str(row.parent))
-		if key and key in item_index:
-			out[str(row.gl_code_map).strip()] = item_index[key]
-	return out
-
-
-def build_explorer_data(financial_year, allowed_units, include_adjustments):
+def build_explorer_data(financial_year, allowed_units):
 	start = _parse_fy(financial_year)
-	years = [_fy_label(start - 2), _fy_label(start - 1), _fy_label(start)]
+	# Actuals are synced for the current and previous financial year only; the
+	# previous year is loaded for the "same months last year" comparison.
+	years = [_fy_label(start - 1), _fy_label(start)]
 
 	entries = explorer_entries(get_combination_table_settings_1("Number Card"), allowed_units)
 	items, item_index = build_item_index(_get_expense_structure())
 	sequence_map = _get_sequence_map()
 	units = {str(e["unit"]) for e in entries}
+	states = _states()
 
 	rows, last_periods = [], []
 	for y_idx, fy in enumerate(years):
 		parents, by_parent = _budget_rows(fy, units) if entries else ([], {})
 		actual_rows, last = _actual_rows(_parse_fy(fy)) if entries else ([], 0)
 		last_periods.append(last)
-		cells = aggregate(entries, item_index, parents, by_parent, actual_rows, sequence_map, last or 12)
-		for (e_idx, i_idx, m_idx), (b, a) in cells.items():
-			rows.append([e_idx, i_idx, y_idx, m_idx, round(b, 2), round(a, 2)])
+		cells = aggregate(
+			entries, item_index, parents, by_parent, actual_rows, sequence_map, last or 12, states
+		)
+		for (e_idx, s_idx, i_idx, m_idx), (b, a) in cells.items():
+			rows.append([e_idx, s_idx, i_idx, y_idx, m_idx, round(b, 2), round(a, 2)])
 
-	gl_items = _gl_to_item(item_index) if include_adjustments and entries else {}
 	return {
 		"years": years,
 		# Months with synced actuals per year (0 = none yet). Before that month
 		# the page compares like with like; after it, actuals are not in.
 		"last_periods": last_periods,
 		"entries": _labels(entries),
+		# Monthly MIS states; the last one is OTHER_WORK.
+		"states": states.labels,
 		"items": [[it["head"], it["sub"], it["name"], it["seq"]] for it in items],
-		# [entry, item, year index, month index (0 = April), budget, actual]
+		# [entry, state, item, year index, month index (0 = April), budget, actual]
 		"rows": rows,
-		"adjustments": _adjustments(years[-1], entries, gl_items)
-		if include_adjustments and entries
-		else None,
 	}
 
 
 @guest_api
 def get_explorer_data(financial_year):
 	_parse_fy(financial_year)
-	allowed_units, is_sm = _scope()
+	allowed_units = _scope()
 	if allowed_units is not None and not allowed_units:
-		return {"years": [], "last_periods": [], "entries": [], "items": [], "rows": [], "adjustments": None}
+		return {
+			"years": [],
+			"last_periods": [],
+			"entries": [],
+			"states": [],
+			"items": [],
+			"rows": [],
+		}
 
 	# Cache key built from the RESOLVED scope (developer-notes trap 3).
 	scope_key = "all" if allowed_units is None else ",".join(sorted(allowed_units))
-	cache_key = f"budget_mis:explorer:{financial_year}:{scope_key}:{int(is_sm)}"
+	cache_key = f"budget_mis:explorer3:{financial_year}:{scope_key}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached is not None:
 		return cached
-	result = build_explorer_data(financial_year, allowed_units, include_adjustments=is_sm)
+	result = build_explorer_data(financial_year, allowed_units)
 	frappe.cache().set_value(cache_key, result, expires_in_sec=_CACHE_TTL_SEC)
 	return result
 
 
 @guest_api
-def get_explorer_gl_breakup(financial_year, sequence_id, through_period, entries):
-	"""GL codes for one expense item over the given entries (indices into
-	get_explorer_data's entries), actuals only. The entries are rebuilt on
-	the server for the session user; an index the user can't see is ignored."""
+def get_explorer_gl_breakup(financial_year, entries, from_period=1, through_period=12, sequence_ids=None):
+	"""GL codes for the given entries ([entry, state] index pairs into
+	get_explorer_data's entries and states), accounting periods
+	from_period..through_period (1 = April), actuals only, per expense item
+	(sequence_ids limits the items; none = every item). The entries are rebuilt on the server for the session user;
+	an index the user can't see is ignored."""
 	_parse_fy(financial_year)
 	try:
-		sequence_id = int(sequence_id)
+		from_period = max(1, min(12, int(from_period)))
 		through_period = max(1, min(12, int(through_period)))
 	except (TypeError, ValueError):
-		frappe.throw("Invalid sequence_id or through_period")
+		frappe.throw("Invalid from_period or through_period")
 	idx = frappe.parse_json(entries) if isinstance(entries, str) else entries
 	if not isinstance(idx, list) or len(idx) > _MAX_GL_ENTRIES:
 		frappe.throw("Invalid entries")
+	seqs = frappe.parse_json(sequence_ids) if isinstance(sequence_ids, str) else sequence_ids
+	if seqs is not None:
+		if not isinstance(seqs, list) or len(seqs) > _MAX_GL_ENTRIES:
+			frappe.throw("Invalid sequence_ids")
+		try:
+			seqs = [int(x) for x in seqs]
+		except (TypeError, ValueError):
+			frappe.throw("Invalid sequence_ids")
 
-	allowed_units, _ = _scope()
+	allowed_units = _scope()
 	if allowed_units is not None and not allowed_units:
 		return []
 	all_entries = explorer_entries(get_combination_table_settings_1("Number Card"), allowed_units)
-	chosen = [
-		all_entries[i]
-		for i in {int(i) for i in idx if str(i).lstrip("-").isdigit()}
-		if 0 <= i < len(all_entries)
-	]
+	pairs = set()
+	for pair in idx:
+		if isinstance(pair, (list, tuple)) and len(pair) == 2:
+			try:
+				pairs.add((int(pair[0]), int(pair[1])))
+			except (TypeError, ValueError):
+				continue
+	chosen = [(all_entries[e], st) for e, st in pairs if 0 <= e < len(all_entries)]
 	if not chosen:
 		return []
 	actual_rows, last = _actual_rows(_parse_fy(financial_year))
-	return gl_breakup(chosen, actual_rows, sequence_id, min(through_period, last or 12))
+	through_period = min(through_period, last or 12)
+	if from_period > through_period:
+		return []
+	return gl_breakup(chosen, actual_rows, seqs, from_period, through_period, _states())
 
 
 def check_parity(financial_year):
@@ -321,13 +284,13 @@ def check_parity(financial_year):
 	from budget_mis.api.grouped_actuals import _group_actuals_ytd_raw
 	from budget_mis.api.helper import _safe_join
 
-	data = build_explorer_data(financial_year, None, include_adjustments=False)
+	data = build_explorer_data(financial_year, None)
 	y = len(data["years"]) - 1
 	last = data["last_periods"][y] or 12
 	entries = explorer_entries(get_combination_table_settings_1("Number Card"), None)
 
 	budget_by_card, actual_by_card = {}, {}
-	for e_idx, _i, y_idx, _m, b, a in data["rows"]:
+	for e_idx, _s, _i, y_idx, _m, b, a in data["rows"]:
 		if y_idx != y:
 			continue
 		card = data["entries"][e_idx][0]
