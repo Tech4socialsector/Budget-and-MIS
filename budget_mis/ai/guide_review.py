@@ -19,7 +19,9 @@ from frappe import _
 
 def _require_guide_write_permission():
 	if not frappe.has_permission("AI Assistant Guide", "write"):
-		frappe.throw(_("You do not have permission to review AI assistant suggestions"), frappe.PermissionError)
+		frappe.throw(
+			_("You do not have permission to review AI assistant suggestions"), frappe.PermissionError
+		)
 
 
 @frappe.whitelist()
@@ -31,10 +33,18 @@ def list_pending_guide_suggestions():
 		fields=["name", "parent", "point", "proposed_by", "proposed_reason", "creation"],
 		order_by="creation desc",
 	)
-	parent_titles = {
-		d.name: d.title
-		for d in frappe.get_all("AI Assistant Guide", filters={"name": ["in", [r.parent for r in rows]]}, fields=["name", "title"])
-	} if rows else {}
+	parent_titles = (
+		{
+			d.name: d.title
+			for d in frappe.get_all(
+				"AI Assistant Guide",
+				filters={"name": ["in", [r.parent for r in rows]]},
+				fields=["name", "title"],
+			)
+		}
+		if rows
+		else {}
+	)
 	for row in rows:
 		row["section_title"] = parent_titles.get(row["parent"], row["parent"])
 	return rows

@@ -2,7 +2,11 @@ import functools
 
 import frappe
 
-from budget_mis.api.response_crypto import require_login, encrypted_response_if_direct_call, is_direct_http_call
+from budget_mis.api.response_crypto import (
+	encrypted_response_if_direct_call,
+	is_direct_http_call,
+	require_login,
+)
 
 
 def guest_api(func=None, *, methods=None):
@@ -18,6 +22,7 @@ def guest_api(func=None, *, methods=None):
 	an internal caller would receive an encrypted envelope instead of the
 	real data it expects to read.
 	"""
+
 	def decorate(func):
 		@functools.wraps(func)
 		def wrapper(*args, **kwargs):

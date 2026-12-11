@@ -21,7 +21,7 @@ import os
 
 import frappe
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
+from frappe import _
 
 _KEY_LABEL = b"budget_mis.response_crypto.v1"
 
@@ -48,11 +48,11 @@ def _get_key():
 	if configured:
 		master = bytes.fromhex(str(configured).strip())
 		if len(master) != 32:
-			frappe.throw("budget_mis_response_key must be 64 hex characters (32 bytes).")
+			frappe.throw(_("budget_mis_response_key must be 64 hex characters (32 bytes)."))
 	else:
 		encryption_key = frappe.conf.get("encryption_key")
 		if not encryption_key:
-			frappe.throw("Site has no encryption_key or budget_mis_response_key configured.")
+			frappe.throw(_("Site has no encryption_key or budget_mis_response_key configured."))
 		master = str(encryption_key).encode()
 	# Per-session key: HMAC(master, label | session binding). The master secret never
 	# leaves the server; a captured response/key pair from one session is useless in another.
@@ -65,7 +65,7 @@ def get_response_key() -> str:
 	plain (never inside an envelope). Delivered per session, not shipped in any JS bundle.
 	This is obfuscation of the Network tab, not access control - require_login() is."""
 	if frappe.session.user == "Guest":
-		frappe.throw("Authentication required.", frappe.PermissionError, title="Not Permitted")
+		frappe.throw(_("Authentication required."), frappe.PermissionError, title="Not Permitted")
 	frappe.local.response.setdefault("http_status_code", 200)
 	frappe.local.response_headers["Cache-Control"] = "no-store"
 	return _get_key().hex()
@@ -73,7 +73,7 @@ def get_response_key() -> str:
 
 def require_login():
 	if frappe.session.user == "Guest":
-		frappe.throw("Authentication required.", frappe.PermissionError, title="Not Permitted")
+		frappe.throw(_("Authentication required."), frappe.PermissionError, title="Not Permitted")
 
 
 def _default(obj):
@@ -101,6 +101,7 @@ def encrypted_response(fn):
 	instead of the real data. For functions that are both a whitelisted
 	endpoint and called internally, use encrypted_response_if_direct_call.
 	"""
+
 	@functools.wraps(fn)
 	def wrapper(*args, **kwargs):
 		return encrypt_payload(fn(*args, **kwargs))
@@ -124,9 +125,9 @@ def _requested_method_path():
 	if not local or getattr(local, "request", None) is None:
 		return None
 
-	path = (getattr(local.request, "path", "") or "")
+	path = getattr(local.request, "path", "") or ""
 	if path.startswith(_V2_METHOD_PREFIX):
-		return path[len(_V2_METHOD_PREFIX):].strip("/") or None
+		return path[len(_V2_METHOD_PREFIX) :].strip("/") or None
 
 	cmd = (getattr(local, "form_dict", None) or {}).get("cmd")
 	return cmd if isinstance(cmd, str) and cmd else None
@@ -160,6 +161,7 @@ def encrypted_response_if_direct_call(fn):
 	HTTP dispatch (frappe.local.form_dict.cmd matches this function), not
 	when called directly from other Python code in this app.
 	"""
+
 	@functools.wraps(fn)
 	def wrapper(*args, **kwargs):
 		result = fn(*args, **kwargs)

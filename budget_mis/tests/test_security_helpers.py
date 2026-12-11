@@ -39,8 +39,18 @@ class TestSafeRedirectPath(IntegrationTestCase):
 
 	def test_dropped(self):
 		bad = (
-			None, 5, "", "app/home", "https://evil.com", "http://evil.com/x",
-			"//evil.com", "/\\evil.com", "/a\\b", "/a\nb", "/a\x00b", "javascript:alert(1)",
+			None,
+			5,
+			"",
+			"app/home",
+			"https://evil.com",
+			"http://evil.com/x",
+			"//evil.com",
+			"/\\evil.com",
+			"/a\\b",
+			"/a\nb",
+			"/a\x00b",
+			"javascript:alert(1)",
 		)
 		for v in bad:
 			self.assertEqual(sso._safe_redirect_path(v), "", repr(v))
@@ -58,7 +68,15 @@ class TestValidateBaseUrl(IntegrationTestCase):
 		self.assertIsNone(assistant._validate_base_url("http://127.0.0.1:11434/v1"))
 
 	def test_bad_schemes_and_empty_rejected(self):
-		for v in ("file:///etc/passwd", "ftp://example.com", "gopher://x", "", None, "localhost:11434", "http://"):
+		for v in (
+			"file:///etc/passwd",
+			"ftp://example.com",
+			"gopher://x",
+			"",
+			None,
+			"localhost:11434",
+			"http://",
+		):
 			self.assertIsNotNone(assistant._validate_base_url(v), repr(v))
 
 

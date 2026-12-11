@@ -62,8 +62,13 @@
 	}
 
 	function isEncryptedEnvelope(value) {
-		return !!value && typeof value === "object" && value.__enc__ === true
-			&& typeof value.iv === "string" && typeof value.data === "string";
+		return (
+			!!value &&
+			typeof value === "object" &&
+			value.__enc__ === true &&
+			typeof value.iv === "string" &&
+			typeof value.data === "string"
+		);
 	}
 
 	async function decryptWith(key, envelope) {

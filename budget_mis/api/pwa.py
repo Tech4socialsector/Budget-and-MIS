@@ -31,12 +31,14 @@ def get_pwa_manifest():
 		}
 		for size in PWA_ICON_SIZES
 	]
-	icons.append({
-		"src": f"/api/method/budget_mis.api.pwa.get_pwa_icon?size=512&maskable=1&v={icon_version}",
-		"sizes": "512x512",
-		"type": "image/png",
-		"purpose": "maskable",
-	})
+	icons.append(
+		{
+			"src": f"/api/method/budget_mis.api.pwa.get_pwa_icon?size=512&maskable=1&v={icon_version}",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable",
+		}
+	)
 
 	manifest = {
 		"id": "/budget-mis/",

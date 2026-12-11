@@ -7,7 +7,15 @@ def execute():
 		"Singles",
 		{
 			"doctype": "ERP Credentials",
-			"field": ["in", ["testing_mode", "testing_mode_duration_minutes", "testing_mode_enabled_at", "testing_mode_expires_at"]],
+			"field": [
+				"in",
+				[
+					"testing_mode",
+					"testing_mode_duration_minutes",
+					"testing_mode_enabled_at",
+					"testing_mode_expires_at",
+				],
+			],
 		},
 	)
 	frappe.cache().delete_value("budget_mis_testing_mode")

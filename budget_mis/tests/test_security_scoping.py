@@ -98,7 +98,7 @@ class TestScopeRowsToAllowedUnits(ScopingBase):
 
 
 class TestScopeGroupsToUser(ScopingBase):
-	GROUPS = [{"unit": "UNIT-A"}, {"unit": "UNIT-C"}, {"unit": None}, {}]
+	GROUPS = [{"unit": "UNIT-A"}, {"unit": "UNIT-C"}, {"unit": None}, {}]  # noqa: RUF012
 	FN = number_card_settings.get_combination_table_settings_test
 	PATH = "budget_mis.api.number_card_settings.get_combination_table_settings_test"
 
@@ -126,7 +126,7 @@ class TestThemeMappingsErpScoping(ScopingBase):
 	"""get_theme_mappings must scope ERP-code-only (actuals-side) entries
 	against the user's ERP-code lists, not the doc-name lists (trap #1/#6)."""
 
-	GROUPS = [
+	GROUPS = [  # noqa: RUF012
 		{
 			"unit": "UNIT-A",
 			"cost_centers": ["CC-A", "CC-OTHER"],
@@ -169,12 +169,19 @@ class TestThemeMappingsErpScoping(ScopingBase):
 		)
 		self.assertEqual([u["value"] for u in res["units"]], ["UNIT-A"])
 		self.assertEqual([c["value"] for c in res["cost_centers"] if c["value"]], ["CC-A"])
-		self.assertEqual([c["erp_cost_center_value"] for c in res["cost_centers"] if c["erp_cost_center_value"]], ["ERP-CC-A"])
+		self.assertEqual(
+			[c["erp_cost_center_value"] for c in res["cost_centers"] if c["erp_cost_center_value"]],
+			["ERP-CC-A"],
+		)
 		self.assertEqual([c["value"] for c in res["location_codes"] if c["value"]], ["LOC-A"])
-		self.assertEqual([c["erp_loc_value"] for c in res["location_codes"] if c["erp_loc_value"]], ["ERP-LOC-A"])
+		self.assertEqual(
+			[c["erp_loc_value"] for c in res["location_codes"] if c["erp_loc_value"]], ["ERP-LOC-A"]
+		)
 
 	def test_no_access_sees_nothing(self):
-		res = self._call(False, {"units": set(), "cc": set(), "loc": set(), "cc_erp": set(), "loc_erp": set()})
+		res = self._call(
+			False, {"units": set(), "cc": set(), "loc": set(), "cc_erp": set(), "loc_erp": set()}
+		)
 		self.assertEqual(res, {"units": [], "cost_centers": [], "location_codes": []})
 
 	def test_admin_sees_everything_allowed_by_theme(self):

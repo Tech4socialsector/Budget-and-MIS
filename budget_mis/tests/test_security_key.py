@@ -44,7 +44,9 @@ class TestResponseKey(IntegrationTestCase):
 			frappe.set_user("Administrator")
 
 	def test_roundtrip_with_served_key(self):
-		import base64, json
+		import base64
+		import json
+
 		from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 		env = rc.encrypt_payload({"a": 1})

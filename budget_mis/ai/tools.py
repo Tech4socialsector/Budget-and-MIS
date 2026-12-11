@@ -106,7 +106,11 @@ def _can_read_doctype(doctype):
 		_require_allowed_doctype(doctype)
 	except frappe.PermissionError:
 		return False
-	return _is_full_reader() or (is_admin_tier() and _budget_doctype(doctype)) or bool(frappe.has_permission(doctype, ptype="read"))
+	return (
+		_is_full_reader()
+		or (is_admin_tier() and _budget_doctype(doctype))
+		or bool(frappe.has_permission(doctype, ptype="read"))
+	)
 
 
 def list_doctypes():
@@ -169,7 +173,9 @@ def run_report(report_name, filters=None, limit=50):
 		frappe.throw(_("Report {0} is not available to you").format(report_name), frappe.PermissionError)
 	result = run(report_name, filters=filters or {})
 	limit = min(int(limit or 50), 200)
-	columns = [c if isinstance(c, str) else (c.get("label") or c.get("fieldname")) for c in result.get("columns", [])]
+	columns = [
+		c if isinstance(c, str) else (c.get("label") or c.get("fieldname")) for c in result.get("columns", [])
+	]
 	rows = result.get("result", []) or []
 	return {"report": report_name, "columns": columns, "row_count": len(rows), "rows": rows[:limit]}
 
@@ -187,13 +193,15 @@ def get_doctype_meta(doctype):
 	for f in meta.fields:
 		if f.fieldtype in SKIP_FIELDTYPES or f.hidden or f.fieldtype == "Table":
 			continue
-		fields.append({
-			"fieldname": f.fieldname,
-			"label": f.label,
-			"fieldtype": f.fieldtype,
-			"required": bool(f.reqd),
-			"options": f.options if f.fieldtype in ("Select", "Link") else None,
-		})
+		fields.append(
+			{
+				"fieldname": f.fieldname,
+				"label": f.label,
+				"fieldtype": f.fieldtype,
+				"required": bool(f.reqd),
+				"options": f.options if f.fieldtype in ("Select", "Link") else None,
+			}
+		)
 	return {"doctype": doctype, "fields": fields}
 
 
@@ -254,27 +262,32 @@ def propose_guide_point(point, reason):
 	if frappe.db.exists("AI Assistant Guide", PROPOSED_GUIDE_SECTION_TITLE):
 		section = frappe.get_doc("AI Assistant Guide", PROPOSED_GUIDE_SECTION_TITLE)
 	else:
-		section = frappe.get_doc({
-			"doctype": "AI Assistant Guide",
-			"title": PROPOSED_GUIDE_SECTION_TITLE,
-			# Inactive by default: belt-and-suspenders alongside each point's
-			# own status=Pending gate - an admin must turn BOTH the section
-			# and the individual point on before anything here reaches the
-			# live prompt, matching how every other guide section already
-			# needs is_active=1 at the section level too.
-			"is_active": 0,
-			"sort_order": 200,
-		})
+		section = frappe.get_doc(
+			{
+				"doctype": "AI Assistant Guide",
+				"title": PROPOSED_GUIDE_SECTION_TITLE,
+				# Inactive by default: belt-and-suspenders alongside each point's
+				# own status=Pending gate - an admin must turn BOTH the section
+				# and the individual point on before anything here reaches the
+				# live prompt, matching how every other guide section already
+				# needs is_active=1 at the section level too.
+				"is_active": 0,
+				"sort_order": 200,
+			}
+		)
 		section.insert(ignore_permissions=True)
 
-	section.append("points", {
-		"point": point,
-		"is_active": 1,
-		"sort_order": len(section.points),
-		"status": "Pending",
-		"proposed_by": frappe.session.user,
-		"proposed_reason": reason,
-	})
+	section.append(
+		"points",
+		{
+			"point": point,
+			"is_active": 1,
+			"sort_order": len(section.points),
+			"status": "Pending",
+			"proposed_by": frappe.session.user,
+			"proposed_reason": reason,
+		},
+	)
 	section.save(ignore_permissions=True)
 
 	return {
@@ -317,7 +330,9 @@ def _clean_csv(value):
 	return ",".join(cleaned) or None
 
 
-def get_budget_summary(financial_year=None, unit=None, operating_unit=None, cost_center=None, location_code=None):
+def get_budget_summary(
+	financial_year=None, unit=None, operating_unit=None, cost_center=None, location_code=None
+):
 	"""The authoritative aggregate budget total for a financial year -
 	built the same way the Budget Summary page computes its grand total
 	(summing every expense head's monthly q1-q4 figures from the
@@ -340,9 +355,9 @@ def get_budget_summary(financial_year=None, unit=None, operating_unit=None, cost
 	assistant never sees more than their own list views already show
 	them.
 	"""
-	from budget_mis.utils import get_allowed_cost_centers, get_allowed_location_codes
 	from budget_mis.api.budget_summary import get_budget_summary
 	from budget_mis.api.filter_options import get_theme_mappings
+	from budget_mis.utils import get_allowed_cost_centers, get_allowed_location_codes
 
 	if not financial_year:
 		financial_year = frappe.db.get_single_value("Master Settings", "current_financial_year")
@@ -359,8 +374,14 @@ def get_budget_summary(financial_year=None, unit=None, operating_unit=None, cost
 		theme_name = _resolve_operating_unit_name(operating_unit)
 		mapping = get_theme_mappings(theme_name)
 		unit = ",".join(sorted({u["value"] for u in mapping.get("units") or [] if u.get("value")})) or None
-		cost_center = ",".join(sorted({c["value"] for c in mapping.get("cost_centers") or [] if c.get("value")})) or None
-		location_code = ",".join(sorted({l["value"] for l in mapping.get("location_codes") or [] if l.get("value")})) or None
+		cost_center = (
+			",".join(sorted({c["value"] for c in mapping.get("cost_centers") or [] if c.get("value")}))
+			or None
+		)
+		location_code = (
+			",".join(sorted({l["value"] for l in mapping.get("location_codes") or [] if l.get("value")}))
+			or None
+		)
 		if not unit:
 			frappe.throw(_("Operating Unit '{0}' has no units configured.").format(operating_unit))
 
@@ -370,7 +391,9 @@ def get_budget_summary(financial_year=None, unit=None, operating_unit=None, cost
 	# here, just the plain code -> doc name lookup.
 	if cost_center and not operating_unit:
 		requested_codes = [c.strip() for c in str(cost_center).split(",") if c.strip()]
-		cc_docs = frappe.get_all("Cost Center", filters={"cost_center": ["in", requested_codes]}, fields=["name", "cost_center"])
+		cc_docs = frappe.get_all(
+			"Cost Center", filters={"cost_center": ["in", requested_codes]}, fields=["name", "cost_center"]
+		)
 		missing = set(requested_codes) - {str(d.cost_center) for d in cc_docs}
 		if missing:
 			frappe.throw(_("Unknown cost center code(s): {0}").format(", ".join(sorted(missing))))
@@ -378,7 +401,11 @@ def get_budget_summary(financial_year=None, unit=None, operating_unit=None, cost
 
 	if location_code and not operating_unit:
 		requested_codes = [l.strip() for l in str(location_code).split(",") if l.strip()]
-		loc_docs = frappe.get_all("Location Code", filters={"location_code": ["in", requested_codes]}, fields=["name", "location_code"])
+		loc_docs = frappe.get_all(
+			"Location Code",
+			filters={"location_code": ["in", requested_codes]},
+			fields=["name", "location_code"],
+		)
 		missing = set(requested_codes) - {str(d.location_code) for d in loc_docs}
 		if missing:
 			frappe.throw(_("Unknown location code(s): {0}").format(", ".join(sorted(missing))))
@@ -389,7 +416,9 @@ def get_budget_summary(financial_year=None, unit=None, operating_unit=None, cost
 		if unit:
 			requested = {u.strip() for u in str(unit).split(",") if u.strip()}
 			if not requested.issubset(allowed_units):
-				frappe.throw(_("You do not have access to one or more of the requested units."), frappe.PermissionError)
+				frappe.throw(
+					_("You do not have access to one or more of the requested units."), frappe.PermissionError
+				)
 		elif not allowed_units and not cost_center and not location_code:
 			return {
 				"financial_year": financial_year,
@@ -405,16 +434,27 @@ def get_budget_summary(financial_year=None, unit=None, operating_unit=None, cost
 		if allowed_cost_centers is not None:
 			requested = {c.strip() for c in str(cost_center).split(",") if c.strip()}
 			if not requested.issubset(allowed_cost_centers):
-				frappe.throw(_("You do not have access to one or more of the requested cost centers."), frappe.PermissionError)
+				frappe.throw(
+					_("You do not have access to one or more of the requested cost centers."),
+					frappe.PermissionError,
+				)
 
 	if location_code:
 		allowed_location_codes = get_allowed_location_codes()
 		if allowed_location_codes is not None:
 			requested = {l.strip() for l in str(location_code).split(",") if l.strip()}
 			if not requested.issubset(allowed_location_codes):
-				frappe.throw(_("You do not have access to one or more of the requested location codes."), frappe.PermissionError)
+				frappe.throw(
+					_("You do not have access to one or more of the requested location codes."),
+					frappe.PermissionError,
+				)
 
-	heads = get_budget_summary(financial_year=financial_year, units=unit, cost_center=cost_center, location_code=location_code) or []
+	heads = (
+		get_budget_summary(
+			financial_year=financial_year, units=unit, cost_center=cost_center, location_code=location_code
+		)
+		or []
+	)
 
 	def _row_total(row):
 		return sum(sum(row.get(q, [0, 0, 0])) for q in ("q1", "q2", "q3", "q4"))
@@ -435,10 +475,18 @@ def get_budget_summary(financial_year=None, unit=None, operating_unit=None, cost
 
 
 MONTHS_IN_ORDER = [
-	"april", "may", "june",
-	"july", "august", "september",
-	"october", "november", "december",
-	"january", "february", "march",
+	"april",
+	"may",
+	"june",
+	"july",
+	"august",
+	"september",
+	"october",
+	"november",
+	"december",
+	"january",
+	"february",
+	"march",
 ]
 
 
@@ -506,7 +554,9 @@ def _resolve_operating_unit_name(operating_unit):
 			return card["name"]
 
 	frappe.throw(
-		_("'{0}' is not a known Operating Unit. Call list_operating_units to see the available ones.").format(operating_unit)
+		_("'{0}' is not a known Operating Unit. Call list_operating_units to see the available ones.").format(
+			operating_unit
+		)
 	)
 
 
@@ -515,16 +565,26 @@ def _line_items(items):
 	for item in items or []:
 		budget = float(item.get("ytd") or 0)
 		actual = float(item.get("total_posted_amt") or 0)
-		rows.append({
-			"item": item.get("name"),
-			"budget_ytd": round(budget, 2),
-			"actual_ytd": round(actual, 2),
-			"utilization_pct": round((actual / budget * 100), 2) if budget else 0,
-		})
+		rows.append(
+			{
+				"item": item.get("name"),
+				"budget_ytd": round(budget, 2),
+				"actual_ytd": round(actual, 2),
+				"utilization_pct": round((actual / budget * 100), 2) if budget else 0,
+			}
+		)
 	return rows
 
 
-def get_actuals_summary(financial_year=None, month=None, unit=None, operating_unit=None, cost_center=None, location_code=None, include_items=False):
+def get_actuals_summary(
+	financial_year=None,
+	month=None,
+	unit=None,
+	operating_unit=None,
+	cost_center=None,
+	location_code=None,
+	include_items=False,
+):
 	"""The authoritative BUDGET-vs-ACTUAL summary for a financial year,
 	year-to-date through a given month - both figures together, paired the
 	exact same way the real Budget vs Actuals page pairs them. Calls that
@@ -560,8 +620,8 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 	internally), so a restricted Finance user asking this assistant never
 	sees more than their own list views already show them.
 	"""
-	from budget_mis.utils import get_allowed_cost_centers, get_allowed_location_codes
 	from budget_mis.api.budget_vs_actual import get_combined_actuals_report
+	from budget_mis.utils import get_allowed_cost_centers, get_allowed_location_codes
 
 	if not financial_year:
 		financial_year = frappe.db.get_single_value("Master Settings", "current_financial_year")
@@ -569,7 +629,11 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 		frappe.throw(_("No financial year was given, and none is set as current in Master Settings."))
 
 	if not month:
-		frappe.throw(_("A month is required (e.g. 'september') - actuals are always reported year-to-date through a specific month."))
+		frappe.throw(
+			_(
+				"A month is required (e.g. 'september') - actuals are always reported year-to-date through a specific month."
+			)
+		)
 	month = str(month).strip().lower()
 	if month not in MONTHS_IN_ORDER:
 		frappe.throw(_("Invalid month '{0}'. Use a full month name, April through March.").format(month))
@@ -610,7 +674,9 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 	# cost_center/location_code.
 	if cost_center and not operating_unit:
 		requested_codes = [c.strip() for c in str(cost_center).split(",") if c.strip()]
-		cc_docs = frappe.get_all("Cost Center", filters={"cost_center": ["in", requested_codes]}, fields=["name", "cost_center"])
+		cc_docs = frappe.get_all(
+			"Cost Center", filters={"cost_center": ["in", requested_codes]}, fields=["name", "cost_center"]
+		)
 		found_codes = {str(d.cost_center) for d in cc_docs}
 		missing = set(requested_codes) - found_codes
 		if missing:
@@ -620,7 +686,11 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 
 	if location_code and not operating_unit:
 		requested_codes = [l.strip() for l in str(location_code).split(",") if l.strip()]
-		loc_docs = frappe.get_all("Location Code", filters={"location_code": ["in", requested_codes]}, fields=["name", "location_code"])
+		loc_docs = frappe.get_all(
+			"Location Code",
+			filters={"location_code": ["in", requested_codes]},
+			fields=["name", "location_code"],
+		)
 		found_codes = {str(d.location_code) for d in loc_docs}
 		missing = set(requested_codes) - found_codes
 		if missing:
@@ -633,7 +703,9 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 		if unit:
 			requested = {u.strip() for u in str(unit).split(",") if u.strip()}
 			if not requested.issubset(allowed_units):
-				frappe.throw(_("You do not have access to one or more of the requested units."), frappe.PermissionError)
+				frappe.throw(
+					_("You do not have access to one or more of the requested units."), frappe.PermissionError
+				)
 		elif not allowed_units and not cost_center and not location_code:
 			return {
 				"financial_year": financial_year,
@@ -652,14 +724,20 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 		if allowed_cost_centers is not None:
 			requested = {c.strip() for c in str(cost_center).split(",") if c.strip()}
 			if not requested.issubset(allowed_cost_centers):
-				frappe.throw(_("You do not have access to one or more of the requested cost centers."), frappe.PermissionError)
+				frappe.throw(
+					_("You do not have access to one or more of the requested cost centers."),
+					frappe.PermissionError,
+				)
 
 	if location_code:
 		allowed_location_codes = get_allowed_location_codes()
 		if allowed_location_codes is not None:
 			requested = {l.strip() for l in str(location_code).split(",") if l.strip()}
 			if not requested.issubset(allowed_location_codes):
-				frappe.throw(_("You do not have access to one or more of the requested location codes."), frappe.PermissionError)
+				frappe.throw(
+					_("You do not have access to one or more of the requested location codes."),
+					frappe.PermissionError,
+				)
 
 	# Calls the real Budget vs Actuals report backend directly (internal
 	# Python call - unit=None here still means "give me the full/already-
@@ -687,19 +765,25 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 		actuals = group_actuals_ytd(
 			fiscal_year=period.get("fiscal_year"), accounting_period=period.get("accounting_period")
 		).get("data", [])
-		heads = _get_combined_actuals_by_theme(
-			[str(theme_name)], financial_year, month, actuals, scope_to_allowed_units=True
-		) or []
+		heads = (
+			_get_combined_actuals_by_theme(
+				[str(theme_name)], financial_year, month, actuals, scope_to_allowed_units=True
+			)
+			or []
+		)
 	else:
-		heads = get_combined_actuals_report(
-			financial_year=financial_year,
-			month=month,
-			unit=unit,
-			cost_center=cost_center,
-			location_code=location_code,
-			erp_cost_center_value=erp_cost_center_value,
-			erp_loc_value=erp_loc_value,
-		) or []
+		heads = (
+			get_combined_actuals_report(
+				financial_year=financial_year,
+				month=month,
+				unit=unit,
+				cost_center=cost_center,
+				location_code=location_code,
+				erp_cost_center_value=erp_cost_center_value,
+				erp_loc_value=erp_loc_value,
+			)
+			or []
+		)
 
 	head_summaries = []
 	grand_budget = 0.0
@@ -748,13 +832,18 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 # names itself.
 MONTHLY_MIS_SECTIONS = {
 	"health": [
-		"Urban Primary care work", "Rural Primary care work", "Central Initiatives",
-		"Hospital", "Health Programs Team & Enablers",
+		"Urban Primary care work",
+		"Rural Primary care work",
+		"Central Initiatives",
+		"Hospital",
+		"Health Programs Team & Enablers",
 	],
 	"education": ["Education - District Institutes", "Education- Azim Premji Schools"],
 	"university": [
-		"Azim Premji University (Bangalore Campus)", "Azim Premji University (Bhopal Campus)",
-		"Azim Premji University (Ranchi Campus)", "Azim Premji University (Guwahati Campus)",
+		"Azim Premji University (Bangalore Campus)",
+		"Azim Premji University (Bhopal Campus)",
+		"Azim Premji University (Ranchi Campus)",
+		"Azim Premji University (Guwahati Campus)",
 	],
 	"livelihoods": ["Livelihoods"],
 	"enablers": ["Enablers"],
@@ -804,15 +893,21 @@ def get_monthly_mis_summary(financial_year=None, month=None, section=None, table
 	if not financial_year:
 		frappe.throw(_("No financial year was given, and none is set as current in Master Settings."))
 	if not month:
-		frappe.throw(_("A month is required (e.g. 'September') - Monthly MIS is always reported year-to-date through a specific month."))
+		frappe.throw(
+			_(
+				"A month is required (e.g. 'September') - Monthly MIS is always reported year-to-date through a specific month."
+			)
+		)
 
 	if section:
 		section_key = str(section).strip().lower()
 		section_tables = MONTHLY_MIS_SECTIONS.get(section_key)
 		if not section_tables:
-			frappe.throw(_("Unknown section '{0}'. Valid sections: {1}").format(
-				section, ", ".join(sorted(MONTHLY_MIS_SECTIONS))
-			))
+			frappe.throw(
+				_("Unknown section '{0}'. Valid sections: {1}").format(
+					section, ", ".join(sorted(MONTHLY_MIS_SECTIONS))
+				)
+			)
 		table_name_filter = ",".join(section_tables)
 
 	# Scope to the caller's own units; the cache is per-user for restricted users so one
@@ -828,9 +923,12 @@ def get_monthly_mis_summary(financial_year=None, month=None, section=None, table
 	if cached is not None:
 		return cached
 
-	break_up = get_monthly_mis_break_up(
-		financial_year, month, table_name_filter, _force_scope_to_allowed_units=scoped
-	) or {}
+	break_up = (
+		get_monthly_mis_break_up(
+			financial_year, month, table_name_filter, _force_scope_to_allowed_units=scoped
+		)
+		or {}
+	)
 
 	# Real ERP head names come through with inconsistent internal spacing
 	# (e.g. "OPERATING  EXPENSES", double space) - collapsed here the same
@@ -876,21 +974,23 @@ def get_monthly_mis_summary(financial_year=None, month=None, section=None, table
 			opex = actuals.get("OPERATING EXPENSES") or {}
 			capex = actuals.get("CAPITAL EXPENSES") or {}
 			grand = actuals.get("GRAND TOTAL") or {}
-			rows.append({
-				"label": entry.get("label"),
-				"operating_expense_budget": opex.get("ytd", 0),
-				"operating_expense_actuals": opex.get("total_posted_amt_ytd", 0),
-				"capital_expense_budget": capex.get("ytd", 0),
-				"capital_expense_actuals": capex.get("total_posted_amt_ytd", 0),
-				"total_expense_budget": grand.get("ytd", 0),
-				"total_expense_actuals": grand.get("total_posted_amt_ytd", 0),
-			})
+			rows.append(
+				{
+					"label": entry.get("label"),
+					"operating_expense_budget": opex.get("ytd", 0),
+					"operating_expense_actuals": opex.get("total_posted_amt_ytd", 0),
+					"capital_expense_budget": capex.get("ytd", 0),
+					"capital_expense_actuals": capex.get("total_posted_amt_ytd", 0),
+					"total_expense_budget": grand.get("ytd", 0),
+					"total_expense_actuals": grand.get("total_posted_amt_ytd", 0),
+				}
+			)
 		tables.append({"table_name": table_name, "rows": rows})
 
 	note = "Figures are in raw rupees, year-to-date through the given month, same as the Monthly MIS page."
 	if any_hidden:
 		note += (
-			" One or more combinations configured with \"Hide number?\" are left out of these rows "
+			' One or more combinations configured with "Hide number?" are left out of these rows '
 			"(the page shows them with blank figures). Their amounts are still included in the page's "
 			"Total and Grand Total, so adding up these rows gives LESS than the page's totals - don't "
 			"present such a sum as the page total. If the user asks about a specific unit/combination "
@@ -960,6 +1060,7 @@ def export_to_excel(title, columns, rows):
 	neutralize_formulas(wb)
 
 	import io
+
 	buf = io.BytesIO()
 	wb.save(buf)
 
@@ -971,11 +1072,13 @@ def export_to_excel(title, columns, rows):
 	# access: the log doc's own permissions still gate who can later open
 	# the File through it, and it is always created as/for the current
 	# session user, never on anyone else's behalf.
-	log = frappe.get_doc({
-		"doctype": "AI Assistant Export",
-		"user": frappe.session.user,
-		"title": str(title or "Export")[:140],
-	})
+	log = frappe.get_doc(
+		{
+			"doctype": "AI Assistant Export",
+			"user": frappe.session.user,
+			"title": str(title or "Export")[:140],
+		}
+	)
 	log.insert(ignore_permissions=True)
 
 	import re
@@ -998,7 +1101,7 @@ def search_records(doctype, filters=None, fields=None, limit=20):
 	limit = min(int(limit or 20), 50)
 	if not fields:
 		meta = frappe.get_meta(doctype)
-		fields = ["name"] + [f.fieldname for f in meta.fields if f.in_list_view][:6]
+		fields = ["name", *[f.fieldname for f in meta.fields if f.in_list_view][:6]]
 		fields = list(dict.fromkeys(fields))
 	meta = frappe.get_meta(doctype)
 	password_fields = {f.fieldname for f in meta.fields if f.fieldtype == "Password"}
@@ -1340,7 +1443,10 @@ TOOL_SCHEMAS = [
 			"parameters": {
 				"type": "object",
 				"properties": {
-					"title": {"type": "string", "description": "Short file/sheet title, e.g. 'Budget Summary 2026-27'."},
+					"title": {
+						"type": "string",
+						"description": "Short file/sheet title, e.g. 'Budget Summary 2026-27'.",
+					},
 					"columns": {
 						"type": "array",
 						"items": {"type": "string"},

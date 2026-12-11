@@ -40,10 +40,7 @@ def _fetch_gl_account_masters_raw():
 	rows = []
 	for row_elem in root.iter():
 		if row_elem.tag.lower().endswith("row"):
-			rows.append({
-				child.tag.split("}")[-1].lower(): child.text
-				for child in row_elem
-			})
+			rows.append({child.tag.split("}")[-1].lower(): child.text for child in row_elem})
 	return rows
 
 

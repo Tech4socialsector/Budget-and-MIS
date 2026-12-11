@@ -131,11 +131,20 @@ def _build_system_prompt(bot_name):
 	today = frappe.utils.getdate()
 	current_date_fact = (
 		f"## Current date\nToday's real date is {today.strftime('%B %-d, %Y')} "
-		f"({today.strftime('%A')}). When asked for \"today\", \"this month\", "
-		f"\"up to now\", or similar, use {today.strftime('%B')} as the month - "
+		f'({today.strftime("%A")}). When asked for "today", "this month", '
+		f'"up to now", or similar, use {today.strftime("%B")} as the month - '
 		"never infer or guess the current month from earlier turns in the conversation."
 	)
-	return identity + _addressing_rule() + "\n\n" + DATA_HANDLING_RULES + "\n\n" + current_date_fact + "\n\n" + _load_guide()
+	return (
+		identity
+		+ _addressing_rule()
+		+ "\n\n"
+		+ DATA_HANDLING_RULES
+		+ "\n\n"
+		+ current_date_fact
+		+ "\n\n"
+		+ _load_guide()
+	)
 
 
 def _daily_message_cache_key(user):
@@ -294,9 +303,7 @@ def _call_chat_completions(base_url, api_key, model, messages, tools=TOOL_SCHEMA
 			timeout=REQUEST_TIMEOUT_SECONDS,
 		)
 	except requests.exceptions.RequestException as e:
-		raise AssistantConfigError(
-			_("Could not reach the AI provider at the configured Base URL.")
-		) from e
+		raise AssistantConfigError(_("Could not reach the AI provider at the configured Base URL.")) from e
 
 	if response.status_code in (401, 403):
 		raise AssistantConfigError(
@@ -316,10 +323,14 @@ def _call_chat_completions(base_url, api_key, model, messages, tools=TOOL_SCHEMA
 		wait = _retry_after_seconds(response)
 		if retries_left > 0 and (wait or 3) <= 10:
 			time.sleep(wait or 3)
-			return _call_chat_completions(base_url, api_key, model, messages, tools=tools, retries_left=retries_left - 1)
+			return _call_chat_completions(
+				base_url, api_key, model, messages, tools=tools, retries_left=retries_left - 1
+			)
 		if wait:
 			raise AssistantRateLimitedError(
-				_("The AI provider is temporarily rate-limiting requests. Please wait about {0} seconds and try again.").format(wait)
+				_(
+					"The AI provider is temporarily rate-limiting requests. Please wait about {0} seconds and try again."
+				).format(wait)
 			)
 		raise AssistantRateLimitedError(
 			_("The AI provider is temporarily rate-limiting requests. Please wait a minute and try again.")
@@ -329,7 +340,9 @@ def _call_chat_completions(base_url, api_key, model, messages, tools=TOOL_SCHEMA
 		# can fix in Settings - a short wait and retry clears most of these.
 		if retries_left > 0:
 			time.sleep(3)
-			return _call_chat_completions(base_url, api_key, model, messages, tools=tools, retries_left=retries_left - 1)
+			return _call_chat_completions(
+				base_url, api_key, model, messages, tools=tools, retries_left=retries_left - 1
+			)
 		raise AssistantConfigError(
 			_("The AI provider is temporarily unavailable. Please try again in a moment.")
 		)
@@ -439,7 +452,9 @@ def send_message(messages: str | list | dict | None, message: str | None):
 	messages = [
 		{"role": m["role"], "content": m["content"]}
 		for m in (messages or [])
-		if isinstance(m, dict) and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)
+		if isinstance(m, dict)
+		and m.get("role") in ("user", "assistant")
+		and isinstance(m.get("content"), str)
 	]
 	# Cap replayed history so cost/latency stay bounded regardless of how
 	# long the conversation has run - keep only the most recent turns.
@@ -450,7 +465,7 @@ def send_message(messages: str | list | dict | None, message: str | None):
 
 	bot_name = settings.ai_bot_name or "Assistant"
 	system_prompt = _build_system_prompt(bot_name)
-	api_messages = [{"role": "system", "content": system_prompt}] + messages
+	api_messages = [{"role": "system", "content": system_prompt}, *messages]
 
 	# Collects every file_url a tool call produces this turn (currently only
 	# export_to_excel returns one) so the frontend can render a real download
@@ -475,17 +490,23 @@ def send_message(messages: str | list | dict | None, message: str | None):
 			for tool_call in tool_calls:
 				result = _execute_tool_call(tool_call)
 				if isinstance(result, dict) and result.get("file_url"):
-					attachments.append({
-						"file_url": result["file_url"],
-						"file_name": result.get("file_name") or "export.xlsx",
-					})
-				api_messages.append({
-					"role": "tool",
-					"tool_call_id": tool_call.get("id"),
-					"content": json.dumps(result, default=str),
-				})
+					attachments.append(
+						{
+							"file_url": result["file_url"],
+							"file_name": result.get("file_name") or "export.xlsx",
+						}
+					)
+				api_messages.append(
+					{
+						"role": "tool",
+						"tool_call_id": tool_call.get("id"),
+						"content": json.dumps(result, default=str),
+					}
+				)
 
-		reply = _("I wasn't able to finish that - could you try rephrasing or breaking it into smaller steps?")
+		reply = _(
+			"I wasn't able to finish that - could you try rephrasing or breaking it into smaller steps?"
+		)
 		messages.append({"role": "assistant", "content": reply})
 		return {"reply": reply, "messages": messages, "attachments": attachments}
 
@@ -497,8 +518,8 @@ def send_message(messages: str | list | dict | None, message: str | None):
 		# specific reason so whoever's testing it in Settings isn't left
 		# guessing from a generic "something went wrong".
 		is_admin = bool({"Administrator", "System Manager"} & set(frappe.get_roles()))
-		reply = str(e) if is_admin else _(
-			"The assistant isn't set up correctly yet. Please contact an admin."
+		reply = (
+			str(e) if is_admin else _("The assistant isn't set up correctly yet. Please contact an admin.")
 		)
 		messages.append({"role": "assistant", "content": reply})
 		return {"reply": reply, "messages": messages}
