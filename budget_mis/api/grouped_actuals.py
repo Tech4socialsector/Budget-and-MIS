@@ -48,7 +48,7 @@ def _scope_rows_to_allowed_units(rows, fn):
 # so every caller's existing status-check/error-display path already
 # handles this correctly with no further change needed on their end.
 @guest_api
-def group_actuals_by_dimension(fiscal_year, accounting_period):
+def group_actuals_by_dimension(fiscal_year: str | int | None, accounting_period: str | int | None):
     month_wise = get_actuals_data(fiscal_year, accounting_period)
 
     if month_wise.get("status") != "success":
@@ -94,7 +94,7 @@ def group_actuals_by_dimension(fiscal_year, accounting_period):
 
 # Joins each row's GL account against GL code Mapping + Expenses to attach head_of_expense/sub_head_of_expense/type_of_expense/sequence_id, dropping unmapped accounts.
 @guest_api
-def group_actuals_by_gl_mapping(fiscal_year, accounting_period):
+def group_actuals_by_gl_mapping(fiscal_year: str | int | None, accounting_period: str | int | None):
     erp_response = group_actuals_by_dimension(fiscal_year, accounting_period)
 
     # A real failure (most commonly now: no ERP Data record for
@@ -237,7 +237,7 @@ def group_actuals_by_gl_mapping(fiscal_year, accounting_period):
 # risking serving an already-stale derived result from Redis in between
 # sync-job runs.
 @guest_api
-def group_actuals_ytd(fiscal_year, accounting_period):
+def group_actuals_ytd(fiscal_year: str | int | None, accounting_period: str | int | None):
     result = _group_actuals_ytd_raw(fiscal_year, accounting_period)
     if is_direct_http_call(group_actuals_ytd):
         return {**result, "data": _scope_rows_to_allowed_units(result.get("data", []), group_actuals_ytd)}
@@ -316,7 +316,7 @@ def _group_actuals_ytd_raw(fiscal_year, accounting_period):
 # - no separate ERP/mapping fetch of its own, and no caching layer of its
 # own either (same reasoning as group_actuals_ytd above).
 @guest_api
-def group_actuals_by_gl_code(fiscal_year, accounting_period):
+def group_actuals_by_gl_code(fiscal_year: str | int | None, accounting_period: str | int | None):
     result = _group_actuals_by_gl_code_raw(fiscal_year, accounting_period)
     if is_direct_http_call(group_actuals_by_gl_code):
         return {**result, "data": _scope_rows_to_allowed_units(result.get("data", []), group_actuals_by_gl_code)}

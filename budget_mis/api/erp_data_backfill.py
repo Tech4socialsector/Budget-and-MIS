@@ -230,8 +230,8 @@ def refresh_period(fiscal_year, accounting_period, data_type, description=None, 
 # exact TimestampMismatchError collision + concurrent-PeopleSoft-query risk
 # already seen once. A caller who can't get the lock gets a clear, honest
 # "busy, try again shortly" error rather than silently queuing or racing.
-@frappe.whitelist()
-def sync_now(fiscal_year, accounting_period, data_type):
+@frappe.whitelist(methods=["POST"])
+def sync_now(fiscal_year: str | int | None, accounting_period: str | int | None, data_type: str | None):
 	if "System Manager" not in frappe.get_roles():
 		frappe.throw(
 			"Only a System Manager can trigger a manual ERP sync.",

@@ -2,13 +2,11 @@
 // budget_mis.api.response_crypto.encrypted_response, so existing
 // frappe.call() callbacks across this app keep working unchanged.
 //
-// This only obfuscates the Network tab; it is not real secrecy — the key
-// below ships to every browser. See api/response_crypto.py for the matching
-// backend half and the reasoning.
+// This only obfuscates the Network tab; it is not real secrecy. The key is
+// NOT in this file: it is fetched once per page load from the login-gated
+// budget_mis.api.response_crypto.get_response_key. See api/response_crypto.py.
 (function () {
 	"use strict";
-
-	var KEY_HEX = "555798abb956b8fb14293010eab1fec7ac706904bddc29756505f866a913bc0b".slice(0, 64);
 
 	function hexToBytes(hex) {
 		var bytes = new Uint8Array(hex.length / 2);
@@ -40,13 +38,25 @@
 			return Promise.reject(new Error("crypto.subtle is unavailable (insecure context)"));
 		}
 		if (!cryptoKeyPromise) {
-			cryptoKeyPromise = crypto.subtle.importKey(
-				"raw",
-				hexToBytes(KEY_HEX),
-				{ name: "AES-GCM" },
-				false,
-				["decrypt"]
-			);
+			cryptoKeyPromise = Promise.resolve(
+				original_call.call(frappe, {
+					method: "budget_mis.api.response_crypto.get_response_key",
+					type: "GET",
+				})
+			)
+				.then(function (r) {
+					return crypto.subtle.importKey(
+						"raw",
+						hexToBytes(r.message),
+						{ name: "AES-GCM" },
+						false,
+						["decrypt"]
+					);
+				})
+				.catch(function (e) {
+					cryptoKeyPromise = null; // retry on the next response
+					throw e;
+				});
 		}
 		return cryptoKeyPromise;
 	}
@@ -56,14 +66,23 @@
 			&& typeof value.iv === "string" && typeof value.data === "string";
 	}
 
-	async function decryptEnvelope(envelope) {
-		var key = await getCryptoKey();
+	async function decryptWith(key, envelope) {
 		var plaintextBuf = await crypto.subtle.decrypt(
 			{ name: "AES-GCM", iv: base64ToBytes(envelope.iv) },
 			key,
 			base64ToBytes(envelope.data)
 		);
 		return JSON.parse(new TextDecoder().decode(plaintextBuf));
+	}
+
+	async function decryptEnvelope(envelope) {
+		try {
+			return await decryptWith(await getCryptoKey(), envelope);
+		} catch (e) {
+			// The key is bound to the login session; refetch once if it went stale.
+			cryptoKeyPromise = null;
+			return decryptWith(await getCryptoKey(), envelope);
+		}
 	}
 
 	async function decryptResponseInPlace(r) {

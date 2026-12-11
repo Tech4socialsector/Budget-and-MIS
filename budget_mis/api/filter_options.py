@@ -21,6 +21,8 @@ from budget_mis.utils import (
 	get_allowed_units,
 	get_allowed_cost_centers,
 	get_allowed_location_codes,
+	get_allowed_cost_centers_erp,
+	get_allowed_location_codes_erp,
 )
 from budget_mis.api.number_card_settings import resolve_grouped_units
 
@@ -67,7 +69,7 @@ def get_units():
 
 # Cost Center dropdown options for the given unit doc name(s) (set_id), scoped by get_allowed_cost_centers() - each entry carries both the doc name (`value`, what budget-side filters expect) and the raw ERP code (`erp_cost_center_value`, what actuals-side filters expect), so the frontend doesn't have to re-resolve one from the other.
 @guest_api
-def get_cost_centers_by_set_id(units=None):
+def get_cost_centers_by_set_id(units: str | list | dict | None=None):
 	if not units:
 		return {"data": []}
 	if isinstance(units, str):
@@ -107,7 +109,7 @@ def get_cost_centers_by_set_id(units=None):
 
 # Location Code dropdown options for the given unit(s), scoped by get_allowed_location_codes() and grouped by description (several Location Code docs can share one human-readable location, so `value` is a comma-joined set of doc names for one dropdown entry) - like get_cost_centers_by_set_id, each entry carries the ERP code separately (`erp_loc_value`) for actuals-side filtering.
 @guest_api
-def get_location_codes_by_unit(unit=None):
+def get_location_codes_by_unit(unit: str | list | dict | None=None):
 	if not unit:
 		return {"data": []}
 	if isinstance(unit, str):
@@ -205,7 +207,7 @@ def get_theme():
 
 
 @guest_api
-def get_theme_mappings(theme_name):
+def get_theme_mappings(theme_name: str | None):
 	"""For a given 'Overview number cards settings' doc, return the units,
 	cost centers and location codes it resolves to, filtered to what the
 	logged-in user is allowed to see.
@@ -239,6 +241,10 @@ def get_theme_mappings(theme_name):
 	allowed_units = None if is_admin else get_allowed_units()
 	allowed_cost_centers = None if is_admin else get_allowed_cost_centers()
 	allowed_location_codes = None if is_admin else get_allowed_location_codes()
+	# ERP-code-only (actuals-side) entries must be scoped too, against the
+	# ERP-code form of the user's own mapping rows.
+	allowed_cc_erp = None if is_admin else get_allowed_cost_centers_erp()
+	allowed_loc_erp = None if is_admin else get_allowed_location_codes_erp()
 
 	grouped_units = resolve_grouped_units(doc)
 
@@ -299,6 +305,8 @@ def get_theme_mappings(theme_name):
 		for cc_erp in group.get("cost_centers_erp") or []:
 			if not cc_erp:
 				continue
+			if allowed_cc_erp is not None and str(cc_erp) not in allowed_cc_erp:
+				continue
 			# An actuals-only (reference_for="Actual") row has no Frappe
 			# cost_center doc name to key an entry on, only its ERP code -
 			# appended as its own value-less entry so get_theme_mappings'
@@ -322,6 +330,8 @@ def get_theme_mappings(theme_name):
 
 		for loc_erp in group.get("locations_erp") or []:
 			if not loc_erp:
+				continue
+			if allowed_loc_erp is not None and str(loc_erp) not in allowed_loc_erp:
 				continue
 			location_codes.append({"value": "", "label": "", "erp_loc_value": str(loc_erp)})
 

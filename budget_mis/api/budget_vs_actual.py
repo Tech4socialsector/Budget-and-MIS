@@ -13,6 +13,7 @@ from budget_mis.api.helper import get_accounting_period_from_month, _safe_join, 
 from budget_mis.api.grouped_actuals import group_actuals_ytd, group_actuals_by_gl_code
 from budget_mis.api.budget_actuals_combined import get_combined_actuals
 from budget_mis.api.number_card_settings import resolve_grouped_units
+from budget_mis.api.budget_summary import _clean_units
 
 
 def _to_list(value):
@@ -193,14 +194,14 @@ def _get_combined_actuals_by_theme(theme_names, financial_year, month, grouped_a
 # The Budget vs Actuals page's main data source: resolves the month/financial_year into an accounting period, pulls the shared cached group_actuals_ytd result once, then either fans out per Operating Unit theme row (_get_combined_actuals_by_theme, to preserve each row's real cost-center/location pairing) or falls through to a single get_combined_actuals call for plain manual Unit/Cost Center/Location Code picks - this calls budget_actuals_combined.get_combined_actuals, the one shared implementation (an older, separate phase_sheet.py copy of the same name/shape used to exist and has since been consolidated into this one).
 @guest_api
 def get_combined_actuals_report(
-    financial_year=None,
-    month=None,
-    unit=None,
-    cost_center=None,
-    location_code=None,
-    erp_loc_value=None,
-    erp_cost_center_value=None,
-    theme_names=None,
+    financial_year: str | int | None=None,
+    month: str | int | None=None,
+    unit: str | list | dict | None=None,
+    cost_center: str | list | dict | None=None,
+    location_code: str | list | dict | None=None,
+    erp_loc_value: str | list | dict | None=None,
+    erp_cost_center_value: str | list | dict | None=None,
+    theme_names: str | list | dict | None=None,
 ):
     if not financial_year:
         frappe.throw("Financial Year is required")
@@ -212,6 +213,7 @@ def get_combined_actuals_report(
     # narrowed by whatever the current session user happens to be (same
     # convention as get_budget_ytd_by_sequence in api/budget_summary.py).
     if is_direct_http_call(get_combined_actuals_report):
+        unit = _clean_units(unit)
         if unit:
             require_unit_access(unit)
         else:
@@ -334,15 +336,15 @@ def _theme_unit_cc_loc_triples(theme_names, scope_to_allowed_units):
 
 @guest_api
 def get_actual_gl_breakup(
-	financial_year=None,
-	month=None,
-	sequence_id=None,
-	unit=None,
-	cost_center=None,
-	location_code=None,
-	erp_loc_value=None,
-	erp_cost_center_value=None,
-	theme_names=None,
+	financial_year: str | int | None=None,
+	month: str | int | None=None,
+	sequence_id: str | int | None=None,
+	unit: str | list | dict | None=None,
+	cost_center: str | list | dict | None=None,
+	location_code: str | list | dict | None=None,
+	erp_loc_value: str | list | dict | None=None,
+	erp_cost_center_value: str | list | dict | None=None,
+	theme_names: str | list | dict | None=None,
 ):
 	"""GL-code-level breakdown of a single budget line item's actuals
 	(identified by its sequence_id in the Expenses master), for the Budget
@@ -371,6 +373,7 @@ def get_actual_gl_breakup(
 		frappe.throw("Month is required")
 
 	if is_direct_http_call(get_actual_gl_breakup):
+		unit = _clean_units(unit)
 		if unit:
 			require_unit_access(unit)
 		else:

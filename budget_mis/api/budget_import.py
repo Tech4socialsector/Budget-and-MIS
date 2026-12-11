@@ -438,7 +438,7 @@ def _send_import_confirmation_email(
 		frappe.log_error("Budget Import Email Failed", frappe.get_traceback())
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def commit_budget_import(file_url: str):
 	"""Re-parses file_url (never trusts a client-held copy of previously
 	-previewed rows) and writes Finance Budget / Finance Budget Amounts.

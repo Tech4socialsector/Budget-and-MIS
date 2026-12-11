@@ -157,8 +157,23 @@ def resolve_grouped_units_tree(doc, _visited=None):
 CACHE_TTL_SECONDS = 5 * 60
 
 
+def _scope_groups_to_user(grouped_units, fn):
+    """On a direct HTTP call to fn, drop grouped units the caller has no
+    access to (None = admin = unrestricted; an empty set = no access).
+    Internal Python callers keep the full, trusted result."""
+    from budget_mis.api.response_crypto import is_direct_http_call
+    from budget_mis.utils import get_allowed_units
+
+    if not is_direct_http_call(fn):
+        return grouped_units
+    allowed = get_allowed_units()
+    if allowed is None:
+        return grouped_units
+    return [g for g in grouped_units if g.get("unit") and str(g["unit"]) in allowed]
+
+
 @guest_api
-def get_combination_table_settings_test(table_name_filter=None):
+def get_combination_table_settings_test(table_name_filter: str | None=None):
     by_doc = _get_cached_combination_table_settings_by_doc(table_name_filter)
 
     results = {}
@@ -168,7 +183,9 @@ def get_combination_table_settings_test(table_name_filter=None):
             results.setdefault(table_name, []).append({
                 "settings_doc": entry["settings_doc"],
                 "label": entry["label"],
-                "grouped_units": entry["grouped_units"],
+                "grouped_units": _scope_groups_to_user(
+                    entry["grouped_units"], get_combination_table_settings_test
+                ),
                 "combination_settings": combo,
             })
     return results
@@ -190,9 +207,12 @@ def get_combination_table_settings_test(table_name_filter=None):
 # function. Fixed by moving the cache down to the shared raw-by-doc builder
 # itself, below, so both shapes always hit the same cache entry.)
 @guest_api
-def get_combination_table_settings_1(table_name_filter=None):
+def get_combination_table_settings_1(table_name_filter: str | None=None):
     by_doc = _get_cached_combination_table_settings_by_doc(table_name_filter)
-    return list(by_doc.values())
+    return [
+        {**e, "grouped_units": _scope_groups_to_user(e["grouped_units"], get_combination_table_settings_1)}
+        for e in by_doc.values()
+    ]
 
 
 # Cache sits HERE (not in get_combination_table_settings_test, where it used
@@ -337,7 +357,7 @@ def get_number_card_settings():
             setting.name
         )
 
-        grouped = resolve_grouped_units(doc)
+        grouped = _scope_groups_to_user(resolve_grouped_units(doc), get_number_card_settings)
         units = list(dict.fromkeys(g["unit"] for g in grouped if g.get("unit")))
         cost_centers = list(dict.fromkeys(cc for g in grouped for cc in g.get("cost_centers", [])))
         cost_centers_erp = list(dict.fromkeys(cc for g in grouped for cc in g.get("cost_centers_erp", [])))

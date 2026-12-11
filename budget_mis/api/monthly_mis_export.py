@@ -10,7 +10,7 @@ from frappe.utils import flt
 
 
 @frappe.whitelist()
-def export_monthly_mis(financial_year, month, export_format="excel", show_full_numbers=0):
+def export_monthly_mis(financial_year: str | int | None, month: str | int | None, export_format: str | None = "excel", show_full_numbers: str | int | bool | None = 0):
     """Fetches the same current/previous-year actuals ONCE (group_actuals_ytd) and reuses it across both get_unit_wise_actuals_breakup (foundation_consolidated.py, imported here as get_unit_wise_plan) and get_monthly_mis_break_up (monthly_mis.py) to render the whole Monthly MIS report as a styled Excel workbook or a PDF of rendered slide HTML - show_full_numbers toggles between whole rupees and Cr (crore, /10,000,000) display scaling throughout."""
     show_full_numbers = int(show_full_numbers or 0)
     try:

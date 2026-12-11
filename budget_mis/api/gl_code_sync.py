@@ -60,7 +60,7 @@ def _fetch_gl_account_masters_raw():
 # /head_of_expense/sub_head_of_expense on a match) - this is purely an
 # add-what's-missing sync, confirmed as the explicit requirement (no
 # duplicates, no clobbering of already-classified codes).
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def sync_missing_expenses_line_items():
 	if "System Manager" not in frappe.get_roles():
 		frappe.throw(

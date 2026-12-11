@@ -77,6 +77,12 @@ def is_admin_tier():
 	return is_finance_admin()
 
 
+def _is_full_reader():
+	"""Only System Manager/Administrator may read NON-budget doctypes (Error Log, Communication,
+	...). Finance MIS Admin is admin-tier for budget data only."""
+	return frappe.session.user == "Administrator" or "System Manager" in frappe.get_roles()
+
+
 def _budget_doctype(doctype):
 	return doctype in ALLOWED_DOCTYPES or frappe.db.get_value("DocType", doctype, "module") in BUDGET_MODULES
 
@@ -90,7 +96,7 @@ def _require_allowed_doctype(doctype, write=False):
 	elif doctype in SECRET_DOCTYPES or not frappe.db.exists("DocType", doctype):
 		allowed = False
 	else:
-		allowed = is_admin_tier() or _budget_doctype(doctype)
+		allowed = _is_full_reader() or _budget_doctype(doctype)
 	if not allowed:
 		frappe.throw(_("{0} is not available to the assistant").format(doctype), frappe.PermissionError)
 
@@ -100,14 +106,14 @@ def _can_read_doctype(doctype):
 		_require_allowed_doctype(doctype)
 	except frappe.PermissionError:
 		return False
-	return is_admin_tier() or bool(frappe.has_permission(doctype, ptype="read"))
+	return _is_full_reader() or (is_admin_tier() and _budget_doctype(doctype)) or bool(frappe.has_permission(doctype, ptype="read"))
 
 
 def list_doctypes():
 	"""Doctypes the assistant may read for this user - its grounding for "what data exists
 	here". Admin tier: every readable doctype; others: the budget_mis doctypes they have
 	read permission on."""
-	if is_admin_tier():
+	if _is_full_reader():
 		names = frappe.get_all("DocType", filters={"istable": 0, "issingle": 0}, pluck="name")
 	else:
 		names = frappe.get_all(
@@ -147,7 +153,7 @@ def list_reports(search=None):
 		doc = frappe.get_doc("Report", r.name)
 		if not doc.is_permitted() or not frappe.has_permission(r.ref_doctype, "report"):
 			continue
-		if not is_admin_tier() and not _can_read_doctype(r.ref_doctype):
+		if not _is_full_reader() and not _can_read_doctype(r.ref_doctype):
 			continue
 		out.append(dict(r))
 	return out
@@ -243,6 +249,7 @@ def propose_guide_point(point, reason):
 		frappe.throw(_("A point is required."))
 	if not reason:
 		frappe.throw(_("A reason is required - explain what prompted this suggestion."))
+	point, reason = point[:1000], reason[:1000]
 
 	if frappe.db.exists("AI Assistant Guide", PROPOSED_GUIDE_SECTION_TITLE):
 		section = frappe.get_doc("AI Assistant Guide", PROPOSED_GUIDE_SECTION_TITLE)
@@ -297,6 +304,19 @@ def list_users(filters=None, limit=20):
 	return users
 
 
+def _clean_csv(value):
+	"""Normalise a model-supplied unit/cost_center/location_code filter to a clean
+	comma-separated string, or None when it holds no real value. Without this, a value like
+	"," is truthy (so the scoping branches below think a unit was picked) but splits to an
+	empty set, which passes the subset check and then reaches the report as "no filter" -
+	org-wide data for a restricted user."""
+	if value is None:
+		return None
+	items = value if isinstance(value, (list, tuple, set)) else str(value).split(",")
+	cleaned = [str(i).strip() for i in items if str(i).strip()]
+	return ",".join(cleaned) or None
+
+
 def get_budget_summary(financial_year=None, unit=None, operating_unit=None, cost_center=None, location_code=None):
 	"""The authoritative aggregate budget total for a financial year -
 	built the same way the Budget Summary page computes its grand total
@@ -328,6 +348,9 @@ def get_budget_summary(financial_year=None, unit=None, operating_unit=None, cost
 		financial_year = frappe.db.get_single_value("Master Settings", "current_financial_year")
 	if not financial_year:
 		frappe.throw(_("No financial year was given, and none is set as current in Master Settings."))
+
+	unit, cost_center, location_code = _clean_csv(unit), _clean_csv(cost_center), _clean_csv(location_code)
+	operating_unit = str(operating_unit).strip() if operating_unit else None
 
 	if unit and operating_unit:
 		frappe.throw(_("Pass either unit or operating_unit, not both."))
@@ -550,6 +573,9 @@ def get_actuals_summary(financial_year=None, month=None, unit=None, operating_un
 	month = str(month).strip().lower()
 	if month not in MONTHS_IN_ORDER:
 		frappe.throw(_("Invalid month '{0}'. Use a full month name, April through March.").format(month))
+
+	unit, cost_center, location_code = _clean_csv(unit), _clean_csv(cost_center), _clean_csv(location_code)
+	operating_unit = str(operating_unit).strip() if operating_unit else None
 
 	if unit and operating_unit:
 		frappe.throw(_("Pass either unit or operating_unit, not both."))
@@ -789,12 +815,22 @@ def get_monthly_mis_summary(financial_year=None, month=None, section=None, table
 			))
 		table_name_filter = ",".join(section_tables)
 
-	cache_key = f"budget_mis:ai_monthly_mis_summary:{financial_year}:{month}:{table_name_filter or ''}"
+	# Scope to the caller's own units; the cache is per-user for restricted users so one
+	# user's scoped result is never served to another (CLAUDE.md trap #3).
+	from budget_mis.utils import get_allowed_units
+
+	scoped = get_allowed_units() is not None
+	cache_key = (
+		f"budget_mis:ai_monthly_mis_summary:{'u:' + frappe.session.user if scoped else 'all'}:"
+		f"{financial_year}:{month}:{table_name_filter or ''}"
+	)
 	cached = frappe.cache().get_value(cache_key)
 	if cached is not None:
 		return cached
 
-	break_up = get_monthly_mis_break_up(financial_year, month, table_name_filter) or {}
+	break_up = get_monthly_mis_break_up(
+		financial_year, month, table_name_filter, _force_scope_to_allowed_units=scoped
+	) or {}
 
 	# Real ERP head names come through with inconsistent internal spacing
 	# (e.g. "OPERATING  EXPENSES", double space) - collapsed here the same
@@ -911,12 +947,17 @@ def export_to_excel(title, columns, rows):
 
 	wb = openpyxl.Workbook()
 	ws = wb.active
-	ws.title = (str(title or "Export"))[:31] or "Export"
+	ws.title = "".join(ch for ch in str(title or "Export") if ch not in "\\/*?:[]'")[:31].strip() or "Export"
 	ws.append([str(c) for c in columns])
 	for row in rows:
 		ws.append(list(row) if isinstance(row, (list, tuple)) else [row])
 	for i, _col in enumerate(columns, start=1):
 		ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = 22
+
+	# Cell text comes from model-assembled rows that may echo ERP/DB text: no live formulas.
+	from budget_mis.api.drilldown_export import neutralize_formulas
+
+	neutralize_formulas(wb)
 
 	import io
 	buf = io.BytesIO()
@@ -933,11 +974,14 @@ def export_to_excel(title, columns, rows):
 	log = frappe.get_doc({
 		"doctype": "AI Assistant Export",
 		"user": frappe.session.user,
-		"title": title or "Export",
+		"title": str(title or "Export")[:140],
 	})
 	log.insert(ignore_permissions=True)
 
-	file_name = f"{(title or 'export').strip().replace(' ', '_')}.xlsx"
+	import re
+
+	safe_title = re.sub(r"[^A-Za-z0-9._-]+", "_", str(title or "export").strip()).strip("._") or "export"
+	file_name = f"{safe_title[:80]}.xlsx"
 	file_doc = save_file(file_name, buf.getvalue(), "AI Assistant Export", log.name, is_private=1)
 
 	return {

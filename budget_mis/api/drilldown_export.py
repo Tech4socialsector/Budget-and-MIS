@@ -48,7 +48,7 @@ MUTED_FG = "6B7280"
 
 
 @frappe.whitelist()
-def export_drilldown(payload, export_format="excel"):
+def export_drilldown(payload: str | list | dict | None, export_format: str | None = "excel"):
     payload = frappe.parse_json(payload) if isinstance(payload, str) else (payload or {})
     payload = frappe._dict(payload)
     columns = payload.get("columns") or []

@@ -110,8 +110,22 @@ def clear_expense_lookup_caches(doc=None, method=None):
 
 
 # Builds the head/sub-head/item budget tree for a financial year by merging Finance Budget Amounts into the Import Templates schema.
+def _clean_units(units):
+    """Normalise a request-supplied units value to a comma-joined string of
+    non-empty names, or None. Without this, units="," (truthy, but parses to
+    no units) skips require_unit_access (which no-ops on an empty set) AND
+    the downstream `if units` filter, returning org-wide data."""
+    if not units:
+        return None
+    if isinstance(units, str):
+        parts = [u.strip() for u in units.split(",")]
+    else:
+        parts = [str(u).strip() for u in units]
+    return ",".join(p for p in parts if p) or None
+
+
 @guest_api
-def get_budget_summary(financial_year=None, units=None, cost_center=None, location_code=None, template_name="Budget Templat Master"):
+def get_budget_summary(financial_year: str | int | None = None, units: str | list | None = None, cost_center: str | list | None = None, location_code: str | list | None = None, template_name: str | None = "Budget Templat Master"):
 
     if not financial_year:
         frappe.throw("Financial Year is required")
@@ -123,6 +137,7 @@ def get_budget_summary(financial_year=None, units=None, cost_center=None, locati
     # units=None intentionally to get an already-scoped, admin-configured
     # result and must not be narrowed by the current session user.
     if is_direct_http_call(get_budget_summary):
+        units = _clean_units(units)
         if units:
             require_unit_access(units)
         else:
@@ -367,11 +382,11 @@ def get_budget_summary(financial_year=None, units=None, cost_center=None, locati
 # Builds the budget-only head/sub-head/item YTD tree (April through the given month) from Finance Budget Amounts - this is NOT actuals data despite the name; the real actuals come from group_actuals_ytd and the two are only merged together one level up, in get_combined_actuals.
 @guest_api
 def get_budget_ytd_by_sequence(
-    financial_year=None,
-    units=None,
-    cost_center=None,
-    location_code=None,
-    month=None
+    financial_year: str | int | None = None,
+    units: str | list | None = None,
+    cost_center: str | list | None = None,
+    location_code: str | list | None = None,
+    month: str | int | None = None
 ):
 
     if not financial_year:
@@ -384,6 +399,7 @@ def get_budget_ytd_by_sequence(
     # units=None intentionally to get an already-scoped, admin-configured
     # result and must not be narrowed by the current session user.
     if is_direct_http_call(get_budget_ytd_by_sequence):
+        units = _clean_units(units)
         if units:
             require_unit_access(units)
         else:
@@ -575,6 +591,7 @@ def _resolve_export_units(units):
     units at all falls back to exactly the caller's allowed set (None for
     an unrestricted admin). Returns the resolved units string (or None for
     "no restriction"), or a sentinel meaning "nothing to show"."""
+    units = _clean_units(units)
     if units:
         require_unit_access(units)
         return units
@@ -939,10 +956,10 @@ def _write_budget_sheet(wb, sheet_title, data, financial_year, first_sheet=False
 # Builds the Budget Summary Excel workbook (one consolidated sheet, plus one sheet per cost-center/location combo when specific units are selected).
 @frappe.whitelist()
 def export_phase_sheet_excel(
-    financial_year=None,
-    units=None,
-    cost_center=None,
-    location_code=None
+    financial_year: str | int | None = None,
+    units: str | list | None = None,
+    cost_center: str | list | None = None,
+    location_code: str | list | None = None
 ):
 
     import io

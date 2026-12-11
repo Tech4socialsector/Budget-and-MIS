@@ -9,23 +9,18 @@
 | Data scope | `Finance user access` maps a user to Units / Cost Centers / Location Codes. `get_allowed_units()` / `get_allowed_cost_centers()` / `get_allowed_location_codes()` return `None` (unrestricted) or a list (only these; `[]` means nothing). |
 | Admin-only features | Trial Balance Check, Combination Reconciliation, ERP Actuals, Data Import, Foundation Consolidated and Settings & Master Data. Their tiles are hidden by `App Module Setting.restrict_by_role`, **and** their endpoints check the role on the server. |
 | Doctype permissions | Financial and configuration doctypes (ERP Data, ERP Credentials, Opening Balance, Monthly Adjustment, ERP Actuals Call Log) are System Manager only, so they can't be read through `/api/resource/...` by anyone else. |
-| Responses | Endpoints decorated with `@guest_api` are AES-GCM encrypted in transit (`response_crypto.py`) when called directly over HTTP. The key ships to the browser, so this only hides data from casual viewing in the Network tab. It is **not** access control. |
+| Responses | Endpoints decorated with `@guest_api` are AES-GCM encrypted in transit (`response_crypto.py`) when called directly over HTTP. The key is **not in any source or JS bundle**: it comes from `site_config.json` (`budget_mis_response_key`, 64 hex chars; if unset it is derived per site from the site's `encryption_key`) and is handed to logged-in browsers by `get_response_key` (login required, `no-store`). Rotate with `bench --site SITE set-config budget_mis_response_key $(openssl rand -hex 32)`; open tabs re-fetch it on reload. This still only hides data from the Network tab of someone who is already logged in. It is **not** access control. |
 | Data at rest | `ERP Data.response_json` is encrypted with the site's own `encryption_key` (from `site_config.json`; never sent to the browser). |
 | CSRF | `www/budget_mis.py` puts the session CSRF token into the page (`no_cache = 1`); `fetch()`-based calls send `X-Frappe-CSRF-Token`. |
 
-### `@guest_api` and testing mode
+### `@guest_api`
 
-`@guest_api` registers an endpoint with `allow_guest=True` and then calls
-`require_login()`:
-
-- **Normally:** guests are rejected.
-- **While ERP Credentials → Testing Mode is on:** guests are allowed and
-  encryption is off. This exists for Postman testing.
-
-Testing mode turns itself off after **Testing Mode Duration** (default 60
-minutes; the `expire_testing_mode` job also runs hourly). **Never leave it
-on in production.** Endpoints that also check System Manager stay closed
-to guests even in testing mode.
+`@guest_api` registers an endpoint with `allow_guest=True` (so Frappe dispatches
+to it) and then calls `require_login()`, which **always** rejects guests. There
+is no testing or bypass mode. To call an endpoint from Postman, send an API
+key/secret (`Authorization: token <key>:<secret>`) for a real user; responses
+to direct calls are AES-GCM encrypted. Endpoints that also check System Manager
+or unit scope enforce them for every user, including via `/api/v2/method/...`.
 
 ## Checklist for a new or changed endpoint
 

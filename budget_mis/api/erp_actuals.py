@@ -28,7 +28,7 @@ ACTUALS_CACHE_TTL = 15 * 60
 # real get/set/lock dance exactly as before, so this adds zero behavior
 # change to the actual caching/single-flight guarantee, only observability.
 @guest_api
-def get_actuals_from_erp_month_wise(fiscal_year, accounting_period):
+def get_actuals_from_erp_month_wise(fiscal_year: str | int | None, accounting_period: str | int | None):
     # Raw, unscoped PeopleSoft rows (and a live ERP call on a cache miss):
     # System Manager only when called directly over HTTP.
     require_system_manager_on_direct_call(get_actuals_from_erp_month_wise)
@@ -275,7 +275,7 @@ def _scope_rows_to_allowed_units(rows, fn):
 # * ==============================================================  PeopleSoft API - Testing server  =====================================================================================
 # Legacy/unused-in-anger sibling of fetch_actuals_ytd below: same month-wise-then-filter-to-YTD shape but does NOT merge in Monthly Adjustment rows (no get_monthly_adjustments call) - kept only for whatever still points at the old "Testing server" PeopleSoft path.
 @guest_api
-def fetch_actuals_ytd_legacy(fiscal_year, accounting_period):
+def fetch_actuals_ytd_legacy(fiscal_year: str | int | None, accounting_period: str | int | None):
     try:
         fiscal_year = int(fiscal_year)
         accounting_period = int(accounting_period)
@@ -302,7 +302,7 @@ def fetch_actuals_ytd_legacy(fiscal_year, accounting_period):
 # * ==============================================================  PeopleSoft API - Prod, accounting period without opening balance  =====================================================================================
 # Raw (ungrouped) YTD actuals: takes fetch_actuals_month_wise's raw ERP rows, drops the opening-balance row (accounting_period == "0"), and merges in Monthly Adjustment rows via get_monthly_adjustments (the CUMULATIVE-to-date adjustments helper, not get_adjustments_month_wise's per-period version) - this is the production path find_unmapped_combinations and others call; fetch_actuals_ytd_legacy above is its Testing-server-only sibling without the adjustments merge.
 @guest_api
-def fetch_actuals_ytd(fiscal_year, accounting_period):
+def fetch_actuals_ytd(fiscal_year: str | int | None, accounting_period: str | int | None):
     try:
         month_wise = fetch_actuals_month_wise(fiscal_year, accounting_period)
     except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
@@ -343,7 +343,7 @@ def fetch_actuals_ytd(fiscal_year, accounting_period):
 # direct HTTP call - internal callers (group_actuals_by_dimension etc.)
 # keep seeing the full, unscoped result and filter it themselves later.
 @guest_api
-def fetch_actuals_month_wise(fiscal_year, accounting_period):
+def fetch_actuals_month_wise(fiscal_year: str | int | None, accounting_period: str | int | None):
     result = get_actuals_from_erp_month_wise(fiscal_year, accounting_period)
     if is_direct_http_call(fetch_actuals_month_wise):
         return {**result, "data": _scope_rows_to_allowed_units(result.get("data", []), fetch_actuals_month_wise)}
@@ -353,7 +353,7 @@ def fetch_actuals_month_wise(fiscal_year, accounting_period):
 # * ==============================================================  PeopleSoft API - grouped by business dimensions  =====================================================================================
 # erp_actuals' OWN group_actuals_by_dimension - distinct from grouped_actuals.py's function of the same name. This one collapses raw ERP month-wise rows to (business_unit, account/GL-code, deptid, operating_unit, accounting_period), summing posted_total_amt - no Expenses/GL code Mapping join yet (that join happens one level up, in group_actuals_month_wise below, which is what grouped_actuals.py's same-named function is actually built on top of).
 @guest_api
-def group_actuals_by_dimension(fiscal_year, accounting_period):
+def group_actuals_by_dimension(fiscal_year: str | int | None, accounting_period: str | int | None):
     try:
         month_wise = fetch_actuals_month_wise(fiscal_year, accounting_period)
     except (requests.exceptions.Timeout, requests.exceptions.ConnectionError):
@@ -407,7 +407,7 @@ def group_actuals_by_dimension(fiscal_year, accounting_period):
 # * ==============================================================  PeopleSoft API - GL-code level breakdown  =====================================================================================
 # erp_actuals' OWN group_actuals_by_gl_code - distinct from grouped_actuals.py's function of the same name. Built on top of group_actuals_month_wise (already GL-mapped/Expenses-joined, period-wise) and re-collapses by (unit, deptid, operating_unit, head/sub_head/type_of_expense, sequence_id, GL account), dropping the period dimension.
 @guest_api
-def group_actuals_by_gl_code(fiscal_year, accounting_period):
+def group_actuals_by_gl_code(fiscal_year: str | int | None, accounting_period: str | int | None):
     month_wise = group_actuals_month_wise(fiscal_year, accounting_period)
 
     if month_wise.get("status") != "success":
@@ -465,7 +465,7 @@ def group_actuals_by_gl_code(fiscal_year, accounting_period):
 # * ==============================================================  PeopleSoft API - grouped actuals (YTD, GL codes collapsed)  =====================================================================================
 # erp_actuals' OWN group_actuals_ytd - distinct from grouped_actuals.py's function of the same name. Also built on group_actuals_month_wise, but collapses all the way to one row per (unit, deptid, operating_unit, head/sub_head/type_of_expense, sequence_id) with the GL account AND accounting_period both dropped - the real actuals half of get_combined_actuals (phase_sheet.py), whose budget-only counterpart is get_budget_ytd_by_sequence.
 @guest_api
-def group_actuals_ytd(fiscal_year, accounting_period):
+def group_actuals_ytd(fiscal_year: str | int | None, accounting_period: str | int | None):
     month_wise = group_actuals_month_wise(fiscal_year, accounting_period)
 
     if month_wise.get("status") != "success":
@@ -526,7 +526,7 @@ def group_actuals_ytd(fiscal_year, accounting_period):
 # * ==============================================================  PeopleSoft API - grouped actuals, month-wise (Expenses / GL code Mapping join)  =====================================================================================
 # The real workhorse both group_actuals_by_gl_code and group_actuals_ytd above build on: takes group_actuals_by_dimension's raw per-GL-code rows, maps each GL account through "GL code Mapping" to its parent "Expenses" doc (head/sub_head/type_of_expense/sequence_id), and sums by (period, unit, deptid, operating_unit, account, ...expense fields) - a GL code with no mapping row, or whose mapped parent doesn't resolve to a real Expenses doc, is silently dropped from the output rather than erroring.
 @guest_api
-def group_actuals_month_wise(fiscal_year, accounting_period):
+def group_actuals_month_wise(fiscal_year: str | int | None, accounting_period: str | int | None):
     erp_response = group_actuals_by_dimension(fiscal_year, accounting_period)
 
     if "message" in erp_response:
@@ -641,7 +641,7 @@ ERP_ACTUALS_EXPORT_METHODS = {
 
 # Excel export for the ERP Actuals page: either exports client-supplied `rows` as-is (the table the user is already looking at), or re-fetches via fetch_actuals_ytd/fetch_actuals_month_wise keyed by method_key - the re-fetch path calls fn() as a plain internal Python call, so fn's own is_direct_http_call scoping never fires, meaning this function must (and does) re-scope the rows itself before writing the sheet.
 @frappe.whitelist()
-def export_actuals_excel(fiscal_year, accounting_period, rows=None, method_key=None):
+def export_actuals_excel(fiscal_year: str | int | None, accounting_period: str | int | None, rows: str | list | dict | None = None, method_key: str | None = None):
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill
     from openpyxl.utils import get_column_letter

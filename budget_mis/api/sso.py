@@ -5,9 +5,27 @@ from frappe.utils.oauth import get_oauth2_authorize_url, get_oauth_keys
 from frappe.utils.password import get_decrypted_password
 
 
-# Lists every enabled Social Login Key provider with a usable client_id/client_secret/base_url, each with its own ready-to-redirect-to auth_url - the JSON-API equivalent of frappe/www/login.py's own context.provider_logins (that file renders server-side Jinja context for Frappe's stock login page, not callable from a Vue SPA, so this mirrors its exact same filtering/field logic as a whitelisted method instead). Plain allow_guest (NOT the guest_api/require_login wrapper used elsewhere in this app) since this must be callable by a genuinely unauthenticated visitor on the real login page, not just in testing_mode - it returns only public OAuth redirect URLs, no budget data.
+# Lists every enabled Social Login Key provider with a usable client_id/client_secret/base_url, each with its own ready-to-redirect-to auth_url - the JSON-API equivalent of frappe/www/login.py's own context.provider_logins (that file renders server-side Jinja context for Frappe's stock login page, not callable from a Vue SPA, so this mirrors its exact same filtering/field logic as a whitelisted method instead). Plain allow_guest (NOT the guest_api/require_login wrapper used elsewhere in this app) since this must be callable by a genuinely unauthenticated visitor on the real login page, not just a logged-in session - it returns only public OAuth redirect URLs, no budget data.
+def _safe_redirect_path(redirect_to):
+    """Only same-site relative paths survive; anything else (absolute URL,
+    //host, /\\host, control chars) is dropped, since the post-login redirect
+    would otherwise send the freshly authenticated user to an attacker's site."""
+    if not isinstance(redirect_to, str):
+        return ""
+    value = redirect_to.strip()
+    if (
+        not value.startswith("/")
+        or value.startswith("//")
+        or "\\" in value
+        or any(ord(c) < 32 for c in value)
+    ):
+        return ""
+    return value
+
+
 @frappe.whitelist(allow_guest=True)
-def get_sso_providers(redirect_to=None):
+def get_sso_providers(redirect_to: str | None = None):
+    redirect_to = _safe_redirect_path(redirect_to)
     providers = frappe.get_all(
         "Social Login Key",
         filters={"enable_social_login": 1},

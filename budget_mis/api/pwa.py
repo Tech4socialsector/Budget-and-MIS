@@ -67,7 +67,7 @@ def _app_logo_cache_key(app_logo):
 
 
 @frappe.whitelist(allow_guest=True)
-def get_pwa_icon(size="512", maskable=None):
+def get_pwa_icon(size: str | int | None = "512", maskable: str | int | bool | None = None):
 	"""Resize Master Settings.app_logo into a square PNG at the requested
 	size for the PWA manifest (see get_pwa_manifest) - phones expect
 	specific icon sizes in specific formats, so the raw uploaded logo

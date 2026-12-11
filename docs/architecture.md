@@ -89,7 +89,7 @@ For how each report then calculates its figures, see
 | `budget_import.py`, `budget_import_template.py` | Budget template download and two-phase import (preview, then commit) |
 | `gl_code_sync.py` | Pulls missing GL accounts from PeopleSoft into `Expenses Line Items` (System Manager) |
 | `modules.py` | Role-filtered Home tiles / sidebar (`get_app_modules`) |
-| `response_crypto.py` | Response encryption, `is_direct_http_call`, testing mode |
+| `response_crypto.py` | Response encryption, `is_direct_http_call`, `require_login` |
 | `branding.py`, `icons.py`, `pwa.py`, `sso.py` | Branding, icons, PWA manifest / service worker, SSO provider list for login |
 
 ### Other backend folders
@@ -100,8 +100,7 @@ For how each report then calculates its figures, see
 - `utils.py`: `guest_api` decorator, `get_allowed_units` /
   `get_allowed_cost_centers` / `get_allowed_location_codes`,
   `require_unit_access`, `is_finance_admin`.
-- `startup.py`, `tasks.py`: cache-clearing doc events and the hourly
-  testing-mode expiry.
+- `startup.py`: cache-clearing doc events.
 - `www/budget_mis.py`: renders `/budget-mis`, with the per-session CSRF
   token and `no_cache`.
 
@@ -118,7 +117,6 @@ For how each report then calculates its figures, see
 - `website_route_rules`: `/budget-mis/*` and `/login` go to the Vue app.
 - `scheduler_events`:
   - every 5 minutes: `erp_data_sync.refresh_erp_data`;
-  - hourly: `tasks.expire_testing_mode`.
 - `doc_events`: clear caches when Overview number cards settings, Expenses
   or AI Assistant Guide change.
 - `fixtures`: `App Module Setting`, `AI Assistant Guide`.

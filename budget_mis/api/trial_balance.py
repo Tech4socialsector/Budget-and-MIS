@@ -99,7 +99,7 @@ MAIN_HEADS = [
 # just returns "failed" with an honest message (get_trial_balance_data's
 # own documented behavior).
 @guest_api
-def get_trial_balance_from_erp(fiscal_year, accounting_period):
+def get_trial_balance_from_erp(fiscal_year: str | int | None, accounting_period: str | int | None):
     if is_direct_http_call(get_trial_balance_from_erp) and "System Manager" not in frappe.get_roles():
         frappe.throw("Not permitted", frappe.PermissionError)
 
@@ -165,7 +165,7 @@ ADJUSTMENT_METHODS = [
 # category+adjustment_method) since no existing function exposes this
 # particular grouping.
 @guest_api
-def get_adjustment_breakup(financial_year, month):
+def get_adjustment_breakup(financial_year: str | int | None, month: str | int | None):
     if is_direct_http_call(get_adjustment_breakup) and "System Manager" not in frappe.get_roles():
         frappe.throw("Not permitted", frappe.PermissionError)
 
@@ -297,7 +297,7 @@ def _iter_ytd_adjustment_lines(financial_year, month):
 # row) and that method (or every method, for the Total column), summed per
 # cost center + location + GL code.
 @guest_api
-def get_adjustment_unit_drilldown(financial_year, month, unit=None, method=None):
+def get_adjustment_unit_drilldown(financial_year: str | int | None, month: str | int | None, unit: str | list | dict | None=None, method: str | None=None):
     if is_direct_http_call(get_adjustment_unit_drilldown) and "System Manager" not in frappe.get_roles():
         frappe.throw("Not permitted", frappe.PermissionError)
 
@@ -531,7 +531,7 @@ def _get_opening_balance_rows(fiscal_year):
 # System-Manager-only gating, since this is still real org-wide financial
 # data, just unprocessed.
 @guest_api
-def get_trial_balance_raw_from_erp(fiscal_year, accounting_period):
+def get_trial_balance_raw_from_erp(fiscal_year: str | int | None, accounting_period: str | int | None):
     if is_direct_http_call(get_trial_balance_raw_from_erp) and "System Manager" not in frappe.get_roles():
         frappe.throw("Not permitted", frappe.PermissionError)
 

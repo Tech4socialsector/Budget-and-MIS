@@ -248,11 +248,35 @@ def _retry_after_seconds(response):
 	return None
 
 
+def _validate_base_url(base_url):
+	"""Reject non-http(s) schemes and link-local/metadata/unspecified targets (SSRF to cloud
+	metadata services). Loopback/private hosts stay allowed for self-hosted models."""
+	import ipaddress
+	import socket
+	from urllib.parse import urlparse
+
+	parsed = urlparse(base_url or "")
+	if parsed.scheme not in ("http", "https") or not parsed.hostname:
+		return _("Base URL must start with http:// or https://")
+	try:
+		infos = socket.getaddrinfo(parsed.hostname, None)
+	except socket.gaierror:
+		return _("Base URL host could not be resolved.")
+	for info in infos:
+		ip = ipaddress.ip_address(info[4][0].split("%")[0])
+		if ip.is_link_local or ip.is_unspecified or ip.is_multicast or ip.is_reserved:
+			return _("Base URL points to a disallowed address.")
+	return None
+
+
 def _call_chat_completions(base_url, api_key, model, messages, tools=TOOL_SCHEMAS, retries_left=2):
 	import time
 
 	import requests
 
+	url_error = _validate_base_url(base_url)
+	if url_error:
+		raise AssistantConfigError(url_error)
 	url = base_url.rstrip("/") + "/chat/completions"
 	headers = {"Content-Type": "application/json"}
 	if api_key:
@@ -340,7 +364,7 @@ def _execute_tool_call(tool_call):
 
 
 @frappe.whitelist()
-def test_connection(base_url=None, model=None, api_key=None):
+def test_connection(base_url: str | None = None, model: str | None = None, api_key: str | None = None):
 	"""Admin-only "Test Connection" button on Master Settings. Tests the
 	values currently in the form (not yet saved) so an admin can check
 	Base URL/Model/API Key before committing them. If the API Key field
@@ -356,7 +380,16 @@ def test_connection(base_url=None, model=None, api_key=None):
 	base_url = (base_url or settings.ai_api_base_url or "").strip()
 	model = (model or settings.ai_model or "").strip()
 	if not api_key or set(api_key) == {"*"}:
+		# The saved key may only be sent to the saved URL - otherwise an admin could
+		# point Base URL at a server they control and receive the stored key.
+		saved_url = (settings.ai_api_base_url or "").strip().rstrip("/")
+		if base_url.rstrip("/") != saved_url:
+			return {"ok": False, "message": _("Enter the API Key to test a different Base URL.")}
 		api_key = settings.get_password("ai_api_key", raise_exception=False)
+
+	url_error = _validate_base_url(base_url)
+	if url_error:
+		return {"ok": False, "message": url_error}
 
 	if not base_url or not model:
 		return {"ok": False, "message": _("Base URL and Model are both required.")}
@@ -381,8 +414,8 @@ def test_connection(base_url=None, model=None, api_key=None):
 		return {"ok": False, "message": _("Unexpected error: {0}").format(str(e))}
 
 
-@frappe.whitelist()
-def send_message(messages, message):
+@frappe.whitelist(methods=["POST"])
+def send_message(messages: str | list | dict | None, message: str | None):
 	"""messages: prior conversation as a JSON list of {role, content} dicts
 	(frontend-owned, no server-side session). message: the new user text.
 	Returns {reply, messages}."""
@@ -401,13 +434,19 @@ def send_message(messages, message):
 
 	if isinstance(messages, str):
 		messages = json.loads(messages) if messages else []
-	messages = list(messages or [])
+	# History is client-supplied: keep only plain user/assistant text turns, so a forged
+	# "system"/"tool" message or tool_calls entry can't be replayed to the model as trusted.
+	messages = [
+		{"role": m["role"], "content": m["content"]}
+		for m in (messages or [])
+		if isinstance(m, dict) and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)
+	]
 	# Cap replayed history so cost/latency stay bounded regardless of how
 	# long the conversation has run - keep only the most recent turns.
 	if len(messages) > MAX_HISTORY_MESSAGES:
 		messages = messages[-MAX_HISTORY_MESSAGES:]
 
-	messages.append({"role": "user", "content": message})
+	messages.append({"role": "user", "content": str(message or "")[:4000]})
 
 	bot_name = settings.ai_bot_name or "Assistant"
 	system_prompt = _build_system_prompt(bot_name)

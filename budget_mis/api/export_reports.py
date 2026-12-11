@@ -1,6 +1,7 @@
 import io
 import base64
 import json
+import re
 
 import frappe
 from openpyxl import Workbook
@@ -71,7 +72,22 @@ def _is_consolidated(entry):
             or (entry.get("table_name") or "").upper() == "CONSOLIDATED")
 
 
+# Only the formulas this module writes itself (=SUM(E5:G5), =E5+E9+...) may stay
+# live; any other "="-prefixed string came from request JSON and is turned back
+# into plain text (spreadsheet formula injection, e.g. =HYPERLINK / DDE).
+_OWN_FORMULA = re.compile(r"^=(?:SUM\([A-Z]{1,2}\d+:[A-Z]{1,2}\d+\)|[A-Z]{1,2}\d+(?:\+[A-Z]{1,2}\d+)*)$")
+
+
+def _neutralize_foreign_formulas(wb):
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for cell in row:
+                if cell.data_type == "f" and not _OWN_FORMULA.match(str(cell.value)):
+                    cell.data_type = "s"
+
+
 def _wb_to_b64(wb):
+    _neutralize_foreign_formulas(wb)
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
@@ -1300,8 +1316,8 @@ def _sheet_be(wb, be_data, fy, plan_label, est_label, org="Azim Premji Foundatio
 
 # Renders the Foundation Consolidated "PPT"/metrics tab as a single-sheet Excel workbook from CLIENT-SUPPLIED ppt_rows/prev_ppt_rows JSON (already computed and displayed in the Vue page) rather than recomputing the figures server-side - the export always matches exactly what's on screen, but also means this endpoint trusts whatever JSON the browser sends rather than being its own source of truth.
 @frappe.whitelist()
-def export_ppt(financial_year, ppt_rows, prev_ppt_rows,
-               budget_label, est_label, prev_budget_label, prev_est_label):
+def export_ppt(financial_year: str | int | None, ppt_rows: str | list | dict | None, prev_ppt_rows: str | list | dict | None,
+               budget_label: str | None, est_label: str | None, prev_budget_label: str | None, prev_est_label: str | None):
     fy = financial_year or "2025-26"
     wb = Workbook(); wb.remove(wb.active)
     _sheet_ppt(wb,
@@ -1313,7 +1329,7 @@ def export_ppt(financial_year, ppt_rows, prev_ppt_rows,
 
 # Same client-supplied-JSON export pattern as export_ppt above, for the "Summary INR" tab - no server-side recomputation, just renders summary_data (whatever the Vue page already fetched/displayed) into an Excel sheet via _sheet_summary_inr.
 @frappe.whitelist()
-def export_summary_inr(financial_year, summary_data):
+def export_summary_inr(financial_year: str | int | None, summary_data: str | list | dict | None):
     fy = financial_year or "2025-26"
     wb = Workbook(); wb.remove(wb.active)
     _sheet_summary_inr(wb, json.loads(summary_data), fy)
@@ -1322,7 +1338,7 @@ def export_summary_inr(financial_year, summary_data):
 
 # Same client-supplied-JSON export pattern, for the Headcount tab - headcount_data is the raw payload the frontend already holds (e.g. from get_headcount_with_plan_data), rendered as-is via _sheet_headcount.
 @frappe.whitelist()
-def export_headcount(financial_year, headcount_data):
+def export_headcount(financial_year: str | int | None, headcount_data: str | list | dict | None):
     fy  = financial_year or "2025-26"
     raw = json.loads(headcount_data)
     wb  = Workbook(); wb.remove(wb.active)
@@ -1332,7 +1348,7 @@ def export_headcount(financial_year, headcount_data):
 
 # Same client-supplied-JSON export pattern, for the "Annual Budget Consolidated" tab - renders annual_data as-is via _sheet_annual.
 @frappe.whitelist()
-def export_annual(financial_year, annual_data):
+def export_annual(financial_year: str | int | None, annual_data: str | list | dict | None):
     fy = financial_year or "2025-26"
     wb = Workbook(); wb.remove(wb.active)
     _sheet_annual(wb, json.loads(annual_data), fy)
@@ -1341,7 +1357,7 @@ def export_annual(financial_year, annual_data):
 
 # Same client-supplied-JSON export pattern, for the Estimate Consolidated tab - renders estimate_data as-is via _sheet_estimate.
 @frappe.whitelist()
-def export_estimate(financial_year, estimate_data):
+def export_estimate(financial_year: str | int | None, estimate_data: str | list | dict | None):
     fy = financial_year or "2025-26"
     wb = Workbook(); wb.remove(wb.active)
     _sheet_estimate(wb, json.loads(estimate_data), fy)
@@ -1350,7 +1366,7 @@ def export_estimate(financial_year, estimate_data):
 
 # Same client-supplied-JSON export pattern, for the Budget-and-Estimate tab - _fy_labels derives the current/estimate-year display labels server-side (the one piece NOT taken from the client payload) before rendering be_data via _sheet_be.
 @frappe.whitelist()
-def export_budget_estimate(financial_year, be_data):
+def export_budget_estimate(financial_year: str | int | None, be_data: str | list | dict | None):
     fy     = financial_year or "2025-26"
     labels = _fy_labels(fy)
     wb     = Workbook(); wb.remove(wb.active)
@@ -1466,7 +1482,7 @@ def _sheet_budget_vs_actual(wb, heads, fy, month):
 
 # Same client-supplied-JSON export pattern as the other export_* endpoints, but for the Budget vs Actual page specifically - heads_data is expected to be the exact get_combined_actuals-shaped tree that page already rendered (see _sheet_budget_vs_actual's own docstring for the field mapping), not independently fetched/recomputed here.
 @frappe.whitelist()
-def export_budget_vs_actual(financial_year, month, heads_data):
+def export_budget_vs_actual(financial_year: str | int | None, month: str | int | None, heads_data: str | list | dict | None):
     fy = financial_year or "2025-26"
     wb = Workbook(); wb.remove(wb.active)
     _sheet_budget_vs_actual(wb, json.loads(heads_data), fy, month or "March")
@@ -1475,11 +1491,11 @@ def export_budget_vs_actual(financial_year, month, heads_data):
 
 # Combines every Foundation Consolidated tab's own export_* sheet-builder (_sheet_ppt/_sheet_summary_inr/_sheet_headcount/_sheet_annual/_sheet_estimate/_sheet_be) into ONE multi-sheet workbook - same client-supplied-JSON-per-tab pattern as the individual export_* endpoints above, just all six payloads in a single request/response instead of six separate downloads.
 @frappe.whitelist()
-def export_all(financial_year,
-               ppt_rows, prev_ppt_rows,
-               budget_label, est_label, prev_budget_label, prev_est_label,
-               summary_data, headcount_data,
-               annual_data, estimate_data, be_data):
+def export_all(financial_year: str | int | None,
+               ppt_rows: str | list | dict | None, prev_ppt_rows: str | list | dict | None,
+               budget_label: str | None, est_label: str | None, prev_budget_label: str | None, prev_est_label: str | None,
+               summary_data: str | list | dict | None, headcount_data: str | list | dict | None,
+               annual_data: str | list | dict | None, estimate_data: str | list | dict | None, be_data: str | list | dict | None):
     fy     = financial_year or "2025-26"
     labels = _fy_labels(fy)
     wb     = Workbook(); wb.remove(wb.active)

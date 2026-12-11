@@ -40,8 +40,8 @@ def list_pending_guide_suggestions():
 	return rows
 
 
-@frappe.whitelist()
-def approve_guide_suggestion(parent, row_name):
+@frappe.whitelist(methods=["POST"])
+def approve_guide_suggestion(parent: str, row_name: str | int):
 	_require_guide_write_permission()
 	doc = frappe.get_doc("AI Assistant Guide", parent)
 	point_row = next((p for p in doc.points if p.name == row_name), None)
@@ -53,8 +53,8 @@ def approve_guide_suggestion(parent, row_name):
 	return {"status": "approved"}
 
 
-@frappe.whitelist()
-def reject_guide_suggestion(parent, row_name):
+@frappe.whitelist(methods=["POST"])
+def reject_guide_suggestion(parent: str, row_name: str | int):
 	_require_guide_write_permission()
 	doc = frappe.get_doc("AI Assistant Guide", parent)
 	point_row = next((p for p in doc.points if p.name == row_name), None)

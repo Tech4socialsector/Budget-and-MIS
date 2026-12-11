@@ -1,7 +1,7 @@
 import frappe
 
 from budget_mis.utils import guest_api, get_allowed_units
-from budget_mis.api.response_crypto import is_direct_http_call
+from budget_mis.api.response_crypto import is_direct_http_call, resolve_scope_flag
 from budget_mis.api.helper import get_accounting_period_from_month, get_previous_financial_year, _safe_join, calculate_totals, calculate_grand_total, consolidate_actuals
 from budget_mis.api.grouped_actuals import group_actuals_ytd
 from budget_mis.api.number_card_settings import get_combination_table_settings_test, resolve_grouped_units_tree
@@ -10,7 +10,7 @@ from budget_mis.api.budget_actuals_combined import get_combined_actuals
 
 # Top-level Monthly MIS Breakup report: for each number-card table group, builds every entry's combined budget+actuals tree (one get_combined_actuals call per grouped unit), consolidates units together, appends a GRAND TOTAL row per entry and a CONSOLIDATED TOTAL (CAPEX/OPEX/overall) row per table group.
 @guest_api
-def get_monthly_mis_break_up(financial_year, month, table_name_filter=None, is_previous=None, _grouped_actuals_data=None, _force_scope_to_allowed_units=None):
+def get_monthly_mis_break_up(financial_year: str | int | None, month: str | int | None, table_name_filter: str | None=None, is_previous: bool | int | str | None=None, _grouped_actuals_data: list | dict | None=None, _force_scope_to_allowed_units: bool | int | str | None=None):
 
     if is_previous == 1:
         financial_year = get_previous_financial_year(financial_year)
@@ -37,10 +37,7 @@ def get_monthly_mis_break_up(financial_year, month, table_name_filter=None, is_p
     # under. A plain internal caller (no wrapper in between, like
     # get_monthly_mis_page_data's own direct fan-out) leaves this None and
     # falls back to its own (correct, False) is_direct_http_call check.
-    if _force_scope_to_allowed_units is not None:
-        scope_to_allowed_units = _force_scope_to_allowed_units
-    else:
-        scope_to_allowed_units = is_direct_http_call(get_monthly_mis_break_up)
+    scope_to_allowed_units = resolve_scope_flag(get_monthly_mis_break_up, _force_scope_to_allowed_units)
     allowed_units = get_allowed_units() if scope_to_allowed_units else None
 
     formatted = get_accounting_period_from_month(month, financial_year)
@@ -168,7 +165,7 @@ def get_monthly_mis_break_up(financial_year, month, table_name_filter=None, is_p
 # again for get_previous_financial_year(financial_year), as one HTTP round
 # trip instead of two.
 @guest_api
-def get_monthly_mis_break_up_with_prev_year(financial_year, month, table_name_filter=None):
+def get_monthly_mis_break_up_with_prev_year(financial_year: str | int | None, month: str | int | None, table_name_filter: str | None=None):
     scope = is_direct_http_call(get_monthly_mis_break_up_with_prev_year)
     current = get_monthly_mis_break_up(financial_year, month, table_name_filter, _force_scope_to_allowed_units=scope)
     previous = get_monthly_mis_break_up(
@@ -279,7 +276,7 @@ def _build_drilldown_node(tree_node, financial_year, month, grouped_actuals_data
 
 # Top-level entry point: for every card tagged under table_name_filter, resolves its full sub-item hierarchy (card -> sub-items -> ... -> cost-center+location pairs) with EVERY level's own actuals computed bottom-up from the same per-leaf get_combined_actuals calls get_monthly_mis_break_up already makes - no actuals are re-queried per level, only summed in memory - so a Vue drill-down UI can navigate from a card's total down to a single cost-center+location's line items without any further API calls.
 @guest_api
-def get_monthly_mis_drilldown_tree(financial_year, month, table_name_filter=None, is_previous=None, _grouped_actuals_data=None, _force_scope_to_allowed_units=None):
+def get_monthly_mis_drilldown_tree(financial_year: str | int | None, month: str | int | None, table_name_filter: str | None=None, is_previous: bool | int | str | None=None, _grouped_actuals_data: list | dict | None=None, _force_scope_to_allowed_units: bool | int | str | None=None):
 
     if is_previous == 1:
         financial_year = get_previous_financial_year(financial_year)
@@ -292,10 +289,7 @@ def get_monthly_mis_drilldown_tree(financial_year, month, table_name_filter=None
     # is_direct_http_call(<itself>) result down explicitly, since this
     # function's cmd-name check would otherwise silently miss a genuine
     # HTTP request dispatched under the wrapper's own name.
-    if _force_scope_to_allowed_units is not None:
-        scope_to_allowed_units = _force_scope_to_allowed_units
-    else:
-        scope_to_allowed_units = is_direct_http_call(get_monthly_mis_drilldown_tree)
+    scope_to_allowed_units = resolve_scope_flag(get_monthly_mis_drilldown_tree, _force_scope_to_allowed_units)
     allowed_units = get_allowed_units() if scope_to_allowed_units else None
 
     formatted = get_accounting_period_from_month(month, financial_year)
@@ -347,7 +341,7 @@ def get_monthly_mis_drilldown_tree(financial_year, month, table_name_filter=None
 # data needs - the drill-down tree is never built for tables nothing
 # navigates into.
 @guest_api
-def get_monthly_mis_page_data(financial_year, month, table_name_filter=None, drilldown_table_filter=None):
+def get_monthly_mis_page_data(financial_year: str | int | None, month: str | int | None, table_name_filter: str | None=None, drilldown_table_filter: str | None=None):
     previous_financial_year = get_previous_financial_year(financial_year)
 
     current_formatted = get_accounting_period_from_month(month, financial_year)
@@ -426,7 +420,7 @@ def get_monthly_mis_page_data(financial_year, month, table_name_filter=None, dri
 # (group_actuals_ytd) get_monthly_mis_page_data already made, so this is a
 # fast cache hit, not a second cold PeopleSoft round trip, under normal use.
 @guest_api
-def get_monthly_mis_prev_drilldown(financial_year, month, table_name_filter=None):
+def get_monthly_mis_prev_drilldown(financial_year: str | int | None, month: str | int | None, table_name_filter: str | None=None):
     previous_financial_year = get_previous_financial_year(financial_year)
     previous_formatted = get_accounting_period_from_month(month, previous_financial_year)
 

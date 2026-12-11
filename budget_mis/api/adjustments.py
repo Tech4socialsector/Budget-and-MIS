@@ -17,7 +17,7 @@ def _scope_rows_to_allowed_units(rows, fn):
 
 # Reads Monthly Adjustment docs for the given financial_year (up to month, if given) and returns one row per (unit, gl_code, location, cost_center, period) combination.
 @guest_api
-def get_adjustments_month_wise(financial_year=None, month=None):
+def get_adjustments_month_wise(financial_year: str | int | None=None, month: str | int | None=None):
 
     month_map = {
         "April": 1, "May": 2, "June": 3, "July": 4,
@@ -108,7 +108,7 @@ def get_adjustments_month_wise(financial_year=None, month=None):
 # into a single cumulative row per (unit, gl_code, location, cost_center)
 # instead of one row per period - used by fetch_actuals_ytd's YTD view.
 @guest_api
-def get_monthly_adjustments(financial_year=None, month=None):
+def get_monthly_adjustments(financial_year: str | int | None=None, month: str | int | None=None):
 
     month_map = {
         "April": 1, "May": 2, "June": 3, "July": 4,
