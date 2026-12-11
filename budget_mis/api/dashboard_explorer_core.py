@@ -237,6 +237,39 @@ def table_entries(settings_by_table):
 	return out
 
 
+def sub_item_entries(trees):
+	"""Entries for the sub-item overview number cards under each operating
+	unit's card, each labelled with its sub-item's title.
+
+	trees: resolve_grouped_units_tree() of each operating unit's card. A
+	sub-item covers its own rows and every card under it."""
+
+	def units_of(node):
+		out = list(node.get("grouped_units") or [])
+		for child in node.get("children") or []:
+			out += units_of(child)
+		return out
+
+	out = []
+	for tree in trees:
+		for child in tree.get("children") or []:
+			label = " ".join(str(child.get("label") or "").split())
+			if not label:
+				continue
+			for gu in units_of(child):
+				out.append(
+					{
+						"card": label,
+						"unit": gu.get("unit"),
+						"cost_centers": [c for c in gu.get("cost_centers") or [] if c],
+						"locations": [loc for loc in gu.get("locations") or [] if loc],
+						"cost_centers_erp": [c for c in gu.get("cost_centers_erp") or [] if c],
+						"locations_erp": [loc for loc in gu.get("locations_erp") or [] if loc],
+					}
+				)
+	return out
+
+
 class PairFinder:
 	"""Two finders as one: index = a * len(b.labels) + b_index, so a row's
 	state and sub operating unit travel as one number."""

@@ -31,17 +31,17 @@
 				<span class="cnt">{{ brk.rows.length }}</span>
 			</h3>
 			<div class="ex-by">
+				<span class="ex-byh">Break down by</span>
 				<div class="t-seg sm">
 					<button
-						v-for="p in brk.persps"
-						:key="p"
-						:class="{ on: p === brk.p }"
-						@click="bp = p"
+						v-for="k in brk.opts"
+						:key="k"
+						:class="{ on: k === brk.k }"
+						@click="bp = k"
 					>
-						{{ PERSPECTIVES[p].label }}
+						{{ FACETS[k].label }}
 					</button>
 				</div>
-				<span class="ex-byh">{{ PERSPECTIVES[brk.p].hint }}</span>
 			</div>
 			<div class="ex-scroll">
 				<table>
@@ -349,9 +349,11 @@ const stats = computed(() => {
 });
 
 // --- in a record: one perspective's next level ---------------------------------------
-// The levels a perspective lists that still split here; the first one is shown.
+// Every facet that still splits here, as on a figure's breakdown; it starts on
+// the next level of the page's perspective.
+const BY = ["ou", "subou", "state", "head", "sub", "type", "month", "loc", "cc"];
 const BRK_SUB = { subou: "ou", loc: "state", cc: "subou", sub: "head", type: "sub" };
-const bp = ref(props.perspective);
+const bp = ref("");
 const brkOpen = ref(false);
 const brk = computed(() => {
 	if (!props.staticRows) return null;
@@ -360,10 +362,10 @@ const brk = computed(() => {
 		k !== "q" &&
 		!one(k) &&
 		new Set(props.current.map((r) => r[k])).size > 1;
-	const persps = Object.keys(PERSPECTIVES).filter((p) => PERSPECTIVES[p].levels.some(splits));
-	if (!persps.length) return null;
-	const p = persps.includes(bp.value) ? bp.value : persps[0];
-	const k = PERSPECTIVES[p].levels.find(splits);
+	const opts = BY.filter(splits);
+	if (!opts.length) return null;
+	const first = (PERSPECTIVES[props.perspective] || PERSPECTIVES.org).levels.find(splits);
+	const k = opts.includes(bp.value) ? bp.value : first && opts.includes(first) ? first : opts[0];
 	const subKey = BRK_SUB[k] && !one(BRK_SUB[k]) ? BRK_SUB[k] : null;
 	const spend = sum(props.current, "a") || 1;
 	const rows = [...groupBy(props.current, k)].map(([v, rs]) => {
@@ -384,7 +386,7 @@ const brk = computed(() => {
 	nonStateLast(rows);
 	const mx = Math.max(1, ...rows.map((r) => r.a));
 	rows.forEach((r) => (r.w = Math.round((Math.max(r.a, 0) / mx) * BAR)));
-	return { p, persps, k, sub: subKey, rows };
+	return { opts, k, sub: subKey, rows };
 });
 
 // --- GL codes: the last level ------------------------------------------------

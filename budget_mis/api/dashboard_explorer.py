@@ -37,10 +37,14 @@ from budget_mis.api.dashboard_explorer_core import (
 	explorer_entries,
 	gl_breakup,
 	state_entries,
+	sub_item_entries,
 	table_entries,
 )
 from budget_mis.api.grouped_actuals import group_actuals_by_gl_mapping
-from budget_mis.api.number_card_settings import get_combination_table_settings_1
+from budget_mis.api.number_card_settings import (
+	get_combination_table_settings_1,
+	resolve_grouped_units_tree,
+)
 from budget_mis.utils import get_allowed_units, guest_api
 
 _FY_RE = re.compile(r"^(\d{4})-(\d{2})$")
@@ -53,9 +57,17 @@ def _states():
 	after a State record."""
 	settings = get_combination_table_settings_1(",".join(STATE_TABLES))
 	states = StateFinder(state_entries(settings, frappe.get_all("State", pluck="name")))
-	# Sub operating units: Monthly MIS's breakup tables, one per table.
+	# Sub operating units: Monthly MIS's breakup tables, one per table; where
+	# none matches, the sub-item overview number cards under the operating
+	# unit's own card.
+	trees = []
+	for card in get_combination_table_settings_1("Number Card"):
+		doc = frappe.get_cached_doc("Overview number cards settings", card["settings_doc"])
+		trees.append(resolve_grouped_units_tree(doc))
 	subs = StateFinder(
-		table_entries({t: get_combination_table_settings_1(t) for t in SUB_OU_TABLES}), fallback=""
+		table_entries({t: get_combination_table_settings_1(t) for t in SUB_OU_TABLES})
+		+ sub_item_entries(trees),
+		fallback="",
 	)
 	return PairFinder(states, subs)
 
@@ -272,7 +284,7 @@ def get_explorer_data(financial_year):
 
 	# Cache key built from the RESOLVED scope (developer-notes trap 3).
 	scope_key = "all" if allowed_units is None else ",".join(sorted(allowed_units))
-	cache_key = f"budget_mis:explorer5:{financial_year}:{scope_key}"
+	cache_key = f"budget_mis:explorer6:{financial_year}:{scope_key}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached is not None:
 		return cached

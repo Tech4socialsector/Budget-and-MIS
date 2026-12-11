@@ -9,6 +9,7 @@ from budget_mis.api.dashboard_explorer_core import (
 	explorer_entries,
 	gl_breakup,
 	state_entries,
+	sub_item_entries,
 	table_entries,
 )
 
@@ -238,6 +239,28 @@ class TestExplorerCore(unittest.TestCase):
 		self.assertEqual(both.of_budget(row), 1)
 		# Neither a state nor a table: Non State based (1) and none (2): 1 * 3 + 2.
 		self.assertEqual(both.of_budget({**row, "set_id": "U9"}), 5)
+
+	def test_sub_items_fill_in_where_no_table_matches(self):
+		gu = lambda u: {"unit": u, "cost_centers": [], "locations": []}  # noqa: E731
+		tree = {
+			"label": "Health",
+			"children": [
+				{
+					"label": " Clinics ",
+					"grouped_units": [gu("U5")],
+					"children": [{"grouped_units": [gu("U6")]}],
+				},
+				{"label": "", "grouped_units": [gu("U7")]},
+			],
+		}
+		blank = {"cost_centers": [], "cost_centers_erp": [], "locations": [], "locations_erp": []}
+		table = [{"card": "Hospital", "unit": "U6", **blank}]
+		subs = StateFinder(table + sub_item_entries([tree]), fallback="")
+		self.assertEqual(subs.labels, ["Hospital", "Clinics", ""])
+		row = {"cost_center": "C", "location_code": "L"}
+		self.assertEqual(subs.of_budget({**row, "set_id": "U5"}), 1)  # its sub-item
+		self.assertEqual(subs.of_budget({**row, "set_id": "U6"}), 0)  # the table wins
+		self.assertEqual(subs.of_budget({**row, "set_id": "U7"}), 2)  # unnamed: none
 
 	def test_states_follow_monthly_mis_state_cards(self):
 		blank = {"cost_centers": [], "cost_centers_erp": []}
