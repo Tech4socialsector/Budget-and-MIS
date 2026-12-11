@@ -68,6 +68,18 @@
 		</div>
 
 		<div class="flex flex-shrink-0 items-center gap-2">
+			<!-- Modules: every module, grouped as they were on the old Home page
+      (data/moduleMenu.js). Home itself is the Explore view now. -->
+			<Dropdown
+				v-if="moduleMenuOptions.length"
+				:options="moduleMenuOptions"
+				placement="bottom-end"
+			>
+				<Button variant="ghost" size="sm" aria-label="Modules">
+					<template #prefix><LucideIcon name="layout-grid" class="h-4 w-4" /></template>
+					Modules
+				</Button>
+			</Dropdown>
 			<!-- Opens the Cmd/Ctrl+K command palette (it also listens for the
       shortcut itself). -->
 			<Button
@@ -331,7 +343,7 @@ expand-and-fade is missed. */
 </style>
 
 <script setup>
-import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
+import { computed, defineAsyncComponent, h, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Avatar, Button, Dropdown } from "frappe-ui";
 import LucideIcon from "@/components/LucideIcon.vue";
@@ -351,6 +363,7 @@ import { profileModalOpen, openProfileSettings } from "@/data/profileModal";
 import { useGravatarUrl } from "@/utils/gravatar";
 import { appConfigResource } from "@/data/appConfig";
 import { flowAvailable, openFlow } from "@/data/flow";
+import { useModuleMenu } from "@/data/moduleMenu";
 
 const route = useRoute();
 const router = useRouter();
@@ -417,6 +430,21 @@ onMounted(() => {
 	if (!appConfigResource.data && !appConfigResource.loading) appConfigResource.fetch();
 });
 
+// The Modules menu: one group per section, each module with its own icon.
+const { groups: moduleGroups } = useModuleMenu();
+const moduleIcon = (name) => () =>
+	h(LucideIcon, { name: name || "layout-grid", class: "h-4 w-4" });
+const moduleMenuOptions = computed(() =>
+	moduleGroups.value.map((g) => ({
+		group: g.label,
+		items: g.items.map((i) => ({
+			label: i.label,
+			icon: moduleIcon(i.icon),
+			onClick: i.onClick,
+		})),
+	}))
+);
+
 const profileMenuOptions = computed(() => [
 	{
 		key: "me",
@@ -454,7 +482,6 @@ const profileMenuOptions = computed(() => [
 const ROUTE_LABELS = {
 	Home: "Home",
 	BudgetSummary: "Budget Summary",
-	BudgetDashboard: "Budget Dashboard",
 	FoundationConsolidated: "Foundation - Consolidated Budget",
 	MonthlyMis: "Monthly MIS",
 	ErpActuals: "ERP Actuals",

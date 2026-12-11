@@ -1,0 +1,139 @@
+/* TFSS style: Apple-like tables and controls for the Explore home page and
+   its popups. Neutral greys, white cards, ONE accent (the app's blue
+   #1E5FA8) for anything chosen or active. Figures carry no good/bad
+   colours. Everything is scoped under .tfss so other pages keep their
+   look. Sizes are rem so they follow the app's screen-aware root
+   font size (index.css). Dark mode follows the app's .dark class. */
+
+.tfss {
+	--t-canvas: #f5f5f7;
+	--t-card: #ffffff;
+	--t-border: #d2d2d7;
+	--t-border-hi: #a1a1a6;
+	--t-ink: #1d1d1f;
+	--t-body: #515154;
+	--t-sub: #6e6e73;
+	--t-hair: rgba(0, 0, 0, 0.08);
+	--t-field: rgba(0, 0, 0, 0.05);
+	--t-accent: #1e5fa8;
+	--t-accent-soft: rgba(30, 95, 168, 0.09);
+	--t-glass: rgba(255, 255, 255, 0.78);
+	--t-sh: 0 4px 24px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+	--t-sh-up: 0 12px 40px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.05);
+	--t-ease: cubic-bezier(0.25, 1, 0.5, 1);
+	--t-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica,
+		Arial, sans-serif;
+	font-family: var(--t-font);
+	color: var(--t-body);
+	-webkit-font-smoothing: antialiased;
+}
+.dark .tfss {
+	--t-canvas: #000000;
+	--t-card: #1c1c1e;
+	--t-border: #3a3a3c;
+	--t-border-hi: #636366;
+	--t-ink: #f5f5f7;
+	--t-body: #c7c7cc;
+	--t-sub: #8e8e93;
+	--t-hair: rgba(255, 255, 255, 0.1);
+	--t-field: rgba(255, 255, 255, 0.08);
+	--t-accent: #5b9be6;
+	--t-accent-soft: rgba(91, 155, 230, 0.16);
+	--t-glass: rgba(28, 28, 30, 0.78);
+	--t-sh: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+	--t-sh-up: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+.tfss *,
+.tfss *::before,
+.tfss *::after {
+	min-width: 0;
+}
+.tfss .t-num {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+/* ---- segmented control (tabs, perspectives) ---- */
+.tfss .t-seg {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	background: var(--t-field);
+	border-radius: 0.75rem;
+	max-width: 100%;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+.tfss .t-seg::-webkit-scrollbar {
+	display: none;
+}
+.tfss .t-seg button {
+	border: 0;
+	background: none;
+	font-size: 0.9375rem;
+	padding: 0.4rem 0.9rem;
+	border-radius: 0.6rem;
+	color: var(--t-body);
+	cursor: pointer;
+	white-space: nowrap;
+	min-height: 2.25rem;
+	flex-shrink: 0;
+}
+.tfss .t-seg button:hover {
+	color: var(--t-ink);
+}
+.tfss .t-seg button.on {
+	background: var(--t-card);
+	color: var(--t-ink);
+	font-weight: 600;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.tfss .t-seg.sm button {
+	font-size: 0.9375rem;
+	padding: 0.3rem 0.75rem;
+	min-height: 2rem;
+}
+.tfss .t-seg button:focus-visible,
+.tfss .t-btn:focus-visible {
+	outline: 2px solid var(--t-accent);
+	outline-offset: 2px;
+}
+
+/* ---- panels and cards ---- */
+.tfss .t-panel {
+	background: var(--t-card);
+	border: 1px solid var(--t-border);
+	border-radius: 1.375rem;
+	box-shadow: var(--t-sh);
+	padding: 1.25rem 1.5rem;
+}
+.tfss .t-btn {
+	border: 1px solid var(--t-hair);
+	background: var(--t-card);
+	border-radius: 999px;
+	padding: 0.4rem 0.9rem;
+	font-size: 0.9375rem;
+	cursor: pointer;
+	color: var(--t-ink);
+	min-height: 2.25rem;
+	white-space: nowrap;
+}
+.tfss .t-btn:hover {
+	color: var(--t-accent);
+	border-color: var(--t-accent);
+}
+.tfss .t-btn.primary {
+	background: var(--t-accent);
+	border-color: var(--t-accent);
+	color: #fff;
+	font-weight: 600;
+}
+.tfss .t-select {
+	background: var(--t-card);
+	border: 1px solid var(--t-hair);
+	border-radius: 0.625rem;
+	padding: 0.35rem 1.9rem 0.35rem 0.7rem;
+	font-size: 0.9375rem;
+	color: var(--t-ink);
+	min-height: 2.25rem;
+}

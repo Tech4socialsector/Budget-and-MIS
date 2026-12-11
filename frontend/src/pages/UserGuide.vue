@@ -289,6 +289,7 @@ const allowedModuleNames = computed(
 const visibleSections = computed(() =>
 	GUIDE_SECTIONS.filter((s) => {
 		if (s.systemManagerOnly) return !!appConfigResource.data?.can_manage_settings;
+		if (s.onlyIfDashboardRedirected && !isDashboardRedirected.value) return false;
 		return !s.moduleName || allowedModuleNames.value.has(s.moduleName);
 	})
 );

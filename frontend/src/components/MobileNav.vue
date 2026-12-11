@@ -1,5 +1,5 @@
 <template>
-	<!-- Phone bottom bar: Home, Budi, Search, Profile. Search opens the same
+	<!-- Phone bottom bar: Home, Modules, Budi, Search, Profile. Search opens the same
   command palette as the desktop top bar (every page and every Settings &
   Master Data list), so it also replaces the old Menu drawer. -->
 	<nav
@@ -13,6 +13,19 @@
 			<LucideIcon name="house" class="h-5 w-5" />
 			Home
 		</router-link>
+
+		<!-- Modules: every module, grouped as on the old Home page
+		(data/moduleMenu.js). Home itself is the Explore view now. -->
+		<button
+			v-if="moduleGroups.length"
+			type="button"
+			class="nav-item"
+			:class="showModules ? ACTIVE : IDLE"
+			@click="showModules = true"
+		>
+			<LucideIcon name="layout-grid" class="h-5 w-5" />
+			Modules
+		</button>
 
 		<!-- Budi via Frappe Flow (same availability check as the desktop top
 		bar's button): opens Flow's own chat panel. -->
@@ -62,6 +75,66 @@
 			Profile
 		</button>
 	</nav>
+
+	<!-- Modules sheet: the same grouped-sheet look as Profile below. -->
+	<Transition name="sheet-overlay">
+		<div
+			v-if="showModules"
+			class="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm"
+			@click.self="showModules = false"
+		>
+			<Transition name="sheet" appear>
+				<div
+					v-if="showModules"
+					class="absolute inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[1.75rem] bg-gray-100 px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-2.5 shadow-2xl dark:bg-gray-900"
+					role="dialog"
+					aria-label="Modules"
+				>
+					<div
+						class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-gray-300 dark:bg-gray-700"
+					/>
+					<section v-for="g in moduleGroups" :key="g.key" class="mt-4 first:mt-0">
+						<p
+							class="px-3 pb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+						>
+							{{ g.label }}
+						</p>
+						<div class="overflow-hidden rounded-2xl bg-white dark:bg-gray-800">
+							<template v-for="(item, i) in g.items" :key="item.key">
+								<div v-if="i" class="ml-14 h-px bg-gray-100 dark:bg-gray-700" />
+								<button
+									type="button"
+									class="sheet-row flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm text-gray-900 dark:text-gray-100"
+									@click="runModule(item)"
+								>
+									<span
+										class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-gray-500 text-white"
+									>
+										<LucideIcon
+											:name="item.icon || 'layout-grid'"
+											class="h-[1.0625rem] w-[1.0625rem]"
+										/>
+									</span>
+									<span class="min-w-0 flex-1">
+										<span class="block">{{ item.label }}</span>
+										<span
+											v-if="MODULE_BLURBS[item.name]"
+											class="block truncate text-xs text-gray-500 dark:text-gray-400"
+											>{{ MODULE_BLURBS[item.name] }}</span
+										>
+									</span>
+									<LucideIcon
+										:name="item.external ? 'external-link' : 'chevron-right'"
+										class="h-4 w-4 text-gray-300 dark:text-gray-600"
+									/>
+								</button>
+							</template>
+						</div>
+					</section>
+				</div>
+			</Transition>
+		</div>
+	</Transition>
 
 	<!-- Profile sheet: an iOS-Settings-style grouped sheet. A profile card on
 	top, then inset grouped lists with tinted icon tiles, and Logout as its
@@ -182,9 +255,16 @@ import { openProfileSettings } from "@/data/profileModal";
 import { appConfigResource } from "@/data/appConfig";
 import { useGravatarUrl } from "@/utils/gravatar";
 import { flowAvailable, openFlow } from "@/data/flow";
+import { MODULE_BLURBS, useModuleMenu } from "@/data/moduleMenu";
 
 const route = useRoute();
 const showProfile = ref(false);
+const showModules = ref(false);
+const { groups: moduleGroups } = useModuleMenu();
+function runModule(item) {
+	showModules.value = false;
+	item.onClick();
+}
 
 // Colours as Tailwind classes (dark mode included) rather than
 // :global(.dark) rules in this scoped style block, which Vite's SFC
@@ -194,7 +274,11 @@ const ACTIVE = "font-semibold text-gray-900 dark:text-gray-100";
 
 const botName = computed(() => assistantConfigResource.data?.bot_name || "Budi");
 const anyOpen = computed(
-	() => assistantState.visible || showCommandPalette.value || showProfile.value
+	() =>
+		assistantState.visible ||
+		showCommandPalette.value ||
+		showProfile.value ||
+		showModules.value
 );
 
 const userName = computed(() => session.full_name || session.user || "");
@@ -269,16 +353,17 @@ watch(
 	() => route.fullPath,
 	() => {
 		showProfile.value = false;
+		showModules.value = false;
 	}
 );
 watch(
 	() => assistantState.visible,
 	(open) => {
-		if (open) showProfile.value = false;
+		if (open) showProfile.value = showModules.value = false;
 	}
 );
 watch(showCommandPalette, (open) => {
-	if (open) showProfile.value = false;
+	if (open) showProfile.value = showModules.value = false;
 });
 </script>
 
