@@ -273,6 +273,8 @@ def _validate_base_url(base_url):
 		return _("Base URL host could not be resolved.")
 	for info in infos:
 		ip = ipaddress.ip_address(info[4][0].split("%")[0])
+		if ip.is_loopback:
+			continue  # ::1 is inside the IPv6 'reserved' ::/8 block, but is a valid local host
 		if ip.is_link_local or ip.is_unspecified or ip.is_multicast or ip.is_reserved:
 			return _("Base URL points to a disallowed address.")
 	return None
