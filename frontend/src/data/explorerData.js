@@ -26,6 +26,7 @@ export const QUARTERS = ["Q1", "Q2", "Q3", "Q4"];
 export const FACETS = {
 	ou: { label: "Operating Unit" },
 	unit: { label: "Unit" },
+	subou: { label: "Sub Operating Unit" },
 	state: { label: "State" },
 	loc: { label: "Location" },
 	cc: { label: "Cost Center" },
@@ -44,18 +45,18 @@ export const ORDER = { month: MONTHS, q: QUARTERS };
 export const PERSPECTIVES = {
 	org: {
 		label: "Organisation",
-		levels: ["ou", "unit", "state", "loc", "cc"],
-		hint: "Operating Unit → Unit → State → Location → Cost Center",
+		levels: ["ou", "subou", "state", "loc", "cc"],
+		hint: "Operating Unit → Sub Operating Unit → State → Location → Cost Center",
 	},
 	geo: {
 		label: "Geography",
-		levels: ["state", "loc", "unit", "cc"],
-		hint: "State → Location → Unit → Cost Center",
+		levels: ["state", "loc", "subou", "cc"],
+		hint: "State → Location → Sub Operating Unit → Cost Center",
 	},
 	exp: {
 		label: "Programme expense",
-		levels: ["head", "sub", "type", "unit"],
-		hint: "Head → Sub Head → Type of Expense → Unit",
+		levels: ["head", "sub", "type", "subou"],
+		hint: "Head → Sub Head → Type of Expense → Sub Operating Unit",
 	},
 	time: {
 		label: "Time",
@@ -66,8 +67,8 @@ export const PERSPECTIVES = {
 
 // Facets that the search box and the summary breakups cover. Months and
 // quarters are reached through the Time perspective instead.
-export const SEARCH_KEYS = ["ou", "unit", "loc", "cc", "state", "head", "sub", "type"];
-export const BREAKUP_KEYS = ["unit", "state", "sub", "type", "loc", "cc"];
+export const SEARCH_KEYS = ["ou", "subou", "loc", "cc", "state", "head", "sub", "type"];
+export const BREAKUP_KEYS = ["subou", "state", "sub", "type", "loc", "cc"];
 
 const tidy = (s) =>
 	String(s ?? "")
@@ -93,6 +94,10 @@ export function decode(payload) {
 		loc: tidy(loc),
 	}));
 	const states = (p.states || []).map(tidy);
+	// A row's state index also carries its sub operating unit (Monthly MIS's
+	// breakup table): index = state * subs.length + sub. "" = none.
+	const subs = (p.sub_ous || p.subOus || [""]).map(tidy);
+	const nSub = subs.length || 1;
 	const items = (p.items || []).map(([head, sub, type, seq]) => ({
 		head: tidy(head),
 		sub: tidy(sub),
@@ -107,7 +112,8 @@ export function decode(payload) {
 		records.push({
 			...en,
 			...it,
-			state: states[s] || NON_STATE,
+			state: states[Math.floor(s / nSub)] || NON_STATE,
+			subou: subs[s % nSub] || en.ou,
 			entry: e,
 			st: s,
 			y,

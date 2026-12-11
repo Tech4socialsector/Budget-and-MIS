@@ -350,7 +350,7 @@ const stats = computed(() => {
 
 // --- in a record: one perspective's next level ---------------------------------------
 // The levels a perspective lists that still split here; the first one is shown.
-const BRK_SUB = { unit: "ou", loc: "state", cc: "unit", sub: "head", type: "sub" };
+const BRK_SUB = { subou: "ou", loc: "state", cc: "subou", sub: "head", type: "sub" };
 const bp = ref(props.perspective);
 const brkOpen = ref(false);
 const brk = computed(() => {

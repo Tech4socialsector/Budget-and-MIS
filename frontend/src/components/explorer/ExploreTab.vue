@@ -192,7 +192,7 @@
 				:period="period"
 				:full-numbers="fullNumbers"
 				@open="openRow"
-				@metric="(id) => popups?.openMetric(id, level || 'unit')"
+				@metric="(id) => popups?.openMetric(id, level || 'subou')"
 			>
 				<div v-if="!level" class="t-panel ex-empty">
 					This is a single line: one type of expense in one month at one place. Its
@@ -548,7 +548,7 @@ const SHOWN = 25;
 const shown = ref(SHOWN);
 
 // The column next to the name that says where a row belongs.
-const SUBLINE = { loc: "state", cc: "unit", unit: "ou", type: "sub", sub: "head" };
+const SUBLINE = { loc: "state", cc: "subou", subou: "ou", type: "sub", sub: "head" };
 const subKey = computed(() => {
 	const sk = SUBLINE[level.value];
 	return sk && !(st.value.sel[sk]?.size === 1) ? sk : null;

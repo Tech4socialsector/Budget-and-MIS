@@ -198,7 +198,7 @@ export const GUIDE_SECTIONS = [
       </ul>
 
       <h3>Four points of view</h3>
-      <p>Pick <strong>Organisation</strong> (Operating Unit, Unit, State, Location, Cost Center), <strong>Geography</strong> (State, Location, Unit, Cost Center), <strong>Programme expense</strong> (Head, Sub Head, Type of Expense, Unit) or <strong>Time</strong> (Quarter, Month, Sub Head, Type of Expense). The number cards under it count each level: click a count to list that level, or <strong>Filter</strong> to choose values. The search box finds any unit, location or expense. States are the ones Monthly MIS uses (its Education and Livelihoods state tables); central work, Core School and anything else not tied to one state is under <strong>Non State based</strong>.</p>
+      <p>Pick <strong>Organisation</strong> (Operating Unit, Sub Operating Unit, State, Location, Cost Center), <strong>Geography</strong> (State, Location, Sub Operating Unit, Cost Center), <strong>Programme expense</strong> (Head, Sub Head, Type of Expense, Sub Operating Unit) or <strong>Time</strong> (Quarter, Month, Sub Head, Type of Expense). The number cards under it count each level: click a count to list that level, or <strong>Filter</strong> to choose values. The search box finds any operating unit, location or expense. States are the ones Monthly MIS uses (its Education and Livelihoods state tables); central work, Core School and anything else not tied to one state is under <strong>Non State based</strong>. Sub Operating Units are Monthly MIS's break-up tables (District Institutes, Azim Premji Schools, each University campus, the Health areas of work, Enablers, Livelihoods); work outside them shows under its Operating Unit.</p>
 
       <h3>The table and records</h3>
       <ul>

@@ -2,12 +2,14 @@ import unittest
 
 from budget_mis.api.dashboard_explorer_core import (
 	NON_STATE,
+	PairFinder,
 	StateFinder,
 	aggregate,
 	build_item_index,
 	explorer_entries,
 	gl_breakup,
 	state_entries,
+	table_entries,
 )
 
 STRUCTURE = [
@@ -217,6 +219,25 @@ class TestExplorerCore(unittest.TestCase):
 		# no sequence filter: every item; an unknown item: nothing
 		self.assertEqual(len(gl_breakup(entries, rows, None, 1, 12)), 2)
 		self.assertEqual(gl_breakup(entries, rows, [99], 1, 12), [])
+
+	def test_sub_operating_unit_is_the_breakup_table(self):
+		blank = {"cost_centers": [], "cost_centers_erp": [], "locations": [], "locations_erp": []}
+		card = lambda u: {  # noqa: E731
+			"label": "Any card",
+			"combination_settings": [{"is_this_sub_item": 0, "hide_number": 0}],
+			"grouped_units": [{"unit": u, **blank}],
+		}
+		subs = StateFinder(
+			table_entries({"District Institutes": [card("U1")], "Schools": [card("U2")]}), fallback=""
+		)
+		self.assertEqual(subs.labels, ["District Institutes", "Schools", ""])
+		states = StateFinder([{"card": "Karnataka", "unit": "U2", **blank}])
+		both = PairFinder(states, subs)
+		row = {"set_id": "U2", "cost_center": "C", "location_code": "L"}
+		# Karnataka (0) and Schools (1): 0 * 3 + 1.
+		self.assertEqual(both.of_budget(row), 1)
+		# Neither a state nor a table: Non State based (1) and none (2): 1 * 3 + 2.
+		self.assertEqual(both.of_budget({**row, "set_id": "U9"}), 5)
 
 	def test_states_follow_monthly_mis_state_cards(self):
 		blank = {"cost_centers": [], "cost_centers_erp": []}

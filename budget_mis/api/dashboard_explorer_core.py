@@ -62,6 +62,25 @@ STATE_TABLES = (
 )
 NON_STATE = "Non State based"
 
+# Monthly MIS's breakup tables (monthly_mis_export.BREAKUP_LABELS). A row's
+# sub operating unit is the first of these whose cards match it; rows none
+# match have no sub operating unit (the page shows their operating unit).
+SUB_OU_TABLES = (
+	"Education - District Institutes",
+	"Education- Azim Premji Schools",
+	"Azim Premji University (Bangalore Campus)",
+	"Azim Premji University (Bhopal Campus)",
+	"Azim Premji University (Ranchi Campus)",
+	"Azim Premji University (Guwahati Campus)",
+	"Enablers",
+	"Livelihoods",
+	"Urban Primary care work",
+	"Rural Primary care work",
+	"Central Initiatives",
+	"Hospital",
+	"Health Programs Team & Enablers",
+)
+
 
 def normalize(val):
 	"""Same as helper.normalize: collapse whitespace and uppercase."""
@@ -175,7 +194,7 @@ class StateFinder:
 	labels: the state names in card order, then NON_STATE; of_* return an
 	index into labels."""
 
-	def __init__(self, entries):
+	def __init__(self, entries, fallback=NON_STATE):
 		self.labels = []
 		pos = {}
 		self._by_unit = {}
@@ -185,7 +204,7 @@ class StateFinder:
 				self.labels.append(e["card"])
 			self._by_unit.setdefault(str(e["unit"]), []).append((pos[e["card"]], e))
 		self.other = len(self.labels)
-		self.labels.append(NON_STATE)
+		self.labels.append(fallback)
 		self._memo = {}
 
 	def _find(self, kind, key, unit, matches, row):
@@ -206,6 +225,32 @@ class StateFinder:
 	def of_actual(self, row):
 		key = (str(row.get("business_unit")), row.get("deptid"), row.get("operating_unit"))
 		return self._find("a", key, row.get("business_unit"), actual_row_matches, row)
+
+
+def table_entries(settings_by_table):
+	"""Entries labelled with their table's name: {table: settings} -> the
+	entries of every card in each table, sub-items skipped."""
+	out = []
+	for table, settings in settings_by_table.items():
+		for e in state_entries(settings):
+			out.append({**e, "card": table})
+	return out
+
+
+class PairFinder:
+	"""Two finders as one: index = a * len(b.labels) + b_index, so a row's
+	state and sub operating unit travel as one number."""
+
+	def __init__(self, a, b):
+		self.a, self.b = a, b
+		self.labels = a.labels
+		self.n = len(b.labels)
+
+	def of_budget(self, parent):
+		return self.a.of_budget(parent) * self.n + self.b.of_budget(parent)
+
+	def of_actual(self, row):
+		return self.a.of_actual(row) * self.n + self.b.of_actual(row)
 
 
 def budget_parent_matches(entry, parent):

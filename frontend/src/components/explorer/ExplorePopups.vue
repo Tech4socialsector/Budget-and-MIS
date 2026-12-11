@@ -261,7 +261,7 @@ const metricWhere = computed(() => {
 });
 // What a figure can be broken down by: anything not fixed that still splits.
 // Location and cost center come last: they are the longest lists.
-const BY = ["ou", "unit", "state", "head", "sub", "type", "month", "loc", "cc"];
+const BY = ["ou", "subou", "state", "head", "sub", "type", "month", "loc", "cc"];
 function setBy(k) {
 	top.value.k = k;
 	top.value.sort = "";
@@ -323,7 +323,7 @@ const metric = computed(() => {
 });
 
 // --- a record ------------------------------------------------------------------------
-const CONTEXT = ["ou", "unit", "state", "loc", "cc", "head", "sub", "type"];
+const CONTEXT = ["ou", "subou", "state", "loc", "cc", "head", "sub", "type"];
 const record = computed(() => {
 	const t = top.value;
 	if (!t || t.kind !== "record") return null;

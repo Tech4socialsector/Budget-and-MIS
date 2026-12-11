@@ -29,12 +29,15 @@ from budget_mis.api.budget_summary import _get_sequence_map
 from budget_mis.api.dashboard_explorer_core import (
 	MONTH_FIELDS,
 	STATE_TABLES,
+	SUB_OU_TABLES,
+	PairFinder,
 	StateFinder,
 	aggregate,
 	build_item_index,
 	explorer_entries,
 	gl_breakup,
 	state_entries,
+	table_entries,
 )
 from budget_mis.api.grouped_actuals import group_actuals_by_gl_mapping
 from budget_mis.api.number_card_settings import get_combination_table_settings_1
@@ -49,7 +52,12 @@ def _states():
 	"""Monthly MIS's states, from the cards of its state tables that are named
 	after a State record."""
 	settings = get_combination_table_settings_1(",".join(STATE_TABLES))
-	return StateFinder(state_entries(settings, frappe.get_all("State", pluck="name")))
+	states = StateFinder(state_entries(settings, frappe.get_all("State", pluck="name")))
+	# Sub operating units: Monthly MIS's breakup tables, one per table.
+	subs = StateFinder(
+		table_entries({t: get_combination_table_settings_1(t) for t in SUB_OU_TABLES}), fallback=""
+	)
+	return PairFinder(states, subs)
 
 
 def _parse_fy(financial_year):
@@ -200,7 +208,10 @@ def build_explorer_data(financial_year, allowed_units):
 		"last_periods": last_periods,
 		"entries": _labels(entries),
 		# Monthly MIS states; the last one is NON_STATE.
-		"states": states.labels,
+		"states": states.a.labels,
+		# Sub operating units; "" (the last) = none, shown as the operating unit.
+		# A row's state index is state * len(sub_ous) + sub operating unit.
+		"sub_ous": states.b.labels,
 		"items": [[it["head"], it["sub"], it["name"], it["seq"]] for it in items],
 		# [entry, state, item, year index, month index (0 = April), budget, actual]
 		"rows": rows,
@@ -217,13 +228,14 @@ def get_explorer_data(financial_year):
 			"last_periods": [],
 			"entries": [],
 			"states": [],
+			"sub_ous": [],
 			"items": [],
 			"rows": [],
 		}
 
 	# Cache key built from the RESOLVED scope (developer-notes trap 3).
 	scope_key = "all" if allowed_units is None else ",".join(sorted(allowed_units))
-	cache_key = f"budget_mis:explorer3:{financial_year}:{scope_key}"
+	cache_key = f"budget_mis:explorer4:{financial_year}:{scope_key}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached is not None:
 		return cached
