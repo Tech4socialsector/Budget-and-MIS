@@ -47,7 +47,7 @@
 			<div class="ex-period">
 				<select
 					:value="financialYear"
-					class="t-select"
+					class="t-select ex-fy"
 					aria-label="Financial year"
 					@change="setFy($event.target.value)"
 				>
@@ -1085,6 +1085,13 @@ function onDocClick() {
 }
 .ex-tpd {
 	justify-self: end;
+}
+/* the year stands out: the same blue as a chosen option */
+.tfss .ex-fy {
+	background-color: var(--t-accent);
+	color: var(--t-on-accent);
+	border-color: var(--t-accent);
+	font-weight: 600;
 }
 .ex-period {
 	display: flex;
