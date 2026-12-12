@@ -64,10 +64,6 @@
 		<div v-else-if="!financialYear || (loading && !data)" class="t-panel">
 			<ReportSkeleton variant="dashboard" label="Loading budget and actuals…" />
 		</div>
-		<div v-else-if="data && !data.records.length" class="t-panel ex-empty">
-			Nothing to show for {{ financialYear }}. Either no budget or actuals are recorded yet
-			on the Operating Unit cards, or your access doesn't cover any of them.
-		</div>
 		<template v-else-if="data">
 			<div class="ex-nums" :style="{ '--n': levels.length }">
 				<!-- Time: the count lists months; the right half picks the period -->
@@ -150,7 +146,8 @@
 				</button>
 			</div>
 
-			<div v-if="!current.length" class="t-panel ex-empty">
+			<!-- a year with no budget yet still shows the page, with nil figures -->
+			<div v-if="!current.length && anyChosen" class="t-panel ex-empty">
 				Nothing has all of these.
 				<button class="ex-link" @click="clearAll">Clear all filters</button>
 			</div>
@@ -168,7 +165,10 @@
 				@open="openRow"
 				@metric="(id) => popups?.openMetric(id, level || 'subou')"
 			>
-				<div v-if="!level" class="t-panel ex-empty">
+				<div v-if="!current.length" class="t-panel ex-empty">
+					No budget or actuals for {{ financialYear }} yet.
+				</div>
+				<div v-else-if="!level" class="t-panel ex-empty">
 					This is a single line: one type of expense in one month at one place. Its
 					figures are above.
 				</div>
