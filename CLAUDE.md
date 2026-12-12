@@ -37,7 +37,7 @@ A **record** is a large popup: figures (not clickable), a breakdown with the
 same full Break down by list, month by month and GL codes. The drill is two
 levels and then stops: a record from the page opens on the first Break down
 by option and its rows are clickable (`canDrill`); the record they open starts
-on the final level, Head (else the first split), with plain rows.
+on the final level, Type of Expense (else the first split), with plain rows.
 Back steps back.
 
 ## Data rules

@@ -353,7 +353,7 @@ const brk = computed(() => {
 	// A first-level record opens on the first option and its rows drill once
 	// more; that second record opens on the final level, Type of Expense
 	// (else the first split), and stops there.
-	const first = !props.canDrill && splits("head") ? "head" : opts[0];
+	const first = !props.canDrill && splits("type") ? "type" : opts[0];
 	const k = opts.includes(bp.value) ? bp.value : first && opts.includes(first) ? first : opts[0];
 	const subKey = BRK_SUB[k] && !one(BRK_SUB[k]) ? BRK_SUB[k] : null;
 	const spend = sum(props.current, "a") || 1;
