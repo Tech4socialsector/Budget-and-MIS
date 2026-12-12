@@ -21,6 +21,7 @@ and Budget vs Actuals.
 """
 
 import re
+import time
 
 import frappe
 from frappe import _
@@ -49,7 +50,11 @@ from budget_mis.api.number_card_settings import (
 from budget_mis.utils import get_allowed_units, guest_api
 
 _FY_RE = re.compile(r"^(\d{4})-(\d{2})$")
-_CACHE_TTL_SEC = 300
+# A copy younger than _FRESH_SEC is served as is. An older one is still served
+# at once while a background job rebuilds it, so nobody waits for a rebuild;
+# copies are dropped after _KEEP_SEC.
+_FRESH_SEC = 300
+_KEEP_SEC = 24 * 3600
 _MAX_GL_ENTRIES = 2000
 
 
@@ -285,12 +290,29 @@ def get_explorer_data(financial_year: str):
 
 	# Cache key built from the RESOLVED scope (developer-notes trap 3).
 	scope_key = "all" if allowed_units is None else ",".join(sorted(allowed_units))
-	cache_key = f"budget_mis:explorer6:{financial_year}:{scope_key}"
+	cache_key = f"budget_mis:explorer7:{financial_year}:{scope_key}"
 	cached = frappe.cache().get_value(cache_key)
 	if cached is not None:
-		return cached
-	result = build_explorer_data(financial_year, allowed_units)
-	frappe.cache().set_value(cache_key, result, expires_in_sec=_CACHE_TTL_SEC)
+		if time.time() - cached["at"] > _FRESH_SEC:
+			frappe.enqueue(
+				"budget_mis.api.dashboard_explorer.refresh_explorer_cache",
+				queue="short",
+				job_id=cache_key,
+				deduplicate=True,
+				financial_year=financial_year,
+				allowed_units=None if allowed_units is None else sorted(allowed_units),
+				cache_key=cache_key,
+			)
+		return cached["data"]
+	return refresh_explorer_cache(financial_year, allowed_units, cache_key)
+
+
+def refresh_explorer_cache(financial_year, allowed_units, cache_key):
+	"""Build the payload and keep it, stamped with when it was built. Runs in
+	the request on a cold cache, else as a background job (see above)."""
+	units = None if allowed_units is None else set(allowed_units)
+	result = build_explorer_data(financial_year, units)
+	frappe.cache().set_value(cache_key, {"at": time.time(), "data": result}, expires_in_sec=_KEEP_SEC)
 	return result
 
 

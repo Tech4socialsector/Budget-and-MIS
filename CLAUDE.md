@@ -89,9 +89,12 @@ click, full detail.
 | Styles (`.tfss` scope, `--t-*` variables) | `frontend/src/styles/tfss.css` |
 | User guide text (Home section) | `frontend/src/data/userGuideContent.js` |
 
-The payload is cached in Redis for 5 minutes under
-`budget_mis:explorer6:{fy}:{scope}`. **Bump the version number whenever the
-payload shape or labels change**, or users see stale data for 5 minutes.
+The payload is cached in Redis under `budget_mis:explorer7:{fy}:{scope}`,
+stamped with when it was built, and kept for a day. A copy under 5 minutes old
+is served as is; an older one is served at once while a background job
+(`refresh_explorer_cache`, deduplicated per key) rebuilds it, so only a cold
+cache makes anyone wait. **Bump the version number whenever the payload shape
+or labels change**, or users see the old shape until the copy expires.
 
 ## Working on it
 
