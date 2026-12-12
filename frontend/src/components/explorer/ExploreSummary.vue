@@ -547,7 +547,7 @@ watch(
 .ex-tbl table {
 	width: 100%;
 	border-collapse: collapse;
-	font-size: 0.9375rem;
+	font-size: 1rem;
 }
 .ex-tbl th {
 	font-size: 0.8125rem;
@@ -556,12 +556,12 @@ watch(
 	letter-spacing: 0.05em;
 	color: var(--t-sub);
 	text-align: left;
-	padding: 0.5rem 0.75rem;
+	padding: 0.625rem 0.75rem;
 	border-bottom: 1px solid var(--t-hair);
 	white-space: nowrap;
 }
 .ex-tbl td {
-	padding: 0.4375rem 0.75rem;
+	padding: 0.625rem 0.75rem;
 	border-bottom: 1px solid var(--t-hair);
 	color: var(--t-ink);
 	white-space: nowrap;
@@ -580,17 +580,10 @@ watch(
 .ex-tbl .b {
 	font-weight: 600;
 }
-/* Column widths follow the content: figures and the small grey column hug
-   their values, and the name takes what is left, wrapping if it must. */
-.ex-tbl td.r,
-.ex-tbl th.r,
-.ex-tbl td.mute {
-	width: 1%;
-}
 .ex-tbl .name {
-	white-space: normal;
-	min-width: 10rem;
-	overflow-wrap: anywhere;
+	max-width: 22rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 .ex-tbl .mute {
 	color: var(--t-sub);
