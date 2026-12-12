@@ -477,10 +477,13 @@ watch(financialYear, load, { immediate: true });
 // --- state lives in the route query --------------------------------------------
 const st = computed(() => stateFromQuery(route.query));
 // The number cards, after Time. Clicking a count lists that level.
-const LEVELS = ["ou", "subou", "state", "loc", "cc", "type"];
-// Head and Sub Head have no card of their own, but one appears while either
-// is filtered (from search), so the filter can be seen and cleared.
-const levels = computed(() => [...LEVELS, ...["head", "sub"].filter((k) => st.value.sel[k].size)]);
+const LEVELS = ["ou", "subou", "state", "loc", "head"];
+// Sub Head, Cost Center and Type of Expense have no card of their own, but one
+// appears while it is filtered (from search), so it can be seen and cleared.
+const levels = computed(() => [
+	...LEVELS,
+	...["sub", "cc", "type"].filter((k) => st.value.sel[k].size),
+]);
 const timeOpen = ref(false);
 const timePos = ref({});
 // The period panel opens under the Time card (a sheet on phones).
