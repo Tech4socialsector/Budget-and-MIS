@@ -1,6 +1,7 @@
 <template>
 	<section class="ex-sum">
-		<div class="ex-line">{{ line }}</div>
+		<!-- the page shows its period on the Time card; a record names what it covers -->
+		<div v-if="staticRows" class="ex-line">{{ line }}</div>
 
 		<!-- figures: one compact strip that wraps by itself. On the page each
 		     opens its breakdown; in a record they are plain figures. -->
@@ -23,8 +24,8 @@
 		<!-- the page puts its table here, right under the figures -->
 		<slot />
 
-		<!-- in a record: the next level of the perspective picked; a row opens
-		     that row's own record -->
+		<!-- in a record: a breakdown you choose. The record is the end of the
+		     drill, so its rows don't open anything. -->
 		<div v-if="brk" class="ex-tbl">
 			<h3>
 				{{ plural(brk.k) }}
@@ -61,8 +62,8 @@
 						<tr
 							v-for="r in brkOpen ? brk.rows : brk.rows.slice(0, 15)"
 							:key="r.v"
-							class="click"
-							@click="$emit('open', brk.k, r.v)"
+							:class="{ ns: r.v === NON_STATE, click: canDrill }"
+							@click="canDrill && $emit('open', brk.k, r.v)"
 						>
 							<td class="b name" :title="r.v">{{ r.v }}</td>
 							<td v-if="brk.sub" class="mute name">{{ r.sub }}</td>
@@ -73,7 +74,7 @@
 							<td class="r t-num">{{ pct(r.u) }}</td>
 							<td class="r t-num">{{ signed(r.b - r.a) }}</td>
 							<td class="r t-num">{{ r.share }}%</td>
-							<td class="r"><span class="go">›</span></td>
+							<td class="r"><span v-if="canDrill" class="go">›</span></td>
 						</tr>
 					</tbody>
 					<tfoot>
@@ -205,8 +206,8 @@ import {
 	FACETS,
 	MONTHS,
 	ORDER,
-	PERSPECTIVES,
 	nonStateLast,
+	NON_STATE,
 	fmtAmount,
 	groupBy,
 	passes,
@@ -235,6 +236,8 @@ const props = defineProps({
 	// In a record: the facet the record is about, and the perspective to start on.
 	recordKey: { type: String, default: "" },
 	perspective: { type: String, default: "org" },
+	// In a record: whether its rows drill one level more (the second click).
+	canDrill: { type: Boolean, default: false },
 });
 defineEmits(["open", "metric"]);
 
@@ -311,28 +314,12 @@ const months = computed(() => {
 // it); the second is the whole financial year. Plain facts only: no pace,
 // forecasts or "needed to finish" figures.
 const stats = computed(() => {
-	const { b, a, annual, aYtd, util, prev } = kpi.value;
-	const { thru } = props.period;
+	const { b, a, annual, aYtd, util } = kpi.value;
 	const out = [
 		{ id: "b", l: "Budget", v: fmt(b) },
 		{ id: "a", l: "Actual", v: fmt(a) },
 		{ id: "u", l: "Utilisation", v: pct(util), d: "Actual ÷ budget" },
-		b - a >= 0
-			? { id: "left", l: "Left to spend", v: fmt(b - a), d: "Budget − actual" }
-			: { id: "left", l: "Over budget", v: fmt(a - b), d: "Actual − budget" },
 	];
-	if (prev != null) {
-		const ch = prev ? Math.round(((a - prev) / prev) * 100) : null;
-		out.push({
-			id: "yoy",
-			l: "Last year",
-			v: fmt(prev),
-			d: `Actual ${props.years[Y.value - 1]} · ${
-				ch == null ? "—" : `${ch >= 0 ? "+" : ""}${ch}%`
-			}`,
-		});
-	}
-	const rest = annual - aYtd;
 	out.push(
 		{ id: "annual", l: "Year budget", v: fmt(annual), d: "Full year" },
 		{
@@ -340,10 +327,7 @@ const stats = computed(() => {
 			l: "Year used",
 			v: annual ? `${Math.round((aYtd / annual) * 100)}%` : "—",
 			d: `${fmt(aYtd)} spent`,
-		},
-		rest >= 0
-			? { id: "unspent", l: "Year unspent", v: fmt(rest), d: `After ${MONTHS[thru]}` }
-			: { id: "unspent", l: "Over year budget", v: fmt(-rest), d: `Apr–${MONTHS[thru]}` }
+		}
 	);
 	// Soft fills alternate so neighbouring cards are easy to tell apart.
 	out.forEach((t, i) => (t.g = `c${(i % 2) + 1}`));
@@ -354,7 +338,7 @@ const stats = computed(() => {
 // Every facet that still splits here, as on a figure's breakdown; it starts on
 // the next level of the page's perspective.
 const BY = ["ou", "subou", "state", "head", "sub", "type", "month", "loc", "cc"];
-const BRK_SUB = { subou: "ou", loc: "state", cc: "subou", sub: "head", type: "sub" };
+const BRK_SUB = { subou: "ou", cc: "subou", sub: "head", type: "sub" };
 const bp = ref("");
 const brkOpen = ref(false);
 const brk = computed(() => {
@@ -366,7 +350,10 @@ const brk = computed(() => {
 		new Set(props.current.map((r) => r[k])).size > 1;
 	const opts = BY.filter(splits);
 	if (!opts.length) return null;
-	const first = (PERSPECTIVES[props.perspective] || PERSPECTIVES.org).levels.find(splits);
+	// A first-level record opens on the first option and its rows drill once
+	// more; that second record opens on the final level, Type of Expense
+	// (else the first split), and stops there.
+	const first = !props.canDrill && splits("type") ? "type" : opts[0];
 	const k = opts.includes(bp.value) ? bp.value : first && opts.includes(first) ? first : opts[0];
 	const subKey = BRK_SUB[k] && !one(BRK_SUB[k]) ? BRK_SUB[k] : null;
 	const spend = sum(props.current, "a") || 1;
@@ -459,7 +446,6 @@ watch(
 .ex-sum {
 	display: grid;
 	gap: 1rem;
-	margin-top: 0.5rem;
 }
 .ex-line {
 	font-size: 0.8125rem;
@@ -634,6 +620,22 @@ watch(
 	padding: 0.4rem 0 0;
 	font-size: 1rem;
 	color: var(--t-accent);
+}
+/* wide screens: six cards have room, so the figures fill it */
+@media (min-width: 1100px) {
+	.ex-tile {
+		padding: 0.75rem 1.125rem;
+		gap: 0.15rem;
+	}
+	.ex-tile .v {
+		font-size: 1.875rem;
+	}
+	.ex-tile .l {
+		font-size: 0.8125rem;
+	}
+	.ex-tile .d {
+		font-size: 0.9375rem;
+	}
 }
 @media (max-width: 760px) {
 	.ex-tile {

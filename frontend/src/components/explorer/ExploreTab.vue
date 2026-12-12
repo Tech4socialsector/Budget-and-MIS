@@ -1,20 +1,6 @@
 <template>
 	<div ref="rootRef" class="tfss ex">
 		<div class="ex-bar">
-			<div v-if="data" class="t-seg alt" role="tablist" aria-label="Perspective">
-				<button
-					v-for="(p, key, i) in PERSPECTIVES"
-					:key="key"
-					role="tab"
-					:aria-selected="st.persp === key"
-					:class="[`c${(i % 2) + 1}`, { on: st.persp === key }]"
-					@click="setPersp(key)"
-				>
-					{{ p.label }}
-				</button>
-			</div>
-			<span v-if="data" class="ex-hint">{{ PERSPECTIVES[st.persp].hint }}</span>
-			<span class="ex-sp" />
 			<label v-if="data" class="ex-search" @click.stop>
 				<svg
 					width="16"
@@ -57,65 +43,17 @@
 					<div v-else class="sg">Nothing by that name. Try fewer letters.</div>
 				</div>
 			</label>
+			<span class="ex-sp" />
 			<div class="ex-period">
 				<select
 					:value="financialYear"
-					class="t-select"
+					class="t-select ex-fy"
 					aria-label="Financial year"
 					@change="setFy($event.target.value)"
 				>
 					<option v-if="!financialYear" value="" disabled>Year</option>
 					<option v-for="fy in fyOptions" :key="fy" :value="fy">{{ fy }}</option>
 				</select>
-				<template v-if="data">
-					<select
-						:value="period.mode"
-						class="t-select"
-						aria-label="Period"
-						@change="setPeriodMode($event.target.value)"
-					>
-						<option value="ytd">YTD</option>
-						<option value="month">Month</option>
-						<option value="range">Range</option>
-					</select>
-					<template v-if="period.mode === 'ytd'">
-						<span class="ex-ytd">Apr –</span>
-						<select
-							:value="period.thru"
-							class="t-select"
-							aria-label="Year to date through"
-							@change="setTo(Number($event.target.value))"
-						>
-							<option v-for="m in monthOptions" :key="m" :value="m">
-								{{ MONTHS[m] }}
-							</option>
-						</select>
-					</template>
-					<select
-						v-else
-						:value="period.from"
-						class="t-select"
-						:aria-label="period.mode === 'month' ? 'Month' : 'From'"
-						@change="setFrom(Number($event.target.value))"
-					>
-						<option v-for="m in monthOptions" :key="m" :value="m">
-							{{ MONTHS[m] }}
-						</option>
-					</select>
-					<template v-if="period.mode === 'range'">
-						<span class="ex-dash">–</span>
-						<select
-							:value="period.thru"
-							class="t-select"
-							aria-label="To"
-							@change="setTo(Number($event.target.value))"
-						>
-							<option v-for="m in monthOptions" :key="m" :value="m">
-								{{ MONTHS[m] }}
-							</option>
-						</select>
-					</template>
-				</template>
 				<label class="ex-full" title="Show amounts in full instead of crores">
 					<input v-model="fullNumbers" type="checkbox" /> Full numbers
 				</label>
@@ -126,17 +64,34 @@
 		<div v-else-if="!financialYear || (loading && !data)" class="t-panel">
 			<ReportSkeleton variant="dashboard" label="Loading budget and actuals…" />
 		</div>
-		<div v-else-if="data && !data.records.length" class="t-panel ex-empty">
-			Nothing to show for {{ financialYear }}. Either no budget or actuals are recorded yet
-			on the Operating Unit cards, or your access doesn't cover any of them.
-		</div>
 		<template v-else-if="data">
 			<div class="ex-nums" :style="{ '--n': levels.length }">
+				<!-- Time: the count lists months; the right half picks the period -->
+				<div class="ex-num ex-time c1" :class="{ on: level === 'month' }">
+					<button
+						class="nb"
+						:disabled="level !== 'month' && counts.month <= 1"
+						:title="counts.month > 1 ? 'Show months' : 'Only one: nothing to list'"
+						@click="level !== 'month' && setBy('month')"
+					>
+						<span class="v t-num">{{ counts.month }}</span>
+						<span class="l">{{ counts.month === 1 ? "Month" : "Months" }}</span>
+					</button>
+					<button
+						class="nf act"
+						:aria-expanded="timeOpen"
+						aria-label="Choose the period"
+						@click.stop="toggleTime"
+					>
+						<span class="cl">{{ periodShort }}</span
+						><span aria-hidden="true">▾</span>
+					</button>
+				</div>
 				<div
 					v-for="(k, i) in levels"
 					:key="k"
 					class="ex-num"
-					:class="[`c${(i % 2) + 1}`, { on: level === k }]"
+					:class="[`c${((i + 1) % 2) + 1}`, { on: level === k }]"
 				>
 					<button
 						class="nb"
@@ -191,7 +146,8 @@
 				</button>
 			</div>
 
-			<div v-if="!current.length" class="t-panel ex-empty">
+			<!-- a year with no budget yet still shows the page, with nil figures -->
+			<div v-if="!current.length && anyChosen" class="t-panel ex-empty">
 				Nothing has all of these.
 				<button class="ex-link" @click="clearAll">Clear all filters</button>
 			</div>
@@ -209,7 +165,10 @@
 				@open="openRow"
 				@metric="(id) => popups?.openMetric(id, level || 'subou')"
 			>
-				<div v-if="!level" class="t-panel ex-empty">
+				<div v-if="!current.length" class="t-panel ex-empty">
+					No budget or actuals for {{ financialYear }} yet.
+				</div>
+				<div v-else-if="!level" class="t-panel ex-empty">
 					This is a single line: one type of expense in one month at one place. Its
 					figures are above.
 				</div>
@@ -243,6 +202,7 @@
 									v-for="r in results.slice(0, shown)"
 									:key="r.v"
 									class="click"
+									:class="{ ns: r.v === NON_STATE }"
 									@click="openRow(level, r.v)"
 								>
 									<td class="b name" :title="r.v">{{ r.v }}</td>
@@ -293,7 +253,7 @@
 				ref="popups"
 				:data="data"
 				:financial-year="financialYear"
-				:perspective="st.persp"
+				perspective="org"
 				:sel="st.sel"
 				:period="period"
 				:full-numbers="fullNumbers"
@@ -301,6 +261,63 @@
 		</template>
 
 		<Teleport to="body">
+			<div v-if="timeOpen" class="tfss">
+				<div class="ex-tbk" @click="timeOpen = false" />
+				<div class="ex-tp" :style="timePos" @click.stop>
+					<div class="ex-tpr">
+						<template v-if="data">
+							<select
+								:value="period.mode"
+								class="t-select"
+								aria-label="Period"
+								@change="setPeriodMode($event.target.value)"
+							>
+								<option value="ytd">YTD</option>
+								<option value="month">Month</option>
+								<option value="range">Range</option>
+							</select>
+							<template v-if="period.mode === 'ytd'">
+								<span class="ex-ytd">Apr –</span>
+								<select
+									:value="period.thru"
+									class="t-select"
+									aria-label="Year to date through"
+									@change="setTo(Number($event.target.value))"
+								>
+									<option v-for="m in monthOptions" :key="m" :value="m">
+										{{ MONTHS[m] }}
+									</option>
+								</select>
+							</template>
+							<select
+								v-else
+								:value="period.from"
+								class="t-select"
+								:aria-label="period.mode === 'month' ? 'Month' : 'From'"
+								@change="setFrom(Number($event.target.value))"
+							>
+								<option v-for="m in monthOptions" :key="m" :value="m">
+									{{ MONTHS[m] }}
+								</option>
+							</select>
+							<template v-if="period.mode === 'range'">
+								<span class="ex-dash">–</span>
+								<select
+									:value="period.thru"
+									class="t-select"
+									aria-label="To"
+									@change="setTo(Number($event.target.value))"
+								>
+									<option v-for="m in monthOptions" :key="m" :value="m">
+										{{ MONTHS[m] }}
+									</option>
+								</select>
+							</template>
+						</template>
+					</div>
+					<button class="t-btn ex-tpd" @click="timeOpen = false">Done</button>
+				</div>
+			</div>
 			<div v-if="panel" class="tfss">
 				<div class="ex-fbk" @click="closePanel" />
 				<div
@@ -325,7 +342,7 @@
 						<label
 							v-for="o in panelOptions"
 							:key="o.v"
-							:class="{ z: !o.amount && !o.on }"
+							:class="{ z: !o.amount && !o.on, ns: o.v === NON_STATE }"
 						>
 							<input
 								type="checkbox"
@@ -368,7 +385,7 @@ import {
 	MONTHS,
 	ORDER,
 	nonStateLast,
-	PERSPECTIVES,
+	NON_STATE,
 	SEARCH_KEYS,
 	decode,
 	distinctCount,
@@ -459,7 +476,25 @@ watch(financialYear, load, { immediate: true });
 
 // --- state lives in the route query --------------------------------------------
 const st = computed(() => stateFromQuery(route.query));
-const levels = computed(() => PERSPECTIVES[st.value.persp].levels);
+// The number cards, after Time. Clicking a count lists that level.
+const LEVELS = ["ou", "subou", "state", "loc", "cc", "type"];
+// Head and Sub Head have no card of their own, but one appears while either
+// is filtered (from search), so the filter can be seen and cleared.
+const levels = computed(() => [...LEVELS, ...["head", "sub"].filter((k) => st.value.sel[k].size)]);
+const timeOpen = ref(false);
+const timePos = ref({});
+// The period panel opens under the Time card (a sheet on phones).
+function toggleTime(e) {
+	const r = e.currentTarget.closest(".ex-num").getBoundingClientRect();
+	timePos.value = { top: `${r.bottom + 6}px`, left: `${r.left}px` };
+	timeOpen.value = !timeOpen.value;
+}
+// What the Time card shows: "YTD Apr–Nov", "Oct", "Jun–Sep".
+const periodShort = computed(() => {
+	const p = period.value;
+	if (p.mode === "ytd") return `YTD Apr–${MONTHS[p.thru]}`;
+	return p.from === p.thru ? MONTHS[p.thru] : `${MONTHS[p.from]}–${MONTHS[p.thru]}`;
+});
 const Y = computed(() => (data.value ? data.value.years.length - 1 : 0));
 const lastPeriod = computed(() => data.value?.lastPeriods?.[Y.value] || 0);
 // YTD follows the latest month with actuals; a month or range is fixed.
@@ -502,11 +537,6 @@ const setBy = (k) =>
 	go((s) => {
 		s.by = k;
 		s.sort = "";
-	});
-const setPersp = (p) =>
-	go((s) => {
-		s.persp = p;
-		s.by = "";
 	});
 const setSort = (v) => go((s) => (s.sort = v), { replace: true });
 function setPeriodMode(mode) {
@@ -564,7 +594,8 @@ const SHOWN = 25;
 const shown = ref(SHOWN);
 
 // The column next to the name that says where a row belongs.
-const SUBLINE = { loc: "state", cc: "subou", subou: "ou", type: "sub", sub: "head" };
+// No state against a location: one location can be mapped under more than one.
+const SUBLINE = { cc: "subou", subou: "ou", type: "sub", sub: "head" };
 const subKey = computed(() => {
 	const sk = SUBLINE[level.value];
 	return sk && !(st.value.sel[sk]?.size === 1) ? sk : null;
@@ -689,7 +720,7 @@ const panelOptions = computed(() => {
 	const chosen = st.value.sel[k];
 	const term = panelQ.value.trim().toLowerCase();
 	const order = ORDER[k];
-	return [...all]
+	const list = [...all]
 		.filter((v) =>
 			term ? String(v).toLowerCase().includes(term) : amounts.get(v) || chosen.has(v)
 		)
@@ -700,6 +731,8 @@ const panelOptions = computed(() => {
 				: b.on - a.on || b.amount - a.amount || String(a.v).localeCompare(String(b.v))
 		)
 		.slice(0, 200);
+	// "Non State based" goes below every state, as in the tables.
+	return nonStateLast(list);
 });
 function onKey(e) {
 	if (e.key === "Escape" && panel.value) closePanel();
@@ -892,7 +925,8 @@ function onDocClick() {
 	-webkit-backdrop-filter: saturate(180%) blur(20px);
 	border-bottom: 1px solid var(--t-hair);
 	display: grid;
-	grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)) auto;
+	/* Time fits its period; the other cards share the rest */
+	grid-template-columns: max-content repeat(var(--n, 4), minmax(0, 1fr)) auto;
 	gap: 0.75rem;
 }
 .ex-num {
@@ -1023,6 +1057,46 @@ function onDocClick() {
 .ex-sec .cnt {
 	color: var(--t-sub);
 	font-size: 0.9375rem;
+}
+/* the Time card's period panel, under the number cards */
+.ex-time .nf {
+	max-width: none;
+}
+.ex-time .nf .cl {
+	white-space: nowrap;
+}
+.ex-tbk {
+	position: fixed;
+	inset: 0;
+	z-index: 70;
+}
+.ex-tp {
+	position: fixed;
+	z-index: 71;
+	display: grid;
+	gap: 0.75rem;
+	padding: 1rem;
+	background: var(--t-card);
+	border: 1px solid var(--t-border);
+	border-radius: 1.25rem;
+	box-shadow: var(--t-sh-up);
+	max-width: calc(100vw - 2rem);
+}
+.ex-tpr {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+}
+.ex-tpd {
+	justify-self: end;
+}
+/* the year stands out: the same blue as a chosen option */
+.tfss .ex-fy {
+	background-color: var(--t-accent);
+	color: var(--t-on-accent);
+	border-color: var(--t-accent);
+	font-weight: 600;
 }
 .ex-period {
 	display: flex;
@@ -1273,6 +1347,16 @@ function onDocClick() {
 	}
 }
 @media (max-width: 760px) {
+	/* the number cards scroll sideways here, so the period panel is a sheet */
+	.ex-tp {
+		top: auto !important;
+		left: 0.75rem !important;
+		right: 0.75rem;
+		bottom: calc(4.5rem + env(safe-area-inset-bottom));
+	}
+	.ex-tbk {
+		background: rgba(0, 0, 0, 0.3);
+	}
 	.ex-hint {
 		display: none;
 	}

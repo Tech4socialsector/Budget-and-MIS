@@ -16,29 +16,30 @@ Modules moved into a **Modules** menu in the top bar (and the phone bar).
 
 Top to bottom, the page is:
 
-1. **Perspective** switch: Organisation, Geography, Programme expense, Time.
-   Each is an ordered list of levels:
-   - Organisation: Operating Unit → Sub Operating Unit → State → Location → Cost Center
-   - Geography: State → Location → Sub Operating Unit → Cost Center
-   - Programme expense: Head → Sub Head → Type of Expense → Sub Operating Unit
-   - Time: Quarter → Month → Sub Head → Type of Expense
-2. **Period**: year, then YTD / Month / Range, and a Full numbers switch.
-3. **Number cards**, one per level: click the count to list that level, or
-   Filter to choose values. **Clear all filters** is always shown.
-4. **Figures**: one compact strip of 8 that wraps by itself:
-   Budget, Actual, Utilisation, Left to spend (or Over budget), Last year
-   (actual, same months, with % change), Year budget, Year used, Year unspent.
+1. **Search**, then the **Financial year** and **Full numbers** at the right.
+2. **Number cards**, one row, alternating two soft fills: **Months** (Time),
+   Operating Units, Sub Operating Units, States, Locations, Cost Centers,
+   Types of Expense. Click a count to list that level, or Filter to choose
+   values. The Months card's right half opens the period: YTD (Apr – a chosen
+   month; by default the latest with actuals), Month or Range. Head / Sub Head
+   cards appear only while one is filtered (from search). **Clear all
+   filters** is always shown. There are no perspectives any more.
+3. **Figures**: one compact strip of 5 that wraps by itself:
+   Budget, Actual, Utilisation, Year budget, Year used. No figure that is
+   only a subtraction of others (left to spend, unspent were dropped), and no
+   last-year figure (finance found it unreliable; dropped Dec 2026).
    Clicking one opens its breakdown with **Break down by** (Operating Unit,
    Sub Operating Unit, State, Head, Sub Head, Type of Expense, Month,
    Location, Cost Center).
-5. **The level table** (with a Total row). A row opens its **record**.
-6. Month by month, and GL codes (actuals only) in a record.
+4. **The level table** (with a Total row). A row opens its **record**.
+5. Month by month, and GL codes (actuals only) in a record.
 
 A **record** is a large popup: figures (not clickable), a breakdown with the
-same full Break down by list (starting on the next level of the page's
-perspective), month by month and GL codes. A row in it opens that row's own
-record; Back steps back. The drill is two clicks deep by design: choose,
-click, full detail.
+same full Break down by list, month by month and GL codes. The drill is two
+levels and then stops: a record from the page opens on the first Break down
+by option and its rows are clickable (`canDrill`); the record they open starts
+on the final level, Type of Expense (else the first split), with plain rows.
+Back steps back.
 
 ## Data rules
 
@@ -46,7 +47,9 @@ click, full detail.
   `dashboard_explorer_core.py`): a row's state is the first matching card in
   those tables, **only if the card is named after a State record**. Everything
   else (central work, Core School, unmatched rows) is **"Non State based"**,
-  always listed below every state.
+  always listed below every state (tables and the filter list). It stays so
+  totals tally. A location shows no state next to it: one location can be
+  mapped under more than one state.
 - **Sub Operating Unit**: the first match of
   1. Monthly MIS's break-up tables (`SUB_OU_TABLES`: District Institutes,
      Azim Premji Schools, University campuses, Health areas of work, Enablers,
@@ -73,6 +76,8 @@ click, full detail.
   for the same months).
 - No highlights, no charts on Home. Space is premium: compact, mobile-first.
 - Plain, short labels. Every table gets a Total row.
+- Colour only to tell neighbours apart: two alternating soft fills; the chosen
+  option in a switch is solid accent. No new colour schemes.
 
 ## Where the code is
 
@@ -81,17 +86,20 @@ click, full detail.
 | Endpoints `get_explorer_data`, `get_explorer_gl_breakup`, `check_parity` | `budget_mis/api/dashboard_explorer.py` |
 | Pure logic (entries, `StateFinder`, `PairFinder`, `aggregate`, `gl_breakup`) | `budget_mis/api/dashboard_explorer_core.py` |
 | Tests (no Frappe needed) | `budget_mis/tests/test_dashboard_explorer_core.py` |
-| Facets, perspectives, decode, URL state | `frontend/src/data/explorerData.js` |
-| Page: filters, number cards, level table | `frontend/src/components/explorer/ExploreTab.vue` |
+| Facets, decode, period, URL state | `frontend/src/data/explorerData.js` |
+| Page: number cards (incl. Time / period), level table | `frontend/src/components/explorer/ExploreTab.vue` |
 | Figures, record breakdown, month by month, GL codes | `frontend/src/components/explorer/ExploreSummary.vue` |
 | Figure breakdown and record popups | `frontend/src/components/explorer/ExplorePopups.vue` |
 | Modules menu | `frontend/src/data/moduleMenu.js`, `TopNavbar.vue`, `MobileNav.vue` |
 | Styles (`.tfss` scope, `--t-*` variables) | `frontend/src/styles/tfss.css` |
 | User guide text (Home section) | `frontend/src/data/userGuideContent.js` |
 
-The payload is cached in Redis for 5 minutes under
-`budget_mis:explorer6:{fy}:{scope}`. **Bump the version number whenever the
-payload shape or labels change**, or users see stale data for 5 minutes.
+The payload is cached in Redis under `budget_mis:explorer7:{fy}:{scope}`,
+stamped with when it was built, and kept for a day. A copy under 5 minutes old
+is served as is; an older one is served at once while a background job
+(`refresh_explorer_cache`, deduplicated per key) rebuilds it, so only a cold
+cache makes anyone wait. **Bump the version number whenever the payload shape
+or labels change**, or users see the old shape until the copy expires.
 
 ## Working on it
 

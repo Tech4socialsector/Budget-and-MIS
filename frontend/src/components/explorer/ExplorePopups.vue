@@ -1,8 +1,8 @@
 <template>
 	<!-- The popups: a figure's breakdown, or a record (everything about one
-	row). A row opens its record straight away; a row inside a record opens
-	that row's own record over it. Back returns; Close (or a click outside)
-	leaves the page where it was, and Esc steps back. -->
+	row). A row in a breakdown opens its record; the record is the end of the
+	drill. Back returns to the breakdown; Close (or a click outside) leaves
+	the page where it was, and Esc steps back. -->
 	<Teleport to="body">
 		<div v-if="top" class="tfss">
 			<div class="xp-bk" @click="closeAll" />
@@ -70,6 +70,7 @@
 										v-for="x in metric.rows"
 										:key="x.v"
 										class="click"
+										:class="{ ns: x.v === NON_STATE }"
 										@click="openPath([...top.base, [top.k, x.v]])"
 									>
 										<td class="b name" :title="x.v">{{ x.v }}</td>
@@ -121,8 +122,9 @@
 							:full-numbers="fullNumbers"
 							:record-key="top.path[top.path.length - 1][0]"
 							:perspective="perspective"
-							static-rows
+							:can-drill="top.path.length === 1"
 							@open="(k, v) => openPath([...top.path, [k, v]])"
+							static-rows
 						/>
 					</template>
 				</div>
@@ -140,6 +142,7 @@ import {
 	FACET_KEYS,
 	ORDER,
 	nonStateLast,
+	NON_STATE,
 	distinctCount,
 	fmtAmount,
 	groupBy,
@@ -225,11 +228,8 @@ const METRICS = {
 	b: ["Budget", ["b", "a", "u", "var"]],
 	a: ["Actual", ["a", "b", "u", "var"]],
 	u: ["Utilisation", ["u", "b", "a", "var"]],
-	left: ["Left to spend", ["var", "b", "a", "u"]],
 	annual: ["Full-year budget", ["annual", "aYtd", "used"]],
 	used: ["Full-year budget used", ["used", "annual", "aYtd"]],
-	unspent: ["Full-year budget unspent", ["unspent", "annual", "aYtd"]],
-	yoy: ["Actual against last year, same months", ["prev", "a", "yoy"]],
 };
 const COLS = {
 	b: ["Budget", (x) => fmt(x.b)],
