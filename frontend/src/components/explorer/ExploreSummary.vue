@@ -63,6 +63,7 @@
 							v-for="r in brkOpen ? brk.rows : brk.rows.slice(0, 15)"
 							:key="r.v"
 							class="click"
+							:class="{ ns: r.v === NON_STATE }"
 							@click="$emit('open', brk.k, r.v)"
 						>
 							<td class="b name" :title="r.v">{{ r.v }}</td>
@@ -208,6 +209,7 @@ import {
 	ORDER,
 	PERSPECTIVES,
 	nonStateLast,
+	NON_STATE,
 	fmtAmount,
 	groupBy,
 	passes,

@@ -167,3 +167,15 @@
 .tfss .c2 {
 	--fill: var(--t-c2);
 }
+
+/* "Non State based" is there only so totals tally: shown greyed out */
+.tfss .ns,
+.tfss .ns td,
+.tfss .ns td.b {
+	color: var(--t-sub);
+	font-style: italic;
+	font-weight: 400;
+}
+.tfss .ns .ib {
+	opacity: 0.35;
+}

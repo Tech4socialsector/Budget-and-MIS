@@ -202,6 +202,7 @@
 									v-for="r in results.slice(0, shown)"
 									:key="r.v"
 									class="click"
+									:class="{ ns: r.v === NON_STATE }"
 									@click="openRow(level, r.v)"
 								>
 									<td class="b name" :title="r.v">{{ r.v }}</td>
@@ -341,7 +342,7 @@
 						<label
 							v-for="o in panelOptions"
 							:key="o.v"
-							:class="{ z: !o.amount && !o.on }"
+							:class="{ z: !o.amount && !o.on, ns: o.v === NON_STATE }"
 						>
 							<input
 								type="checkbox"
@@ -384,6 +385,7 @@ import {
 	MONTHS,
 	ORDER,
 	nonStateLast,
+	NON_STATE,
 	SEARCH_KEYS,
 	decode,
 	distinctCount,

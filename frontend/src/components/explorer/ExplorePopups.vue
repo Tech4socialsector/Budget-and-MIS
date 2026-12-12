@@ -70,6 +70,7 @@
 										v-for="x in metric.rows"
 										:key="x.v"
 										class="click"
+										:class="{ ns: x.v === NON_STATE }"
 										@click="openPath([...top.base, [top.k, x.v]])"
 									>
 										<td class="b name" :title="x.v">{{ x.v }}</td>
@@ -140,6 +141,7 @@ import {
 	FACET_KEYS,
 	ORDER,
 	nonStateLast,
+	NON_STATE,
 	distinctCount,
 	fmtAmount,
 	groupBy,
