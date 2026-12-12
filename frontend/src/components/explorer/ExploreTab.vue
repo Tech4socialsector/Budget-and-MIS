@@ -1,13 +1,13 @@
 <template>
 	<div ref="rootRef" class="tfss ex">
 		<div class="ex-bar">
-			<div v-if="data" class="t-seg" role="tablist" aria-label="Perspective">
+			<div v-if="data" class="t-seg ex-persp" role="tablist" aria-label="Perspective">
 				<button
-					v-for="(p, key) in PERSPECTIVES"
+					v-for="(p, key, i) in PERSPECTIVES"
 					:key="key"
 					role="tab"
 					:aria-selected="st.persp === key"
-					:class="{ on: st.persp === key }"
+					:class="[`p${i + 1}`, { on: st.persp === key }]"
 					@click="setPersp(key)"
 				>
 					{{ p.label }}
@@ -1070,6 +1070,48 @@ function onDocClick() {
 	font-weight: 650;
 	border-top: 1px solid var(--t-border);
 	border-bottom: 0;
+}
+/* each perspective has its own colour; the chosen one is solid */
+.ex-persp {
+	background: none;
+	box-shadow: none;
+	gap: 0.375rem;
+	padding: 0;
+}
+.tfss .ex-persp button {
+	background: var(--pc-soft);
+	color: var(--pc);
+	font-weight: 600;
+	box-shadow: inset 0 0 0 1px var(--pc-line);
+}
+.tfss .ex-persp button:hover {
+	color: var(--pc);
+	box-shadow: inset 0 0 0 1.5px var(--pc);
+}
+.tfss .ex-persp button.on {
+	background: var(--pc);
+	color: var(--t-on-accent);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.ex-persp .p1 {
+	--pc: var(--t-p1);
+	--pc-soft: var(--t-c1);
+	--pc-line: var(--t-p1-line);
+}
+.ex-persp .p2 {
+	--pc: var(--t-p2);
+	--pc-soft: var(--t-c2);
+	--pc-line: var(--t-p2-line);
+}
+.ex-persp .p3 {
+	--pc: var(--t-p3);
+	--pc-soft: var(--t-c3);
+	--pc-line: var(--t-p3-line);
+}
+.ex-persp .p4 {
+	--pc: var(--t-p4);
+	--pc-soft: var(--t-c4);
+	--pc-line: var(--t-p4-line);
 }
 .ex-tbl td {
 	padding: 0.625rem 0.75rem;

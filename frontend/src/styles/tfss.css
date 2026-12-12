@@ -20,6 +20,15 @@
 	/* soft fills that alternate across cards: only to tell cards apart,
 	   never good or bad */
 	--t-on-accent: #ffffff;
+	/* perspective colours: Organisation, Geography, Programme expense, Time */
+	--t-p1: #1e5fa8;
+	--t-p1-line: #bcd2ea;
+	--t-p2: #2f7a3d;
+	--t-p2-line: #c3dec8;
+	--t-p3: #a25a12;
+	--t-p3-line: #ecd3b4;
+	--t-p4: #6b4596;
+	--t-p4-line: #dccbec;
 	--t-c1: #eef4fb;
 	--t-c2: #f1f7f1;
 	--t-c3: #fbf5ec;
@@ -48,6 +57,14 @@
 	--t-accent: #5b9be6;
 	--t-accent-soft: rgba(91, 155, 230, 0.16);
 	--t-on-accent: #0b1726;
+	--t-p1: #5b9be6;
+	--t-p1-line: #2b4766;
+	--t-p2: #6cc27c;
+	--t-p2-line: #2d4a33;
+	--t-p3: #e3a35c;
+	--t-p3-line: #57401f;
+	--t-p4: #b592e6;
+	--t-p4-line: #46345e;
 	--t-c1: #18222f;
 	--t-c2: #1a251c;
 	--t-c3: #2a2318;
