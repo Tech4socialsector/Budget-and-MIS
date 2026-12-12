@@ -15,7 +15,9 @@
 				:title="staticRows ? null : `${t.l}: break this down`"
 				@click="!staticRows && $emit('metric', t.id)"
 			>
-				<div class="v t-num">{{ t.v }}</div>
+				<div class="v t-num">
+					{{ t.v }}<span v-if="t.p" class="p">{{ t.p }}</span>
+				</div>
 				<div class="l">{{ t.l }} <span v-if="!staticRows" class="go">›</span></div>
 				<div v-if="t.d" class="d">{{ t.d }}</div>
 			</component>
@@ -315,20 +317,18 @@ const months = computed(() => {
 // forecasts or "needed to finish" figures.
 const stats = computed(() => {
 	const { b, a, annual, aYtd, util } = kpi.value;
+	// Three figures, each with its own share beside it.
 	const out = [
-		{ id: "b", l: "Budget", v: fmt(b) },
-		{ id: "a", l: "Actual", v: fmt(a) },
-		{ id: "u", l: "Utilisation", v: pct(util), d: "Actual ÷ budget" },
-	];
-	out.push(
-		{ id: "annual", l: "Year budget", v: fmt(annual), d: "Full year" },
+		{ id: "b", l: "Budget", v: fmt(b), d: "For the period chosen" },
+		{ id: "a", l: "Actual", v: fmt(a), p: pct(util), d: "Utilised of the budget" },
 		{
-			id: "used",
-			l: "Year used",
-			v: annual ? `${Math.round((aYtd / annual) * 100)}%` : "—",
-			d: `${fmt(aYtd)} spent`,
-		}
-	);
+			id: "annual",
+			l: "Full year budget",
+			v: fmt(annual),
+			p: annual ? `${Math.round((aYtd / annual) * 100)}%` : "—",
+			d: `Utilised: ${fmt(aYtd)} spent`,
+		},
+	];
 	// Soft fills alternate so neighbouring cards are easy to tell apart.
 	out.forEach((t, i) => (t.g = `c${(i % 2) + 1}`));
 	return out;
@@ -637,9 +637,17 @@ watch(
 		font-size: 0.9375rem;
 	}
 }
+.ex-tile .v .p {
+	margin-left: 0.5em;
+	font-size: 0.75em;
+	font-weight: 600;
+	color: var(--t-sub);
+}
 @media (max-width: 760px) {
+	/* three figures stack one under another */
 	.ex-tile {
-		flex-basis: 40%;
+		flex-basis: 100%;
+		padding: 0.5rem 0.75rem;
 	}
 	.ex-tile .v {
 		font-size: 1.0625rem;

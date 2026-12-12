@@ -227,9 +227,7 @@ const title = computed(() => {
 const METRICS = {
 	b: ["Budget", ["b", "a", "u", "var"]],
 	a: ["Actual", ["a", "b", "u", "var"]],
-	u: ["Utilisation", ["u", "b", "a", "var"]],
 	annual: ["Full-year budget", ["annual", "aYtd", "used"]],
-	used: ["Full-year budget used", ["used", "annual", "aYtd"]],
 };
 const COLS = {
 	b: ["Budget", (x) => fmt(x.b)],

@@ -244,7 +244,7 @@ export const GUIDE_SECTIONS = [
       </ul>
 
       <h3>The cards</h3>
-      <p>One row of cards counts Months, Operating Units, Sub Operating Units, States, Locations, Cost Centers and Types of Expense. Click a count to list that level below, or <strong>Filter</strong> to choose values. <strong>Clear all filters</strong> sits at the end of the row. The search box finds any operating unit, location or expense. States are the ones Monthly MIS uses (its Education and Livelihoods state tables); central work, Core School and anything else not tied to one state is under <strong>Non State based</strong>. Sub Operating Units are Monthly MIS's break-up tables (District Institutes, Azim Premji Schools, each University campus, the Health areas of work, Enablers, Livelihoods); work outside them shows under its Operating Unit.</p>
+      <p>One row of cards counts Months, Operating Units, Sub Operating Units, States, Locations and Heads (expense heads). Click a count to list that level below, or <strong>Filter</strong> to choose values. <strong>Clear all filters</strong> sits at the end of the row. The search box finds any operating unit, location or expense. States are the ones Monthly MIS uses (its Education and Livelihoods state tables); central work, Core School and anything else not tied to one state is under <strong>Non State based</strong>. Sub Operating Units are Monthly MIS's break-up tables (District Institutes, Azim Premji Schools, each University campus, the Health areas of work, Enablers, Livelihoods); work outside them shows under its Operating Unit.</p>
 
       <h3>The table and records</h3>
       <ul>
@@ -260,7 +260,7 @@ export const GUIDE_SECTIONS = [
       <ul>
         <li>${icon(
 			"layout-grid"
-		)}A strip of five figures sits above the table: budget, actual, utilisation, the year's budget and how much of it is used. Click a figure to break it down; <strong>Break down by</strong> picks operating unit, sub operating unit, state, location, cost center, head, sub head, type of expense or month.</li>
+		)}Three figures sit above the table: the budget, the actual with how much of the budget it uses, and the full year's budget with how much of it is used so far. Click a figure to break it down; <strong>Break down by</strong> picks operating unit, sub operating unit, state, location, cost center, head, sub head, type of expense or month.</li>
       </ul>
       <p>Figures are shown as they are, without colours for good or bad. Back in your browser steps back through your choices, and the link can be shared.</p>
 

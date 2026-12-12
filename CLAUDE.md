@@ -18,14 +18,13 @@ Top to bottom, the page is:
 
 1. **Search**, then the **Financial year** and **Full numbers** at the right.
 2. **Number cards**, one row, alternating two soft fills: **Months** (Time),
-   Operating Units, Sub Operating Units, States, Locations, Cost Centers,
-   Types of Expense. Click a count to list that level, or Filter to choose
+   Operating Units, Sub Operating Units, States, Locations, Heads. Click a count to list that level, or Filter to choose
    values. The Months card's right half opens the period: YTD (Apr – a chosen
-   month; by default the latest with actuals), Month or Range. Head / Sub Head
-   cards appear only while one is filtered (from search). **Clear all
+   month; by default the latest with actuals), Month or Range. Sub Head / Cost
+   Center / Type of Expense cards appear only while one is filtered (from search). **Clear all
    filters** is always shown. There are no perspectives any more.
-3. **Figures**: one compact strip of 5 that wraps by itself:
-   Budget, Actual, Utilisation, Year budget, Year used. No figure that is
+3. **Figures**: three cards, stacked one under another on phones: Budget;
+   Actual with % utilised beside it; Full year budget with % of it used. No figure that is
    only a subtraction of others (left to spend, unspent were dropped), and no
    last-year figure (finance found it unreliable; dropped Dec 2026).
    Clicking one opens its breakdown with **Break down by** (Operating Unit,

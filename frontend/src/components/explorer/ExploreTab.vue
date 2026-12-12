@@ -477,10 +477,13 @@ watch(financialYear, load, { immediate: true });
 // --- state lives in the route query --------------------------------------------
 const st = computed(() => stateFromQuery(route.query));
 // The number cards, after Time. Clicking a count lists that level.
-const LEVELS = ["ou", "subou", "state", "loc", "cc", "type"];
-// Head and Sub Head have no card of their own, but one appears while either
-// is filtered (from search), so the filter can be seen and cleared.
-const levels = computed(() => [...LEVELS, ...["head", "sub"].filter((k) => st.value.sel[k].size)]);
+const LEVELS = ["ou", "subou", "state", "loc", "head"];
+// Sub Head, Cost Center and Type of Expense have no card of their own, but one
+// appears while it is filtered (from search), so it can be seen and cleared.
+const levels = computed(() => [
+	...LEVELS,
+	...["sub", "cc", "type"].filter((k) => st.value.sel[k].size),
+]);
 const timeOpen = ref(false);
 const timePos = ref({});
 // The period panel opens under the Time card (a sheet on phones).
@@ -977,6 +980,26 @@ function onDocClick() {
 	font-size: 0.9375rem;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+/* The label fits its card at any width or zoom: it shrinks with the card
+   (container units) and wraps to a second line before it would be cut off.
+   The Time card sizes to its content, so it is left out. */
+/* (phones scroll the cards sideways, so they keep their natural width) */
+@media (min-width: 761px) {
+	.ex-num:not(.ex-time) .nb {
+		container-type: inline-size;
+		min-width: 0;
+		align-items: center;
+	}
+	.ex-num:not(.ex-time) .l {
+		font-size: clamp(0.6875rem, 8cqi, 0.9375rem);
+		line-height: 1.15;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+	}
 }
 .ex-num .nf {
 	flex-shrink: 1;
