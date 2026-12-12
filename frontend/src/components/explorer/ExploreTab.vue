@@ -7,7 +7,7 @@
 					:key="key"
 					role="tab"
 					:aria-selected="st.persp === key"
-					:class="[`c${(i % 5) + 1}`, { on: st.persp === key }]"
+					:class="[`c${(i % 2) + 1}`, { on: st.persp === key }]"
 					@click="setPersp(key)"
 				>
 					{{ p.label }}
@@ -126,7 +126,7 @@
 					v-for="(k, i) in levels"
 					:key="k"
 					class="ex-num"
-					:class="[`c${(i % 5) + 1}`, { on: level === k }]"
+					:class="[`c${(i % 2) + 1}`, { on: level === k }]"
 				>
 					<button
 						class="nb"

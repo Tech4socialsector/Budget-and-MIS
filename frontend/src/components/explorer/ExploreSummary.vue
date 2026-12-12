@@ -36,7 +36,7 @@
 					<button
 						v-for="(k, i) in brk.opts"
 						:key="k"
-						:class="[`c${(i % 5) + 1}`, { on: k === brk.k }]"
+						:class="[`c${(i % 2) + 1}`, { on: k === brk.k }]"
 						@click="bp = k"
 					>
 						{{ FACETS[k].label }}
@@ -346,7 +346,7 @@ const stats = computed(() => {
 			: { id: "unspent", l: "Over year budget", v: fmt(-rest), d: `Apr–${MONTHS[thru]}` }
 	);
 	// Soft fills alternate so neighbouring cards are easy to tell apart.
-	out.forEach((t, i) => (t.g = `c${((i + 2) % 5) + 1}`));
+	out.forEach((t, i) => (t.g = `c${(i % 2) + 1}`));
 	return out;
 });
 

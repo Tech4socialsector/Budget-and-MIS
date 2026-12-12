@@ -36,7 +36,7 @@
 								<button
 									v-for="(o, i) in metric.opts"
 									:key="o"
-									:class="[`c${(i % 5) + 1}`, { on: o === top.k }]"
+									:class="[`c${(i % 2) + 1}`, { on: o === top.k }]"
 									@click="setBy(o)"
 								>
 									{{ FACETS[o].label }}
