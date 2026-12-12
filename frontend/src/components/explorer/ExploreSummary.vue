@@ -32,11 +32,11 @@
 			</h3>
 			<div class="ex-by">
 				<span class="ex-byh">Break down by</span>
-				<div class="t-seg sm">
+				<div class="t-seg sm alt">
 					<button
-						v-for="k in brk.opts"
+						v-for="(k, i) in brk.opts"
 						:key="k"
-						:class="{ on: k === brk.k }"
+						:class="[`c${(i % 5) + 1}`, { on: k === brk.k }]"
 						@click="bp = k"
 					>
 						{{ FACETS[k].label }}
