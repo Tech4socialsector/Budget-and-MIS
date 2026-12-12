@@ -638,8 +638,10 @@ watch(
 	}
 }
 @media (max-width: 760px) {
+	/* five figures: three on the first row, two on the second, no orphan */
 	.ex-tile {
-		flex-basis: 40%;
+		flex-basis: 30%;
+		padding: 0.5rem 0.625rem;
 	}
 	.ex-tile .v {
 		font-size: 1.0625rem;
