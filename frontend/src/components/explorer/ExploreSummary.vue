@@ -10,7 +10,7 @@
 				v-for="t in stats"
 				:key="t.id"
 				class="ex-tile"
-				:class="{ click: !staticRows }"
+				:class="[t.g, { click: !staticRows }]"
 				:title="staticRows ? null : `${t.l}: break this down`"
 				@click="!staticRows && $emit('metric', t.id)"
 			>
@@ -32,11 +32,11 @@
 			</h3>
 			<div class="ex-by">
 				<span class="ex-byh">Break down by</span>
-				<div class="t-seg sm">
+				<div class="t-seg sm alt">
 					<button
-						v-for="k in brk.opts"
+						v-for="(k, i) in brk.opts"
 						:key="k"
-						:class="{ on: k === brk.k }"
+						:class="[`c${(i % 2) + 1}`, { on: k === brk.k }]"
 						@click="bp = k"
 					>
 						{{ FACETS[k].label }}
@@ -345,6 +345,8 @@ const stats = computed(() => {
 			? { id: "unspent", l: "Year unspent", v: fmt(rest), d: `After ${MONTHS[thru]}` }
 			: { id: "unspent", l: "Over year budget", v: fmt(-rest), d: `Apr–${MONTHS[thru]}` }
 	);
+	// Soft fills alternate so neighbouring cards are easy to tell apart.
+	out.forEach((t, i) => (t.g = `c${(i % 2) + 1}`));
 	return out;
 });
 
@@ -480,7 +482,7 @@ watch(
 }
 .ex-tile {
 	flex: 1 1 7rem;
-	background: var(--t-card);
+	background: var(--fill, var(--t-card));
 	padding: 0.5rem 0.75rem;
 	display: grid;
 	gap: 0.05rem;

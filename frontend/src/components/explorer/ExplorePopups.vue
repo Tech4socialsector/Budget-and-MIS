@@ -32,11 +32,11 @@
 					<template v-if="top.kind === 'metric'">
 						<div class="xp-by">
 							<span class="xp-byl">Break down by</span>
-							<div class="t-seg sm">
+							<div class="t-seg sm alt">
 								<button
-									v-for="o in metric.opts"
+									v-for="(o, i) in metric.opts"
 									:key="o"
-									:class="{ on: o === top.k }"
+									:class="[`c${(i % 2) + 1}`, { on: o === top.k }]"
 									@click="setBy(o)"
 								>
 									{{ FACETS[o].label }}

@@ -1,13 +1,13 @@
 <template>
 	<div ref="rootRef" class="tfss ex">
 		<div class="ex-bar">
-			<div v-if="data" class="t-seg" role="tablist" aria-label="Perspective">
+			<div v-if="data" class="t-seg alt" role="tablist" aria-label="Perspective">
 				<button
-					v-for="(p, key) in PERSPECTIVES"
+					v-for="(p, key, i) in PERSPECTIVES"
 					:key="key"
 					role="tab"
 					:aria-selected="st.persp === key"
-					:class="{ on: st.persp === key }"
+					:class="[`c${(i % 2) + 1}`, { on: st.persp === key }]"
 					@click="setPersp(key)"
 				>
 					{{ p.label }}
@@ -78,9 +78,19 @@
 						<option value="month">Month</option>
 						<option value="range">Range</option>
 					</select>
-					<span v-if="period.mode === 'ytd'" class="ex-ytd"
-						>Apr–{{ MONTHS[period.thru] }}</span
-					>
+					<template v-if="period.mode === 'ytd'">
+						<span class="ex-ytd">Apr –</span>
+						<select
+							:value="period.thru"
+							class="t-select"
+							aria-label="Year to date through"
+							@change="setTo(Number($event.target.value))"
+						>
+							<option v-for="m in monthOptions" :key="m" :value="m">
+								{{ MONTHS[m] }}
+							</option>
+						</select>
+					</template>
 					<select
 						v-else
 						:value="period.from"
@@ -122,7 +132,12 @@
 		</div>
 		<template v-else-if="data">
 			<div class="ex-nums" :style="{ '--n': levels.length }">
-				<div v-for="k in levels" :key="k" class="ex-num" :class="{ on: level === k }">
+				<div
+					v-for="(k, i) in levels"
+					:key="k"
+					class="ex-num"
+					:class="[`c${(i % 2) + 1}`, { on: level === k }]"
+				>
 					<button
 						class="nb"
 						:disabled="level !== k && counts[k] <= 1"
@@ -499,7 +514,7 @@ function setPeriodMode(mode) {
 	go((s) => {
 		s.pm = mode === "ytd" ? "" : mode;
 		s.pf = mode === "range" ? p.from : null;
-		s.pt = mode === "ytd" ? null : p.thru;
+		s.pt = mode === "ytd" && p.thru === p.last ? null : p.thru;
 	});
 }
 function setFrom(m) {
@@ -516,8 +531,9 @@ function setFrom(m) {
 function setTo(m) {
 	const p = period.value;
 	go((s) => {
-		s.pt = m;
-		s.pf = Math.min(p.from, m);
+		// YTD to the latest month stays "latest", so it moves on with new actuals.
+		s.pt = p.mode === "ytd" && m === p.last ? null : m;
+		if (p.mode === "range") s.pf = Math.min(p.from, m);
 	});
 }
 // Leaving the tab through browser Back pops our entries.
@@ -881,7 +897,7 @@ function onDocClick() {
 }
 .ex-num {
 	display: flex;
-	background: var(--t-card);
+	background: var(--fill, var(--t-card));
 	border: 1px solid var(--t-border);
 	border-radius: 1rem;
 	box-shadow: var(--t-sh);
@@ -936,7 +952,8 @@ function onDocClick() {
 	gap: 0.3rem;
 	border: 0;
 	border-left: 1px solid var(--t-border);
-	background: var(--t-field);
+	background: transparent;
+	color: var(--t-accent);
 	padding: 0 0.75rem;
 	font-size: 0.875rem;
 	cursor: pointer;
@@ -1224,18 +1241,35 @@ function onDocClick() {
 	z-index: 70;
 	max-width: calc(100vw - 2rem);
 }
-@container (max-width: 1000px) {
+/* laptops: the number cards stay on one row and tighten instead of wrapping */
+@media (max-width: 1400px) {
 	.ex-nums {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.5rem;
 	}
-}
-@media (max-width: 1000px) {
-	.ex-nums {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	.ex-num .nb {
+		padding: 0.35rem 0.5rem;
+		gap: 0.3rem;
+	}
+	.ex-num .v {
+		font-size: 1.0625rem;
+	}
+	.ex-num .l {
+		font-size: 0.875rem;
+	}
+	.ex-num .nf {
+		padding: 0 0.5rem;
+	}
+	.ex-num .nf .fw {
+		display: none;
 	}
 	.ex-clear {
-		grid-column: 1 / -1;
-		justify-self: end;
+		padding: 0.35rem 0.625rem;
+		font-size: 0.8125rem;
+	}
+}
+@media (max-width: 1100px) {
+	.ex-num .l {
+		font-size: 0.8125rem;
 	}
 }
 @media (max-width: 760px) {
