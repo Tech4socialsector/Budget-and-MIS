@@ -237,14 +237,14 @@ export const GUIDE_SECTIONS = [
       <ul>
         <li>${icon(
 			"calendar"
-		)}<strong>Financial year</strong> picks the year. <strong>YTD</strong> (the default) runs from April to the month you pick next to it. It starts on the latest month with actuals, and while it's left there it moves on by itself as each month's actuals come in. <strong>Month</strong> shows a single month; <strong>Range</strong> shows a From-To run of months.</li>
+		)}<strong>Financial year</strong> (top right) picks the year. The first card, <strong>Months</strong>, shows the period; click its right half to change it. <strong>YTD</strong> (the default) runs from April to the month you pick. It starts on the latest month with actuals, and while it's left there it moves on by itself as each month's actuals come in. <strong>Month</strong> shows a single month; <strong>Range</strong> shows a From-To run of months.</li>
         <li>${icon(
 			"toggle-left"
 		)}<strong>Full numbers</strong> shows amounts in full rupees instead of crores (Cr).</li>
       </ul>
 
-      <h3>Four points of view</h3>
-      <p>Pick <strong>Organisation</strong> (Operating Unit, Sub Operating Unit, State, Location, Cost Center), <strong>Geography</strong> (State, Location, Sub Operating Unit, Cost Center), <strong>Programme expense</strong> (Head, Sub Head, Type of Expense, Sub Operating Unit) or <strong>Time</strong> (Quarter, Month, Sub Head, Type of Expense). The number cards under it count each level: click a count to list that level, or <strong>Filter</strong> to choose values. The search box finds any operating unit, location or expense. States are the ones Monthly MIS uses (its Education and Livelihoods state tables); central work, Core School and anything else not tied to one state is under <strong>Non State based</strong>. Sub Operating Units are Monthly MIS's break-up tables (District Institutes, Azim Premji Schools, each University campus, the Health areas of work, Enablers, Livelihoods); work outside them shows under its Operating Unit.</p>
+      <h3>The cards</h3>
+      <p>One row of cards counts Months, Operating Units, Sub Operating Units, States, Locations, Cost Centers and Types of Expense. Click a count to list that level below, or <strong>Filter</strong> to choose values. <strong>Clear all filters</strong> sits at the end of the row. The search box finds any operating unit, location or expense. States are the ones Monthly MIS uses (its Education and Livelihoods state tables); central work, Core School and anything else not tied to one state is under <strong>Non State based</strong>. Sub Operating Units are Monthly MIS's break-up tables (District Institutes, Azim Premji Schools, each University campus, the Health areas of work, Enablers, Livelihoods); work outside them shows under its Operating Unit.</p>
 
       <h3>The table and records</h3>
       <ul>
@@ -253,7 +253,7 @@ export const GUIDE_SECTIONS = [
 		)}The current level is listed as a table: budget, actual, utilisation (actual as a % of budget) and variance (budget minus actual). Sort it by <strong>Highest value</strong> or <strong>A–Z</strong>.</li>
         <li>${icon(
 			"mouse-pointer-click"
-		)}Click a row to open its record: a large popup with everything about it - its figures, the next level of any perspective (pick <strong>Organisation</strong>, <strong>Geography</strong>, <strong>Programme expense</strong> or <strong>Time</strong>), month by month and the GL codes behind its actuals (actuals only - budgets are set per type of expense, so a GL code shows "—" for budget). Click a row in it to open that row's own record. <strong>‹ Back</strong> returns, <strong>✕</strong> closes them all, and <strong>Esc</strong> steps back one.</li>
+		)}Click a row to open its record: a large popup with everything about it - its figures, a breakdown you choose with <strong>Break down by</strong> (operating unit, sub operating unit, state, head, sub head, type of expense, month, location or cost center), month by month and the GL codes behind its actuals (actuals only - budgets are set per type of expense, so a GL code shows "—" for budget). Click a row in it to open that row's own record. <strong>‹ Back</strong> returns, <strong>✕</strong> closes them all, and <strong>Esc</strong> steps back one.</li>
       </ul>
 
       <h3>Figures</h3>

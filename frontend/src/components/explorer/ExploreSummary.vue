@@ -1,6 +1,7 @@
 <template>
 	<section class="ex-sum">
-		<div class="ex-line">{{ line }}</div>
+		<!-- the page shows its period on the Time card; a record names what it covers -->
+		<div v-if="staticRows" class="ex-line">{{ line }}</div>
 
 		<!-- figures: one compact strip that wraps by itself. On the page each
 		     opens its breakdown; in a record they are plain figures. -->
@@ -459,7 +460,6 @@ watch(
 .ex-sum {
 	display: grid;
 	gap: 1rem;
-	margin-top: 0.5rem;
 }
 .ex-line {
 	font-size: 0.8125rem;
