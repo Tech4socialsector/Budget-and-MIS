@@ -1158,7 +1158,7 @@ function onDocClick() {
 .ex-tbl table {
 	width: 100%;
 	border-collapse: collapse;
-	font-size: 1rem;
+	font-size: 0.9375rem;
 }
 .ex-tbl th {
 	font-size: 0.8125rem;
@@ -1167,7 +1167,7 @@ function onDocClick() {
 	letter-spacing: 0.05em;
 	color: var(--t-sub);
 	text-align: left;
-	padding: 0.625rem 0.75rem;
+	padding: 0.5rem 0.75rem;
 	border-bottom: 1px solid var(--t-hair);
 	white-space: nowrap;
 }
@@ -1177,7 +1177,7 @@ function onDocClick() {
 	border-bottom: 0;
 }
 .ex-tbl td {
-	padding: 0.625rem 0.75rem;
+	padding: 0.4375rem 0.75rem;
 	border-bottom: 1px solid var(--t-hair);
 	color: var(--t-ink);
 	white-space: nowrap;
@@ -1192,10 +1192,17 @@ function onDocClick() {
 	color: var(--t-sub);
 	font-weight: 400;
 }
+/* Column widths follow the content: figures and the small grey column hug
+   their values, and the name takes what is left, wrapping if it must. */
+.ex-tbl td.r,
+.ex-tbl th.r,
+.ex-tbl td.mute {
+	width: 1%;
+}
 .ex-tbl .name {
-	max-width: 24rem;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	white-space: normal;
+	min-width: 10rem;
+	overflow-wrap: anywhere;
 }
 .ex-tbl tr.click {
 	cursor: pointer;
