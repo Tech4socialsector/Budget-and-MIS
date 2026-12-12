@@ -1,8 +1,8 @@
 <template>
 	<!-- The popups: a figure's breakdown, or a record (everything about one
-	row). A row opens its record straight away; a row inside a record opens
-	that row's own record over it. Back returns; Close (or a click outside)
-	leaves the page where it was, and Esc steps back. -->
+	row). A row in a breakdown opens its record; the record is the end of the
+	drill. Back returns to the breakdown; Close (or a click outside) leaves
+	the page where it was, and Esc steps back. -->
 	<Teleport to="body">
 		<div v-if="top" class="tfss">
 			<div class="xp-bk" @click="closeAll" />
@@ -123,7 +123,6 @@
 							:record-key="top.path[top.path.length - 1][0]"
 							:perspective="perspective"
 							static-rows
-							@open="(k, v) => openPath([...top.path, [k, v]])"
 						/>
 					</template>
 				</div>

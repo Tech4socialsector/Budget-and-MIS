@@ -35,9 +35,9 @@ Top to bottom, the page is:
 5. Month by month, and GL codes (actuals only) in a record.
 
 A **record** is a large popup: figures (not clickable), a breakdown with the
-same full Break down by list, month by month and GL codes. A row in it opens that row's own
-record; Back steps back. The drill is two clicks deep by design: choose,
-click, full detail.
+same full Break down by list, month by month and GL codes. **The record is the
+end of the drill**: its rows don't open anything (nested records made it "a
+merry hop"). Two clicks, full detail: choose (a card or a figure), click a row.
 
 ## Data rules
 

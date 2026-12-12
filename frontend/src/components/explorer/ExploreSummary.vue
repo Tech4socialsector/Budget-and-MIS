@@ -24,8 +24,8 @@
 		<!-- the page puts its table here, right under the figures -->
 		<slot />
 
-		<!-- in a record: the next level of the perspective picked; a row opens
-		     that row's own record -->
+		<!-- in a record: a breakdown you choose. The record is the end of the
+		     drill, so its rows don't open anything. -->
 		<div v-if="brk" class="ex-tbl">
 			<h3>
 				{{ plural(brk.k) }}
@@ -55,16 +55,13 @@
 							<th class="r">Utilisation</th>
 							<th class="r">Variance</th>
 							<th class="r">Share of spend</th>
-							<th />
 						</tr>
 					</thead>
 					<tbody>
 						<tr
 							v-for="r in brkOpen ? brk.rows : brk.rows.slice(0, 15)"
 							:key="r.v"
-							class="click"
 							:class="{ ns: r.v === NON_STATE }"
-							@click="$emit('open', brk.k, r.v)"
 						>
 							<td class="b name" :title="r.v">{{ r.v }}</td>
 							<td v-if="brk.sub" class="mute name">{{ r.sub }}</td>
@@ -75,7 +72,6 @@
 							<td class="r t-num">{{ pct(r.u) }}</td>
 							<td class="r t-num">{{ signed(r.b - r.a) }}</td>
 							<td class="r t-num">{{ r.share }}%</td>
-							<td class="r"><span class="go">›</span></td>
 						</tr>
 					</tbody>
 					<tfoot>
@@ -87,7 +83,6 @@
 							<td class="r t-num">{{ pct(kpi.util) }}</td>
 							<td class="r t-num">{{ signed(kpi.b - kpi.a) }}</td>
 							<td class="r t-num">100%</td>
-							<td />
 						</tr>
 					</tfoot>
 				</table>
