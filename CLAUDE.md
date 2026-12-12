@@ -23,8 +23,8 @@ Top to bottom, the page is:
    month; by default the latest with actuals), Month or Range. Sub Head / Cost
    Center / Type of Expense cards appear only while one is filtered (from search). **Clear all
    filters** is always shown. There are no perspectives any more.
-3. **Figures**: one compact strip of 5 that wraps by itself:
-   Budget, Actual, Utilisation, Year budget, Year used. No figure that is
+3. **Figures**: three cards, stacked one under another on phones: Budget;
+   Actual with % utilised beside it; Full year budget with % of it used. No figure that is
    only a subtraction of others (left to spend, unspent were dropped), and no
    last-year figure (finance found it unreliable; dropped Dec 2026).
    Clicking one opens its breakdown with **Break down by** (Operating Unit,
