@@ -55,13 +55,15 @@
 							<th class="r">Utilisation</th>
 							<th class="r">Variance</th>
 							<th class="r">Share of spend</th>
+							<th />
 						</tr>
 					</thead>
 					<tbody>
 						<tr
 							v-for="r in brkOpen ? brk.rows : brk.rows.slice(0, 15)"
 							:key="r.v"
-							:class="{ ns: r.v === NON_STATE }"
+							:class="{ ns: r.v === NON_STATE, click: canDrill }"
+							@click="canDrill && $emit('open', brk.k, r.v)"
 						>
 							<td class="b name" :title="r.v">{{ r.v }}</td>
 							<td v-if="brk.sub" class="mute name">{{ r.sub }}</td>
@@ -72,6 +74,7 @@
 							<td class="r t-num">{{ pct(r.u) }}</td>
 							<td class="r t-num">{{ signed(r.b - r.a) }}</td>
 							<td class="r t-num">{{ r.share }}%</td>
+							<td class="r"><span v-if="canDrill" class="go">›</span></td>
 						</tr>
 					</tbody>
 					<tfoot>
@@ -83,6 +86,7 @@
 							<td class="r t-num">{{ pct(kpi.util) }}</td>
 							<td class="r t-num">{{ signed(kpi.b - kpi.a) }}</td>
 							<td class="r t-num">100%</td>
+							<td />
 						</tr>
 					</tfoot>
 				</table>
@@ -232,6 +236,8 @@ const props = defineProps({
 	// In a record: the facet the record is about, and the perspective to start on.
 	recordKey: { type: String, default: "" },
 	perspective: { type: String, default: "org" },
+	// In a record: whether its rows drill one level more (the second click).
+	canDrill: { type: Boolean, default: false },
 });
 defineEmits(["open", "metric"]);
 
@@ -344,9 +350,10 @@ const brk = computed(() => {
 		new Set(props.current.map((r) => r[k])).size > 1;
 	const opts = BY.filter(splits);
 	if (!opts.length) return null;
-	// A record opens straight on the final level, Type of Expense (else the
-	// first split there is); Break down by shows any other view.
-	const first = splits("type") ? "type" : opts[0];
+	// A first-level record opens on the first option and its rows drill once
+	// more; that second record opens on the final level, Type of Expense
+	// (else the first split), and stops there.
+	const first = !props.canDrill && splits("type") ? "type" : opts[0];
 	const k = opts.includes(bp.value) ? bp.value : first && opts.includes(first) ? first : opts[0];
 	const subKey = BRK_SUB[k] && !one(BRK_SUB[k]) ? BRK_SUB[k] : null;
 	const spend = sum(props.current, "a") || 1;

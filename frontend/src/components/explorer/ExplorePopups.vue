@@ -122,6 +122,8 @@
 							:full-numbers="fullNumbers"
 							:record-key="top.path[top.path.length - 1][0]"
 							:perspective="perspective"
+							:can-drill="top.path.length === 1"
+							@open="(k, v) => openPath([...top.path, [k, v]])"
 							static-rows
 						/>
 					</template>

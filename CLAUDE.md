@@ -35,11 +35,11 @@ Top to bottom, the page is:
 5. Month by month, and GL codes (actuals only) in a record.
 
 A **record** is a large popup: figures (not clickable), a breakdown with the
-same full Break down by list, month by month and GL codes. **The record is the
-end of the drill**: its rows don't open anything (nested records made it "a
-merry hop"). Its breakdown opens on the final level, Type of Expense (else
-the first split). Two clicks, full detail: choose (a card or a figure), click a
-row.
+same full Break down by list, month by month and GL codes. The drill is two
+levels and then stops: a record from the page opens on the first Break down
+by option and its rows are clickable (`canDrill`); the record they open starts
+on the final level, Type of Expense (else the first split), with plain rows.
+Back steps back.
 
 ## Data rules
 
