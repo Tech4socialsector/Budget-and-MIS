@@ -122,7 +122,12 @@
 		</div>
 		<template v-else-if="data">
 			<div class="ex-nums" :style="{ '--n': levels.length }">
-				<div v-for="k in levels" :key="k" class="ex-num" :class="{ on: level === k }">
+				<div
+					v-for="(k, i) in levels"
+					:key="k"
+					class="ex-num"
+					:class="[`c${(i % 5) + 1}`, { on: level === k }]"
+				>
 					<button
 						class="nb"
 						:disabled="level !== k && counts[k] <= 1"
@@ -881,7 +886,7 @@ function onDocClick() {
 }
 .ex-num {
 	display: flex;
-	background: var(--t-card);
+	background: var(--fill, var(--t-card));
 	border: 1px solid var(--t-border);
 	border-radius: 1rem;
 	box-shadow: var(--t-sh);
@@ -936,7 +941,8 @@ function onDocClick() {
 	gap: 0.3rem;
 	border: 0;
 	border-left: 1px solid var(--t-border);
-	background: var(--t-field);
+	background: transparent;
+	color: var(--t-accent);
 	padding: 0 0.75rem;
 	font-size: 0.875rem;
 	cursor: pointer;
@@ -1224,18 +1230,35 @@ function onDocClick() {
 	z-index: 70;
 	max-width: calc(100vw - 2rem);
 }
-@container (max-width: 1000px) {
+/* laptops: the number cards stay on one row and tighten instead of wrapping */
+@media (max-width: 1400px) {
 	.ex-nums {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.5rem;
 	}
-}
-@media (max-width: 1000px) {
-	.ex-nums {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	.ex-num .nb {
+		padding: 0.35rem 0.5rem;
+		gap: 0.3rem;
+	}
+	.ex-num .v {
+		font-size: 1.0625rem;
+	}
+	.ex-num .l {
+		font-size: 0.875rem;
+	}
+	.ex-num .nf {
+		padding: 0 0.5rem;
+	}
+	.ex-num .nf .fw {
+		display: none;
 	}
 	.ex-clear {
-		grid-column: 1 / -1;
-		justify-self: end;
+		padding: 0.35rem 0.625rem;
+		font-size: 0.8125rem;
+	}
+}
+@media (max-width: 1100px) {
+	.ex-num .l {
+		font-size: 0.8125rem;
 	}
 }
 @media (max-width: 760px) {

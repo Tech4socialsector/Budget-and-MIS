@@ -17,6 +17,13 @@
 	--t-field: rgba(0, 0, 0, 0.05);
 	--t-accent: #1e5fa8;
 	--t-accent-soft: rgba(30, 95, 168, 0.09);
+	/* soft fills that alternate across cards: only to tell cards apart,
+	   never good or bad */
+	--t-c1: #eef4fb;
+	--t-c2: #f1f7f1;
+	--t-c3: #fbf5ec;
+	--t-c4: #f6f1f9;
+	--t-c5: #fbf1f1;
 	--t-glass: rgba(255, 255, 255, 0.78);
 	--t-sh: 0 4px 24px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
 	--t-sh-up: 0 12px 40px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.05);
@@ -39,6 +46,11 @@
 	--t-field: rgba(255, 255, 255, 0.08);
 	--t-accent: #5b9be6;
 	--t-accent-soft: rgba(91, 155, 230, 0.16);
+	--t-c1: #18222f;
+	--t-c2: #1a251c;
+	--t-c3: #2a2318;
+	--t-c4: #241d2b;
+	--t-c5: #2b1d1d;
 	--t-glass: rgba(28, 28, 30, 0.78);
 	--t-sh: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
 	--t-sh-up: 0 12px 40px rgba(0, 0, 0, 0.6);
@@ -136,4 +148,21 @@
 	font-size: 0.9375rem;
 	color: var(--t-ink);
 	min-height: 2.25rem;
+}
+
+/* alternating card fills: a card with class c1..c5 sets --fill */
+.tfss .c1 {
+	--fill: var(--t-c1);
+}
+.tfss .c2 {
+	--fill: var(--t-c2);
+}
+.tfss .c3 {
+	--fill: var(--t-c3);
+}
+.tfss .c4 {
+	--fill: var(--t-c4);
+}
+.tfss .c5 {
+	--fill: var(--t-c5);
 }
