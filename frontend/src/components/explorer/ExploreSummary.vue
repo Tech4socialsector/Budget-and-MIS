@@ -627,6 +627,22 @@ watch(
 	font-size: 1rem;
 	color: var(--t-accent);
 }
+/* wide screens: six cards have room, so the figures fill it */
+@media (min-width: 1100px) {
+	.ex-tile {
+		padding: 0.75rem 1.125rem;
+		gap: 0.15rem;
+	}
+	.ex-tile .v {
+		font-size: 1.875rem;
+	}
+	.ex-tile .l {
+		font-size: 0.8125rem;
+	}
+	.ex-tile .d {
+		font-size: 0.9375rem;
+	}
+}
 @media (max-width: 760px) {
 	.ex-tile {
 		flex-basis: 40%;
