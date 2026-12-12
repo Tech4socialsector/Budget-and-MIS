@@ -19,6 +19,7 @@
 	--t-accent-soft: rgba(30, 95, 168, 0.09);
 	/* soft fills that alternate across cards: only to tell cards apart,
 	   never good or bad */
+	--t-on-accent: #ffffff;
 	--t-c1: #eef4fb;
 	--t-c2: #f1f7f1;
 	--t-c3: #fbf5ec;
@@ -46,6 +47,7 @@
 	--t-field: rgba(255, 255, 255, 0.08);
 	--t-accent: #5b9be6;
 	--t-accent-soft: rgba(91, 155, 230, 0.16);
+	--t-on-accent: #0b1726;
 	--t-c1: #18222f;
 	--t-c2: #1a251c;
 	--t-c3: #2a2318;
@@ -70,7 +72,8 @@
 	display: inline-flex;
 	gap: 2px;
 	padding: 3px;
-	background: var(--t-field);
+	background: var(--t-accent-soft);
+	box-shadow: inset 0 0 0 1px var(--t-accent-soft);
 	border-radius: 0.75rem;
 	max-width: 100%;
 	overflow-x: auto;
@@ -92,13 +95,14 @@
 	flex-shrink: 0;
 }
 .tfss .t-seg button:hover {
-	color: var(--t-ink);
+	color: var(--t-accent);
 }
+/* the chosen option stands out clearly: solid accent */
 .tfss .t-seg button.on {
-	background: var(--t-card);
-	color: var(--t-ink);
+	background: var(--t-accent);
+	color: var(--t-on-accent);
 	font-weight: 600;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 .tfss .t-seg.sm button {
 	font-size: 0.9375rem;
