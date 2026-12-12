@@ -37,7 +37,9 @@ Top to bottom, the page is:
 A **record** is a large popup: figures (not clickable), a breakdown with the
 same full Break down by list, month by month and GL codes. **The record is the
 end of the drill**: its rows don't open anything (nested records made it "a
-merry hop"). Two clicks, full detail: choose (a card or a figure), click a row.
+merry hop"). Its breakdown opens on the final level, Type of Expense (else
+the first split). Two clicks, full detail: choose (a card or a figure), click a
+row.
 
 ## Data rules
 

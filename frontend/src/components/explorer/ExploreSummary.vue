@@ -202,7 +202,6 @@ import {
 	FACETS,
 	MONTHS,
 	ORDER,
-	PERSPECTIVES,
 	nonStateLast,
 	NON_STATE,
 	fmtAmount,
@@ -345,7 +344,9 @@ const brk = computed(() => {
 		new Set(props.current.map((r) => r[k])).size > 1;
 	const opts = BY.filter(splits);
 	if (!opts.length) return null;
-	const first = (PERSPECTIVES[props.perspective] || PERSPECTIVES.org).levels.find(splits);
+	// A record opens straight on the final level, Type of Expense (else the
+	// first split there is); Break down by shows any other view.
+	const first = splits("type") ? "type" : opts[0];
 	const k = opts.includes(bp.value) ? bp.value : first && opts.includes(first) ? first : opts[0];
 	const subKey = BRK_SUB[k] && !one(BRK_SUB[k]) ? BRK_SUB[k] : null;
 	const spend = sum(props.current, "a") || 1;
