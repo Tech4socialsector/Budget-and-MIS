@@ -78,9 +78,19 @@
 						<option value="month">Month</option>
 						<option value="range">Range</option>
 					</select>
-					<span v-if="period.mode === 'ytd'" class="ex-ytd"
-						>Apr–{{ MONTHS[period.thru] }}</span
-					>
+					<template v-if="period.mode === 'ytd'">
+						<span class="ex-ytd">Apr –</span>
+						<select
+							:value="period.thru"
+							class="t-select"
+							aria-label="Year to date through"
+							@change="setTo(Number($event.target.value))"
+						>
+							<option v-for="m in monthOptions" :key="m" :value="m">
+								{{ MONTHS[m] }}
+							</option>
+						</select>
+					</template>
 					<select
 						v-else
 						:value="period.from"
@@ -504,7 +514,7 @@ function setPeriodMode(mode) {
 	go((s) => {
 		s.pm = mode === "ytd" ? "" : mode;
 		s.pf = mode === "range" ? p.from : null;
-		s.pt = mode === "ytd" ? null : p.thru;
+		s.pt = mode === "ytd" && p.thru === p.last ? null : p.thru;
 	});
 }
 function setFrom(m) {
@@ -521,8 +531,9 @@ function setFrom(m) {
 function setTo(m) {
 	const p = period.value;
 	go((s) => {
-		s.pt = m;
-		s.pf = Math.min(p.from, m);
+		// YTD to the latest month stays "latest", so it moves on with new actuals.
+		s.pt = p.mode === "ytd" && m === p.last ? null : m;
+		if (p.mode === "range") s.pf = Math.min(p.from, m);
 	});
 }
 // Leaving the tab through browser Back pops our entries.

@@ -237,7 +237,7 @@ export const GUIDE_SECTIONS = [
       <ul>
         <li>${icon(
 			"calendar"
-		)}<strong>Financial year</strong> picks the year. <strong>YTD</strong> (the default) runs from April to the latest month with actuals, and moves on by itself as each month's actuals come in. <strong>Month</strong> shows a single month; <strong>Range</strong> shows a From-To run of months.</li>
+		)}<strong>Financial year</strong> picks the year. <strong>YTD</strong> (the default) runs from April to the month you pick next to it. It starts on the latest month with actuals, and while it's left there it moves on by itself as each month's actuals come in. <strong>Month</strong> shows a single month; <strong>Range</strong> shows a From-To run of months.</li>
         <li>${icon(
 			"toggle-left"
 		)}<strong>Full numbers</strong> shows amounts in full rupees instead of crores (Cr).</li>

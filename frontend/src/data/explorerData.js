@@ -212,7 +212,9 @@ export function resolvePeriod(s, lastPeriod) {
 		const label = from === thru ? MONTHS[thru] : `${MONTHS[from]}–${MONTHS[thru]}`;
 		return { mode: "range", from, thru, last, label };
 	}
-	return { mode: "ytd", from: 0, thru: last, last, label: `YTD · Apr–${MONTHS[last]}` };
+	// YTD runs from April to a chosen month; by default the latest with actuals.
+	const thru = clamp(s.pt, last);
+	return { mode: "ytd", from: 0, thru, last, label: `YTD · Apr–${MONTHS[thru]}` };
 }
 
 // --- URL state ------------------------------------------------------------
@@ -250,10 +252,9 @@ export function queryFromState(s, base = {}) {
 	for (const k of FACET_KEYS) if (s.sel[k].size) q[`f_${k}`] = [...s.sel[k]];
 	if (s.by) q.by = s.by;
 	if (s.sort) q.sort = s.sort;
-	if (s.pm) {
-		q.pm = s.pm;
-		if (s.pm === "range" && s.pf != null) q.pf = String(s.pf);
-		if (s.pt != null) q.pt = String(s.pt);
-	}
+	if (s.pm) q.pm = s.pm;
+	if (s.pm === "range" && s.pf != null) q.pf = String(s.pf);
+	// YTD keeps its through month too (none = the latest with actuals).
+	if (s.pt != null) q.pt = String(s.pt);
 	return q;
 }
