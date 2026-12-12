@@ -592,7 +592,8 @@ const SHOWN = 25;
 const shown = ref(SHOWN);
 
 // The column next to the name that says where a row belongs.
-const SUBLINE = { loc: "state", cc: "subou", subou: "ou", type: "sub", sub: "head" };
+// No state against a location: one location can be mapped under more than one.
+const SUBLINE = { cc: "subou", subou: "ou", type: "sub", sub: "head" };
 const subKey = computed(() => {
 	const sk = SUBLINE[level.value];
 	return sk && !(st.value.sel[sk]?.size === 1) ? sk : null;
@@ -717,7 +718,7 @@ const panelOptions = computed(() => {
 	const chosen = st.value.sel[k];
 	const term = panelQ.value.trim().toLowerCase();
 	const order = ORDER[k];
-	return [...all]
+	const list = [...all]
 		.filter((v) =>
 			term ? String(v).toLowerCase().includes(term) : amounts.get(v) || chosen.has(v)
 		)
@@ -728,6 +729,8 @@ const panelOptions = computed(() => {
 				: b.on - a.on || b.amount - a.amount || String(a.v).localeCompare(String(b.v))
 		)
 		.slice(0, 200);
+	// "Non State based" goes below every state, as in the tables.
+	return nonStateLast(list);
 });
 function onKey(e) {
 	if (e.key === "Escape" && panel.value) closePanel();

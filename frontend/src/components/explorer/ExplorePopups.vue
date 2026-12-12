@@ -227,7 +227,6 @@ const METRICS = {
 	u: ["Utilisation", ["u", "b", "a", "var"]],
 	annual: ["Full-year budget", ["annual", "aYtd", "used"]],
 	used: ["Full-year budget used", ["used", "annual", "aYtd"]],
-	yoy: ["Actual against last year, same months", ["prev", "a", "yoy"]],
 };
 const COLS = {
 	b: ["Budget", (x) => fmt(x.b)],

@@ -260,7 +260,7 @@ export const GUIDE_SECTIONS = [
       <ul>
         <li>${icon(
 			"layout-grid"
-		)}A strip of six figures sits above the table: budget, actual, utilisation, last year's actual for the same months (actual against actual), the year's budget and how much of it is used. Click a figure to break it down; <strong>Break down by</strong> picks operating unit, sub operating unit, state, location, cost center, head, sub head, type of expense or month.</li>
+		)}A strip of five figures sits above the table: budget, actual, utilisation, the year's budget and how much of it is used. Click a figure to break it down; <strong>Break down by</strong> picks operating unit, sub operating unit, state, location, cost center, head, sub head, type of expense or month.</li>
       </ul>
       <p>Figures are shown as they are, without colours for good or bad. Back in your browser steps back through your choices, and the link can be shared.</p>
 

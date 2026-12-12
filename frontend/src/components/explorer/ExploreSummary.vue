@@ -312,23 +312,12 @@ const months = computed(() => {
 // it); the second is the whole financial year. Plain facts only: no pace,
 // forecasts or "needed to finish" figures.
 const stats = computed(() => {
-	const { b, a, annual, aYtd, util, prev } = kpi.value;
+	const { b, a, annual, aYtd, util } = kpi.value;
 	const out = [
 		{ id: "b", l: "Budget", v: fmt(b) },
 		{ id: "a", l: "Actual", v: fmt(a) },
 		{ id: "u", l: "Utilisation", v: pct(util), d: "Actual ÷ budget" },
 	];
-	if (prev != null) {
-		const ch = prev ? Math.round(((a - prev) / prev) * 100) : null;
-		out.push({
-			id: "yoy",
-			l: "Last year",
-			v: fmt(prev),
-			d: `Actual ${props.years[Y.value - 1]} · ${
-				ch == null ? "—" : `${ch >= 0 ? "+" : ""}${ch}%`
-			}`,
-		});
-	}
 	out.push(
 		{ id: "annual", l: "Year budget", v: fmt(annual), d: "Full year" },
 		{
@@ -347,7 +336,7 @@ const stats = computed(() => {
 // Every facet that still splits here, as on a figure's breakdown; it starts on
 // the next level of the page's perspective.
 const BY = ["ou", "subou", "state", "head", "sub", "type", "month", "loc", "cc"];
-const BRK_SUB = { subou: "ou", loc: "state", cc: "subou", sub: "head", type: "sub" };
+const BRK_SUB = { subou: "ou", cc: "subou", sub: "head", type: "sub" };
 const bp = ref("");
 const brkOpen = ref(false);
 const brk = computed(() => {
