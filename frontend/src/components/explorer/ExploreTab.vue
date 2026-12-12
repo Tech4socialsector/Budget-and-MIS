@@ -984,19 +984,22 @@ function onDocClick() {
 /* The label fits its card at any width or zoom: it shrinks with the card
    (container units) and wraps to a second line before it would be cut off.
    The Time card sizes to its content, so it is left out. */
-.ex-num:not(.ex-time) .nb {
-	container-type: inline-size;
-	min-width: 0;
-	align-items: center;
-}
-.ex-num:not(.ex-time) .l {
-	font-size: clamp(0.6875rem, 8cqi, 0.9375rem);
-	line-height: 1.15;
-	white-space: normal;
-	overflow-wrap: anywhere;
-	display: -webkit-box;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
+/* (phones scroll the cards sideways, so they keep their natural width) */
+@media (min-width: 761px) {
+	.ex-num:not(.ex-time) .nb {
+		container-type: inline-size;
+		min-width: 0;
+		align-items: center;
+	}
+	.ex-num:not(.ex-time) .l {
+		font-size: clamp(0.6875rem, 8cqi, 0.9375rem);
+		line-height: 1.15;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+	}
 }
 .ex-num .nf {
 	flex-shrink: 1;
