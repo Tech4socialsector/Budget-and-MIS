@@ -253,7 +253,7 @@ export const GUIDE_SECTIONS = [
 		)}The current level is listed as a table: budget, actual, utilisation (actual as a % of budget) and variance (budget minus actual). Sort it by <strong>Highest value</strong> or <strong>A–Z</strong>.</li>
         <li>${icon(
 			"mouse-pointer-click"
-		)}Click a row to open its record: a large popup with everything about it - its figures, a breakdown you choose with <strong>Break down by</strong> (operating unit, sub operating unit, state, head, sub head, type of expense, month, location or cost center), month by month and the GL codes behind its actuals (actuals only - budgets are set per type of expense, so a GL code shows "—" for budget). Its breakdown starts on the first option; click a row in it once more to open that row's record on the final level, head, where the drill stops. <strong>✕</strong> (or <strong>Esc</strong>) closes it; if you came from a figure's breakdown, <strong>‹ Back</strong> returns to it.</li>
+		)}Click a row to open its record: a large popup with everything about it - its figures, a breakdown you choose with <strong>Break down by</strong> (operating unit, sub operating unit, state, head, sub head, type of expense, month, location or cost center), month by month and the GL codes behind its actuals (actuals only - budgets are set per type of expense, so a GL code shows "—" for budget). Its breakdown starts on the first option; click a row in it once more to open that row's record on the final level, type of expense, where the drill stops. <strong>✕</strong> (or <strong>Esc</strong>) closes it; if you came from a figure's breakdown, <strong>‹ Back</strong> returns to it.</li>
       </ul>
 
       <h3>Figures</h3>
