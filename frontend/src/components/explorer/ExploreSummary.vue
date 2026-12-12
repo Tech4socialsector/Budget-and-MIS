@@ -313,14 +313,10 @@ const months = computed(() => {
 // forecasts or "needed to finish" figures.
 const stats = computed(() => {
 	const { b, a, annual, aYtd, util, prev } = kpi.value;
-	const { thru } = props.period;
 	const out = [
 		{ id: "b", l: "Budget", v: fmt(b) },
 		{ id: "a", l: "Actual", v: fmt(a) },
 		{ id: "u", l: "Utilisation", v: pct(util), d: "Actual ÷ budget" },
-		b - a >= 0
-			? { id: "left", l: "Left to spend", v: fmt(b - a), d: "Budget − actual" }
-			: { id: "left", l: "Over budget", v: fmt(a - b), d: "Actual − budget" },
 	];
 	if (prev != null) {
 		const ch = prev ? Math.round(((a - prev) / prev) * 100) : null;
@@ -333,7 +329,6 @@ const stats = computed(() => {
 			}`,
 		});
 	}
-	const rest = annual - aYtd;
 	out.push(
 		{ id: "annual", l: "Year budget", v: fmt(annual), d: "Full year" },
 		{
@@ -341,10 +336,7 @@ const stats = computed(() => {
 			l: "Year used",
 			v: annual ? `${Math.round((aYtd / annual) * 100)}%` : "—",
 			d: `${fmt(aYtd)} spent`,
-		},
-		rest >= 0
-			? { id: "unspent", l: "Year unspent", v: fmt(rest), d: `After ${MONTHS[thru]}` }
-			: { id: "unspent", l: "Over year budget", v: fmt(-rest), d: `Apr–${MONTHS[thru]}` }
+		}
 	);
 	// Soft fills alternate so neighbouring cards are easy to tell apart.
 	out.forEach((t, i) => (t.g = `c${(i % 2) + 1}`));

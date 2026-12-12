@@ -24,9 +24,10 @@ Top to bottom, the page is:
    month; by default the latest with actuals), Month or Range. Head / Sub Head
    cards appear only while one is filtered (from search). **Clear all
    filters** is always shown. There are no perspectives any more.
-3. **Figures**: one compact strip of 8 that wraps by itself:
-   Budget, Actual, Utilisation, Left to spend (or Over budget), Last year
-   (actual, same months, with % change), Year budget, Year used, Year unspent.
+3. **Figures**: one compact strip of 6 that wraps by itself:
+   Budget, Actual, Utilisation, Last year (actual, same months, with % change),
+   Year budget, Year used. No figure that is only a subtraction of others
+   (left to spend, unspent were dropped).
    Clicking one opens its breakdown with **Break down by** (Operating Unit,
    Sub Operating Unit, State, Head, Sub Head, Type of Expense, Month,
    Location, Cost Center).

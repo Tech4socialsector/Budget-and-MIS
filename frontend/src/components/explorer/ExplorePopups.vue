@@ -225,10 +225,8 @@ const METRICS = {
 	b: ["Budget", ["b", "a", "u", "var"]],
 	a: ["Actual", ["a", "b", "u", "var"]],
 	u: ["Utilisation", ["u", "b", "a", "var"]],
-	left: ["Left to spend", ["var", "b", "a", "u"]],
 	annual: ["Full-year budget", ["annual", "aYtd", "used"]],
 	used: ["Full-year budget used", ["used", "annual", "aYtd"]],
-	unspent: ["Full-year budget unspent", ["unspent", "annual", "aYtd"]],
 	yoy: ["Actual against last year, same months", ["prev", "a", "yoy"]],
 };
 const COLS = {
